@@ -286,8 +286,8 @@ export function ExamPaperPreview({
       <span className="inline-flex items-center gap-1 ml-1.5 align-middle font-sans">
         <span
           className={`rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase tracking-wide border ${source === "exercise"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-              : "border-amber-300 bg-amber-50 text-amber-800"
+            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+            : "border-amber-300 bg-amber-50 text-amber-800"
             }`}
         >
           {source === "exercise" ? "Exercise" : "In-Chapter"}
@@ -306,7 +306,7 @@ export function ExamPaperPreview({
       {/* MAIN A4 EXAM PAPER SHEET */}
       <div
         ref={paperRef}
-        className={`exam-paper-sheet relative mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+        className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
           }`}
         dir={isUrduOnly ? "rtl" : "ltr"}
       >
@@ -314,7 +314,7 @@ export function ExamPaperPreview({
         {config.watermarkText.trim() && (
           <div
             aria-hidden="true"
-            className="pointer-events-none select-none fixed sm:absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.055]"
+            className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.055]"
           >
             <span className="-rotate-35 whitespace-nowrap text-5xl sm:text-6xl font-black uppercase tracking-[0.2em] text-slate-900 font-sans">
               {config.watermarkText}
@@ -371,9 +371,9 @@ export function ExamPaperPreview({
           </div>
 
           {/* Syllabus Scope Line */}
-            {(config.selectedChapters.length > 0 ||
-              config.customTopics ||
-              config.smartSyllabus) && (
+          {(config.selectedChapters.length > 0 ||
+            config.customTopics ||
+            config.smartSyllabus) && (
               <div className="mt-2 border-t border-dashed border-slate-400 pt-1.5 text-[11px] text-slate-700 text-center">
                 <span className="font-semibold">
                   {isUrduOnly ? "نصاب: " : "Syllabus: "}
@@ -383,6 +383,13 @@ export function ExamPaperPreview({
                     {isUrduOnly
                       ? "سمارٹ سلیبس (ALP) • "
                       : "Smart Syllabus (ALP / PECTAA) • "}
+                  </span>
+                )}
+                {config.includeBookB && /english|urdu/i.test(config.subject) && (
+                  <span className="font-bold">
+                    {/urdu/i.test(config.subject)
+                      ? "اردو ب (قواعد و انشاء) شامل • "
+                      : "+ English B (Grammar & Composition) • "}
                   </span>
                 )}
                 {config.selectedChapters.length > 0

@@ -5,6 +5,8 @@ export interface SubjectData {
   urduName: string;
   defaultMedium?: "english" | "urdu" | "bilingual";
   chapters: string[];
+  bookBLabel?: string;
+  bookBTopics?: string[];
 }
 
 export interface ClassCurriculum {
@@ -150,7 +152,18 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 10: Drug Addiction",
           "Unit 11: Noise in the Environment",
           "Unit 12: Three Days to See",
-          "Grammar: Tenses, Active/Passive Voice, Letters & Comprehension",
+        ],
+        bookBLabel: "English B (BISE Lahore Grammar & Composition)",
+        bookBTopics: [
+          "Letters (PTB English Grammar & Composition)",
+          "Stories (Moral Stories)",
+          "Dialogues",
+          "Comprehension Passages",
+          "Active & Passive Voice",
+          "Tenses & Correct Form of Verb",
+          "Translation (Urdu Sentences into English)",
+          "Summaries of Poems (Daffodils / Stopping by Woods)",
+          "Words / Idioms into Sentences",
         ],
       },
       {
@@ -170,7 +183,19 @@ export const CURRICULUM: ClassCurriculum[] = [
           "سبق 10: ملکی پرندے اور دوسرے جانور",
           "سبق 11: قدرِ ایاز",
           "سبق 12: حوصلہ نہ ہارو آگے بڑھو منزل اب کے دور نہیں",
-          "حصہ نظم و غزل اور گرامر",
+          "حصہ نظم و غزل",
+        ],
+        bookBLabel: "Urdu B (اردو قواعد و انشاء — BISE Lahore)",
+        bookBTopics: [
+          "خطوط نویسی (Letters)",
+          "درخواست نویسی (Applications)",
+          "کہانی نویسی (Stories)",
+          "مکالمہ نویسی (Dialogues)",
+          "عبارت کی تفہیم (Comprehension)",
+          "واحد جمع اور مذکر مؤنث",
+          "الفاظ متضاد اور مترادف",
+          "ضرب الامثال اور محاورات",
+          "جملوں کی درستگی اور تکمیل",
         ],
       },
       {
@@ -312,7 +337,16 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 11: Great Expectations",
           "Unit 12: Population Growth and World Food Supplies",
           "Unit 13: Faithfulness",
-          "Grammar: Direct/Indirect, Essays, Pair of Words & Translation",
+        ],
+        bookBLabel: "English B (BISE Lahore Grammar & Composition)",
+        bookBTopics: [
+          "Essays (PTB 10th Class Essays)",
+          "Direct & Indirect Narration",
+          "Pair of Words (PTB List)",
+          "Translation (Urdu Paragraph into English)",
+          "Summaries of Poems (Try Again / The Rain / Peace)",
+          "Correct Form of Verb & Grammar MCQs",
+          "Paragraph Writing",
         ],
       },
       {
@@ -330,7 +364,16 @@ export const CURRICULUM: ClassCurriculum[] = [
           "سبق 8: نام دیو مالی",
           "سبق 9: علی بخش",
           "سبق 10: استنبول",
-          "حصہ نظم و غزل اور مضامین",
+          "حصہ نظم و غزل",
+        ],
+        bookBLabel: "Urdu B (اردو قواعد و انشاء — BISE Lahore)",
+        bookBTopics: [
+          "مضمون نویسی (Essays)",
+          "عبارت کی تفہیم (Comprehension Passages)",
+          "اردو قواعد و گرامر (اسم، فعل، حرف، سابقے لاحقے)",
+          "محاورات اور ضرب الامثال",
+          "واحد جمع، مذکر مؤنث، متضاد اور مترادف",
+          "خلاصہ نگاری اور اشعار کی تشریح",
         ],
       },
       {
@@ -460,7 +503,15 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Book I: Short Stories (Button, Button; Clearing in the Sky; etc.)",
           "Book III: Plays (Heat Lightning; Visit to a Small Planet; The Oyster and the Pearl)",
           "Book III: Poems",
-          "Grammar: Applications, Letters, Stories, Pair of Words",
+        ],
+        bookBLabel: "English B (1st Year Grammar & Composition)",
+        bookBTopics: [
+          "Applications & Letters",
+          "Moral Stories",
+          "Pair of Words",
+          "Punctuation",
+          "Correct Form of Verb",
+          "Translation (English Paragraph into Urdu)",
         ],
       },
     ],
@@ -605,7 +656,14 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 2: A Dialogue",
           "Unit 3: On the Ocean",
           "Unit 4: An Exhibition",
-          "Grammar: Tenses, Essays, Letters & Comprehension",
+        ],
+        bookBLabel: "English B (Grammar & Composition)",
+        bookBTopics: [
+          "Essays & Paragraphs",
+          "Letters & Applications",
+          "Stories",
+          "Tenses & Active/Passive Voice",
+          "Comprehension Passages",
         ],
       },
       {
@@ -810,6 +868,8 @@ export const DEFAULT_PAPER_CONFIG: PaperConfig = {
     "Ch 2: Kinematics",
   ],
   customTopics: "",
+  includeBookB: false,
+  selectedBookBTopics: [],
   smartSyllabus: true,
   excludedTopics: "",
   medium: "bilingual",

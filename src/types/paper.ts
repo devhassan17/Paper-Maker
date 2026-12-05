@@ -33,6 +33,8 @@ export interface PaperConfig {
   subject: string;
   selectedChapters: string[];
   customTopics: string;
+  includeBookB: boolean;
+  selectedBookBTopics: string[];
   smartSyllabus: boolean;
   excludedTopics: string;
   medium: Medium;

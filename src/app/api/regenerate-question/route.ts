@@ -76,9 +76,18 @@ export async function POST(req: NextRequest) {
       ? `\nSTRICTLY EXCLUDE these topics/questions: ${config.excludedTopics.trim()}`
       : "";
 
+    const bookBRule = /english|urdu/i.test(config.subject)
+      ? config.includeBookB
+        ? `\nBOOK B INCLUDED: You may also draw from official ${config.board} ${/urdu/i.test(config.subject)
+          ? "Urdu B (قواعد و انشاء)"
+          : "English B (Grammar & Composition)"
+        } topics: ${config.selectedBookBTopics?.join(", ") || "Grammar & Composition"}.`
+        : "\nBOOK B EXCLUDED: Stick strictly to Book A (Textbook) chapters only."
+      : "";
+
     const prompt = `You are a ${config.board} Paper Setter for ${config.className} ${config.subject}.
 Syllabus: ${chaptersText}${config.customTopics ? ` | Extra topics: ${config.customTopics}` : ""}
-${smartSyllabusRule}${excludedRule}
+${smartSyllabusRule}${excludedRule}${bookBRule}
 ${mediumRule}
 ${sourceRule}
 Difficulty: ${config.difficulty}
