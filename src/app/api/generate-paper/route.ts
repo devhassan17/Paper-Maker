@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   buildGeneratePaperPrompt,
   createGeminiClient,
+  generateStructuredWithFallback,
   PAPER_RESPONSE_SCHEMA,
 } from "@/lib/gemini";
 import {
@@ -82,17 +83,13 @@ export async function POST(req: NextRequest) {
     const modelName = config.model || "gemini-flash-latest";
     const prompt = buildGeneratePaperPrompt(config);
 
-    const response = await ai.models.generateContent({
-      model: modelName,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: PAPER_RESPONSE_SCHEMA,
-        temperature: 0.7,
-      },
-    });
-
-    const rawText = response.text;
+    const rawText = await generateStructuredWithFallback(
+      ai,
+      modelName,
+      prompt,
+      PAPER_RESPONSE_SCHEMA,
+      0.7
+    );
     if (!rawText) {
       return NextResponse.json(
         { error: "Gemini returned an empty response. Please try again." },
@@ -105,22 +102,22 @@ export async function POST(req: NextRequest) {
 
     const mcqs: McqQuestion[] = config.mcq.enabled
       ? (parsed.mcqs ?? []).slice(0, config.mcq.count).map((q, idx) => ({
-          id: `mcq-${Date.now()}-${idx}`,
-          textEn: q.textEn ?? "",
-          textUr: q.textUr ?? "",
-          optionsEn: padFourOptions(q.optionsEn),
-          optionsUr: padFourOptions(q.optionsUr),
-          correctIndex:
-            typeof q.correctIndex === "number" &&
+        id: `mcq-${Date.now()}-${idx}`,
+        textEn: q.textEn ?? "",
+        textUr: q.textUr ?? "",
+        optionsEn: padFourOptions(q.optionsEn),
+        optionsUr: padFourOptions(q.optionsUr),
+        correctIndex:
+          typeof q.correctIndex === "number" &&
             q.correctIndex >= 0 &&
             q.correctIndex <= 3
-              ? q.correctIndex
-              : 0,
-          chapter: q.chapter ?? "",
-          source: q.source === "in-chapter" ? "in-chapter" : "exercise",
-          explanationEn: q.explanationEn ?? "",
-          explanationUr: q.explanationUr ?? "",
-        }))
+            ? q.correctIndex
+            : 0,
+        chapter: q.chapter ?? "",
+        source: q.source === "in-chapter" ? "in-chapter" : "exercise",
+        explanationEn: q.explanationEn ?? "",
+        explanationUr: q.explanationUr ?? "",
+      }))
       : [];
 
     const startShortQNum = config.mcq.enabled ? 2 : 1;
@@ -166,24 +163,24 @@ export async function POST(req: NextRequest) {
 
     const longQuestions: LongQuestion[] = config.long.enabled
       ? (parsed.longQuestions ?? [])
-          .slice(0, config.long.totalQuestions)
-          .map((q, idx) => ({
-            id: `long-${Date.now()}-${idx}`,
-            questionNumber: startLongQNum + idx,
-            hasSubParts: config.long.hasSubParts,
-            partAEn: q.partAEn ?? "",
-            partAUr: q.partAUr ?? "",
-            partAMarks: config.long.hasSubParts
-              ? config.long.partAMarks
-              : config.long.marksPerQuestion,
-            partBEn: config.long.hasSubParts ? (q.partBEn ?? "") : "",
-            partBUr: config.long.hasSubParts ? (q.partBUr ?? "") : "",
-            partBMarks: config.long.hasSubParts ? config.long.partBMarks : 0,
-            chapter: q.chapter ?? "",
-            source: q.source === "in-chapter" ? "in-chapter" : "exercise",
-            answerKeyEn: q.answerKeyEn ?? "",
-            answerKeyUr: q.answerKeyUr ?? "",
-          }))
+        .slice(0, config.long.totalQuestions)
+        .map((q, idx) => ({
+          id: `long-${Date.now()}-${idx}`,
+          questionNumber: startLongQNum + idx,
+          hasSubParts: config.long.hasSubParts,
+          partAEn: q.partAEn ?? "",
+          partAUr: q.partAUr ?? "",
+          partAMarks: config.long.hasSubParts
+            ? config.long.partAMarks
+            : config.long.marksPerQuestion,
+          partBEn: config.long.hasSubParts ? (q.partBEn ?? "") : "",
+          partBUr: config.long.hasSubParts ? (q.partBUr ?? "") : "",
+          partBMarks: config.long.hasSubParts ? config.long.partBMarks : 0,
+          chapter: q.chapter ?? "",
+          source: q.source === "in-chapter" ? "in-chapter" : "exercise",
+          answerKeyEn: q.answerKeyEn ?? "",
+          answerKeyUr: q.answerKeyUr ?? "",
+        }))
       : [];
 
     const paper: GeneratedPaper = {

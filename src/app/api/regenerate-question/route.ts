@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   createGeminiClient,
+  generateStructuredWithFallback,
   SINGLE_LONG_SCHEMA,
   SINGLE_MCQ_SCHEMA,
   SINGLE_SHORT_SCHEMA,
@@ -76,17 +77,13 @@ ${taskDescription}
 Use clean Unicode for math/science symbols (no raw LaTeX backslashes).
 ${avoidBlock}`;
 
-    const response = await ai.models.generateContent({
-      model: modelName,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: schema,
-        temperature: 0.85,
-      },
-    });
-
-    const rawText = response.text;
+    const rawText = await generateStructuredWithFallback(
+      ai,
+      modelName,
+      prompt,
+      schema,
+      0.85
+    );
     if (!rawText) {
       return NextResponse.json(
         { error: "Empty response from Gemini." },

@@ -11,6 +11,51 @@ export function createGeminiClient(requestApiKey?: string | null) {
   return new GoogleGenAI({ apiKey });
 }
 
+export async function generateStructuredWithFallback(
+  ai: GoogleGenAI,
+  preferredModel: string,
+  prompt: string,
+  responseSchema: Record<string, unknown>,
+  temperature = 0.7
+) {
+  const candidates = Array.from(
+    new Set([preferredModel, "gemini-2.5-flash", "gemini-flash-latest"])
+  );
+
+  let lastError: unknown = null;
+  for (const model of candidates) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema,
+          temperature,
+        },
+      });
+      if (response.text) {
+        return response.text;
+      }
+    } catch (err: unknown) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isTransient =
+        msg.includes("503") ||
+        msg.includes("UNAVAILABLE") ||
+        msg.includes("429") ||
+        msg.includes("high demand") ||
+        msg.includes("overloaded");
+      if (!isTransient) {
+        throw err;
+      }
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Gemini API is temporarily busy. Please try again.");
+}
+
 export function buildGeneratePaperPrompt(config: PaperConfig): string {
   const chaptersText =
     config.selectedChapters.length > 0
