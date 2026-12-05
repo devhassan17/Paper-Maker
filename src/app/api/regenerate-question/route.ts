@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     const userKey = req.headers.get("x-gemini-api-key");
     const ai = createGeminiClient(userKey);
-    const modelName = config.model || "gemini-2.5-flash";
+    const modelName = config.model || "gemini-flash-latest";
 
     const chaptersText =
       config.selectedChapters.length > 0
