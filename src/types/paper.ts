@@ -27,6 +27,13 @@ export interface LongConfig {
   partBMarks: number;
 }
 
+export interface TranslationConfig {
+  enabled: boolean;
+  totalPassages: number;
+  attemptPassages: number;
+  marksPerPassage: number;
+}
+
 export interface PaperConfig {
   board: string;
   className: string;
@@ -52,6 +59,7 @@ export interface PaperConfig {
   showSourceTags: boolean;
   mcq: McqConfig;
   shortSections: ShortSectionConfig[];
+  translation: TranslationConfig;
   long: LongConfig;
   customInstructions: string;
   model: string;
@@ -115,6 +123,24 @@ export interface LongSection {
   questions: LongQuestion[];
 }
 
+export interface TranslationPassage {
+  id: string;
+  paragraphEn: string;
+  urduTranslation: string;
+  chapter: string;
+  source: "exercise" | "in-chapter";
+}
+
+export interface TranslationSection {
+  enabled: boolean;
+  questionNumber: number;
+  instructionEn: string;
+  instructionUr: string;
+  attemptCount: number;
+  marksPerPassage: number;
+  passages: TranslationPassage[];
+}
+
 export interface GeneratedPaper {
   id: string;
   createdAt: string;
@@ -124,6 +150,7 @@ export interface GeneratedPaper {
   subjectiveMarks: number;
   mcqs: McqQuestion[];
   shortSections: ShortSection[];
+  translationSection?: TranslationSection;
   longSection: LongSection;
 }
 
@@ -139,6 +166,15 @@ export function calculatePaperMarks(config: PaperConfig) {
     0
   );
 
+  const isEnglish = /english/i.test(config.subject);
+  const translationMarks =
+    isEnglish && config.translation?.enabled
+      ? Math.min(
+          config.translation.attemptPassages,
+          config.translation.totalPassages
+        ) * config.translation.marksPerPassage
+      : 0;
+
   const longUnitMarks = config.long.hasSubParts
     ? config.long.partAMarks + config.long.partBMarks
     : config.long.marksPerQuestion;
@@ -151,9 +187,10 @@ export function calculatePaperMarks(config: PaperConfig) {
   return {
     objectiveMarks,
     shortMarks,
+    translationMarks,
     longMarks,
-    subjectiveMarks: shortMarks + longMarks,
-    totalMarks: objectiveMarks + shortMarks + longMarks,
+    subjectiveMarks: shortMarks + translationMarks + longMarks,
+    totalMarks: objectiveMarks + shortMarks + translationMarks + longMarks,
   };
 }
 

@@ -15,6 +15,7 @@ import {
   LongQuestion,
   McqQuestion,
   ShortQuestion,
+  TranslationPassage,
 } from "@/types/paper";
 
 let customIdCounter = 0;
@@ -55,7 +56,7 @@ interface ExamPaperPreviewProps {
   paper: GeneratedPaper;
   onUpdatePaper: (updated: GeneratedPaper) => void;
   onRegenerateQuestion: (
-    kind: "mcq" | "short" | "long",
+    kind: "mcq" | "short" | "long" | "translation",
     id: string,
     sectionId?: string
   ) => Promise<void>;
@@ -90,6 +91,61 @@ export function ExamPaperPreview({
     q: ShortQuestion;
   } | null>(null);
   const [draftLong, setDraftLong] = useState<LongQuestion | null>(null);
+  const [draftTranslation, setDraftTranslation] =
+    useState<TranslationPassage | null>(null);
+
+  const startEditTranslation = (p: TranslationPassage) => {
+    setEditingId(p.id);
+    setDraftTranslation({ ...p });
+    setDraftMcq(null);
+    setDraftShort(null);
+    setDraftLong(null);
+  };
+
+  const saveEditTranslation = () => {
+    if (!draftTranslation || !paper.translationSection) return;
+    onUpdatePaper({
+      ...paper,
+      translationSection: {
+        ...paper.translationSection,
+        passages: paper.translationSection.passages.map((p) =>
+          p.id === draftTranslation.id ? draftTranslation : p
+        ),
+      },
+    });
+    setEditingId(null);
+    setDraftTranslation(null);
+  };
+
+  const deleteTranslation = (id: string) => {
+    if (!paper.translationSection) return;
+    onUpdatePaper({
+      ...paper,
+      translationSection: {
+        ...paper.translationSection,
+        passages: paper.translationSection.passages.filter((p) => p.id !== id),
+      },
+    });
+  };
+
+  const addTranslation = () => {
+    if (!paper.translationSection) return;
+    const newPassage: TranslationPassage = {
+      id: makeCustomId("trans-custom"),
+      paragraphEn: "Enter English textbook paragraph for Urdu translation here.",
+      urduTranslation: "اردو ترجمہ یہاں تحریر کریں۔",
+      chapter: config.selectedChapters[0]?.split(":")[0] || "Textbook",
+      source: "in-chapter",
+    };
+    onUpdatePaper({
+      ...paper,
+      translationSection: {
+        ...paper.translationSection,
+        passages: [...paper.translationSection.passages, newPassage],
+      },
+    });
+    startEditTranslation(newPassage);
+  };
 
   const startEditMcq = (q: McqQuestion) => {
     setEditingId(q.id);
@@ -955,6 +1011,176 @@ export function ExamPaperPreview({
           </section>
         )}
 
+        {/* ==================== TRANSLATION SECTION (ENGLISH TO URDU) ==================== */}
+        {paper.translationSection?.enabled &&
+          paper.translationSection.passages.length > 0 && (
+            <section className="mb-6">
+              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-2.5">
+                <div className="text-sm font-bold uppercase tracking-wide">
+                  TRANSLATION — ENGLISH TO URDU{" "}
+                  <span className="font-exam-ur font-bold ml-2 text-sm">
+                    (انگریزی سے اردو ترجمہ)
+                  </span>
+                </div>
+                <div className="text-xs sm:text-sm font-bold">
+                  ({paper.translationSection.attemptCount} ×{" "}
+                  {paper.translationSection.marksPerPassage} ={" "}
+                  {paper.translationSection.attemptCount *
+                    paper.translationSection.marksPerPassage}
+                  )
+                </div>
+              </div>
+
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px] font-bold">
+                <span>
+                  Q.{paper.translationSection.questionNumber}:{" "}
+                  {paper.translationSection.instructionEn}
+                </span>
+                <span className="font-exam-ur text-[13px] ml-auto" dir="rtl">
+                  {paper.translationSection.instructionUr}
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {paper.translationSection.passages.map((p, pIdx) => {
+                  const isEditing =
+                    editingId === p.id && draftTranslation?.id === p.id;
+                  const isBusy = regeneratingId === p.id;
+                  const letter = String.fromCharCode(97 + pIdx);
+
+                  if (isEditing && draftTranslation) {
+                    return (
+                      <div
+                        key={p.id}
+                        className="p-3 rounded-lg border border-indigo-300 bg-indigo-50/60 space-y-2 font-sans text-xs no-print"
+                        dir="ltr"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-indigo-900">
+                            Editing Translation Passage ({letter})
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={saveEditTranslation}
+                              className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
+                            >
+                              <Check className="h-3.5 w-3.5" /> Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingId(null);
+                                setDraftTranslation(null);
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
+                            >
+                              <X className="h-3.5 w-3.5" /> Cancel
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-0.5">
+                            English Paragraph
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={draftTranslation.paragraphEn}
+                            onChange={(e) =>
+                              setDraftTranslation({
+                                ...draftTranslation,
+                                paragraphEn: e.target.value,
+                              })
+                            }
+                            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-0.5">
+                            Urdu Translation (Answer Key)
+                          </label>
+                          <textarea
+                            rows={3}
+                            dir="rtl"
+                            value={draftTranslation.urduTranslation}
+                            onChange={(e) =>
+                              setDraftTranslation({
+                                ...draftTranslation,
+                                urduTranslation: e.target.value,
+                              })
+                            }
+                            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
+                          />
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={p.id}
+                      className="group relative rounded border border-slate-300/80 px-3 py-2.5 avoid-break hover:bg-slate-50/70 transition"
+                      dir="ltr"
+                    >
+                      <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
+                        <button
+                          type="button"
+                          onClick={() => startEditTranslation(p)}
+                          title="Edit passage"
+                          className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onRegenerateQuestion("translation", p.id)
+                          }
+                          disabled={isBusy}
+                          title="Regenerate this paragraph with Gemini AI"
+                          className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteTranslation(p.id)}
+                          title="Delete passage"
+                          className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <p className="text-[14px] leading-relaxed text-justify">
+                        {paper.translationSection &&
+                          paper.translationSection.passages.length > 1 && (
+                            <span className="font-bold mr-1.5">({letter})</span>
+                          )}
+                        <span>{p.paragraphEn}</span>
+                        {renderSourceBadge(p.source, p.chapter)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="no-print mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={addTranslation}
+                  className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-indigo-500 hover:text-indigo-700 font-sans transition"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Translation Passage
+                </button>
+              </div>
+            </section>
+          )}
+
         {/* ==================== SUBJECTIVE PART-II (LONG QUESTIONS) ==================== */}
         {paper.longSection.enabled &&
           paper.longSection.questions.length > 0 && (
@@ -1366,6 +1592,33 @@ export function ExamPaperPreview({
               ))}
             </div>
           )}
+
+          {/* Translation (English to Urdu) Key */}
+          {paper.translationSection?.enabled &&
+            paper.translationSection.passages.length > 0 && (
+              <div className="mb-6 space-y-2.5">
+                <h3 className="text-sm font-bold border-b border-black pb-1">
+                  Translation (English to Urdu) — Key{" "}
+                  <span className="font-exam-ur ml-1">(اردو ترجمہ)</span>
+                </h3>
+                {paper.translationSection.passages.map((p, idx) => (
+                  <div
+                    key={p.id}
+                    className="border-b border-dotted border-slate-200 pb-2"
+                  >
+                    <p
+                      className="font-exam-ur text-[13.5px] text-right leading-loose"
+                      dir="rtl"
+                    >
+                      <span className="font-bold ml-1.5">
+                        ({String.fromCharCode(97 + idx)})
+                      </span>
+                      {p.urduTranslation}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
 
           {/* Long Questions Key */}
           {paper.longSection.enabled &&

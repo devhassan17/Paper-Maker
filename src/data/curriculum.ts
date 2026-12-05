@@ -898,6 +898,12 @@ export const DEFAULT_PAPER_CONFIG: PaperConfig = {
       marksPerQuestion: 2,
     },
   ],
+  translation: {
+    enabled: true,
+    totalPassages: 2,
+    attemptPassages: 1,
+    marksPerPassage: 4,
+  },
   long: {
     enabled: true,
     totalQuestions: 2,

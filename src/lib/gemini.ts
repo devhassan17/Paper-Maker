@@ -154,6 +154,12 @@ export function buildGeneratePaperPrompt(config: PaperConfig): string {
     ? `Generate EXACTLY ${config.mcq.count} Multiple Choice Questions (${config.mcq.marksPerQuestion} mark each), each with 4 options (A, B, C, D) and correctIndex (0 for A, 1 for B, 2 for C, 3 for D).`
     : "MCQs section is DISABLED. Return an empty array [] for mcqs.";
 
+  const isEnglishSubject = /english/i.test(config.subject);
+  const translationSpec =
+    isEnglishSubject && config.translation?.enabled
+      ? `Generate EXACTLY ${config.translation.totalPassages} authentic English textbook paragraph(s) (each 3–5 sentences long, taken faithfully from the selected textbook chapters of ${config.className} ${config.board} English) for students to translate into Urdu (student attempts any ${Math.min(config.translation.attemptPassages, config.translation.totalPassages)}, ${config.translation.marksPerPassage} marks each). Put the English passage in "paragraphEn" and an accurate, natural Pakistani textbook Urdu translation in "urduTranslation" (for the teacher's Answer Key).`
+      : "Translation (English to Urdu) section is DISABLED. Return an empty array [] for translationPassages.";
+
   const answerKeyInstruction = config.includeAnswerKey
     ? "Include concise, accurate marking-scheme answers in answerKeyEn/answerKeyUr for short and long questions, and brief explanationEn/explanationUr for MCQs."
     : "Keep explanationEn/explanationUr and answerKeyEn/answerKeyUr brief or empty strings to stay concise.";
@@ -179,10 +185,13 @@ SECTION REQUIREMENTS (FOLLOW EXACT COUNTS):
 2. Subjective Part-I (Short Questions):
 ${shortBlocksSpec || "  - None (return empty array [])"}
 
-3. Subjective Part-II (Long / Detailed Questions):
+3. Translation Section (English to Urdu — Textbook Paragraphs):
+   ${translationSpec}
+
+4. Subjective Part-II (Long / Detailed Questions):
    ${longSpec}
 
-4. Answer Key & Accuracy:
+5. Answer Key & Accuracy:
    ${answerKeyInstruction}
    - Ensure NO duplicate questions across MCQs, Short Questions, and Long Questions.
    - Spread questions evenly across the selected chapters and include the exact chapter short label (e.g. "Ch 1", "Unit 2") in each question's "chapter" field.
@@ -251,6 +260,21 @@ export const PAPER_RESPONSE_SCHEMA = {
           },
         },
         required: ["instructionEn", "instructionUr", "questions"],
+      },
+    },
+    translationInstructionEn: { type: Type.STRING },
+    translationInstructionUr: { type: Type.STRING },
+    translationPassages: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          paragraphEn: { type: Type.STRING },
+          urduTranslation: { type: Type.STRING },
+          chapter: { type: Type.STRING },
+          source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+        },
+        required: ["paragraphEn", "urduTranslation", "chapter", "source"],
       },
     },
     longSectionInstructionEn: { type: Type.STRING },
@@ -326,5 +350,16 @@ export const SINGLE_LONG_SCHEMA = {
     answerKeyUr: { type: Type.STRING },
   },
   required: ["partAEn", "partAUr", "chapter", "source"],
+};
+
+export const SINGLE_TRANSLATION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    paragraphEn: { type: Type.STRING },
+    urduTranslation: { type: Type.STRING },
+    chapter: { type: Type.STRING },
+    source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+  },
+  required: ["paragraphEn", "urduTranslation", "chapter", "source"],
 };
 

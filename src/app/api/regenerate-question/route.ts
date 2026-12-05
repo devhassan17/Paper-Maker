@@ -5,13 +5,14 @@ import {
   SINGLE_LONG_SCHEMA,
   SINGLE_MCQ_SCHEMA,
   SINGLE_SHORT_SCHEMA,
+  SINGLE_TRANSLATION_SCHEMA,
 } from "@/lib/gemini";
 import { PaperConfig } from "@/types/paper";
 
 export const maxDuration = 30;
 
 interface RegenerateBody {
-  kind: "mcq" | "short" | "long";
+  kind: "mcq" | "short" | "long" | "translation";
   config: PaperConfig;
   existingQuestions: string[];
   preferredSource?: "exercise" | "in-chapter" | "both";
@@ -61,6 +62,10 @@ export async function POST(req: NextRequest) {
       schema = SINGLE_SHORT_SCHEMA;
       taskDescription =
         "Generate 1 brand-new Short Question suitable for a 2-mark board answer.";
+    } else if (kind === "translation") {
+      schema = SINGLE_TRANSLATION_SCHEMA;
+      taskDescription =
+        "Generate 1 brand-new authentic English textbook paragraph (3-5 sentences from one of the selected chapters of PCTB English) for English-to-Urdu translation in 'paragraphEn', along with its accurate Pakistani Urdu translation in 'urduTranslation'.";
     } else {
       schema = SINGLE_LONG_SCHEMA;
       taskDescription = config.long.hasSubParts

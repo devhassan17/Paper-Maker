@@ -219,10 +219,16 @@ export function ConfigSidebar({
             {marks.totalMarks}{" "}
             <span className="text-sm font-medium text-emerald-200">Marks</span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-emerald-100/90">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 text-[11px] text-emerald-100/90">
             <span>MCQs: {marks.objectiveMarks}</span>
             <span>•</span>
             <span>Short: {marks.shortMarks}</span>
+            {marks.translationMarks > 0 && (
+              <>
+                <span>•</span>
+                <span>Trans: {marks.translationMarks}</span>
+              </>
+            )}
             <span>•</span>
             <span>Long: {marks.longMarks}</span>
           </div>
@@ -967,6 +973,125 @@ export function ConfigSidebar({
                   </div>
                 )}
               </div>
+
+              {/* Translation Section (English -> Urdu) — shown when Subject is English */}
+              {/english/i.test(config.subject) && (
+                <div className="rounded-xl border border-indigo-200 p-3 space-y-3 bg-indigo-50/40">
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-900 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={config.translation?.enabled ?? false}
+                        onChange={(e) =>
+                          onChange({
+                            ...config,
+                            translation: {
+                              ...(config.translation || {
+                                totalPassages: 2,
+                                attemptPassages: 1,
+                                marksPerPassage: 4,
+                              }),
+                              enabled: e.target.checked,
+                            },
+                          })
+                        }
+                        className="h-4 w-4 rounded accent-indigo-600"
+                      />
+                      Translation (English → Urdu)
+                    </label>
+                    <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
+                      {marks.translationMarks} Marks
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-snug">
+                    Selects textbook paragraph(s) from your chosen English
+                    chapters for English-to-Urdu translation (with Urdu Answer
+                    Key).
+                  </p>
+
+                  {config.translation?.enabled && (
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">
+                          Passages Given
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={6}
+                          value={config.translation.totalPassages}
+                          onChange={(e) => {
+                            const total = Math.max(
+                              1,
+                              Number(e.target.value) || 1
+                            );
+                            onChange({
+                              ...config,
+                              translation: {
+                                ...config.translation,
+                                totalPassages: total,
+                                attemptPassages: Math.min(
+                                  config.translation.attemptPassages,
+                                  total
+                                ),
+                              },
+                            });
+                          }}
+                          className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">
+                          To Attempt
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={config.translation.totalPassages}
+                          value={config.translation.attemptPassages}
+                          onChange={(e) =>
+                            onChange({
+                              ...config,
+                              translation: {
+                                ...config.translation,
+                                attemptPassages: Math.min(
+                                  config.translation.totalPassages,
+                                  Math.max(1, Number(e.target.value) || 1)
+                                ),
+                              },
+                            })
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">
+                          Marks Each
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={config.translation.marksPerPassage}
+                          onChange={(e) =>
+                            onChange({
+                              ...config,
+                              translation: {
+                                ...config.translation,
+                                marksPerPassage: Math.max(
+                                  1,
+                                  Number(e.target.value) || 1
+                                ),
+                              },
+                            })
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Long Questions Card */}
               <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-slate-50/50">

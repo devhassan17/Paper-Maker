@@ -12,6 +12,8 @@ import {
   McqQuestion,
   PaperConfig,
   ShortSection,
+  TranslationPassage,
+  TranslationSection,
 } from "@/types/paper";
 
 export const maxDuration = 60;
@@ -52,9 +54,19 @@ interface RawLongQuestion {
   answerKeyUr?: string;
 }
 
+interface RawTranslationPassage {
+  paragraphEn?: string;
+  urduTranslation?: string;
+  chapter?: string;
+  source?: "exercise" | "in-chapter";
+}
+
 interface RawPaperResponse {
   mcqs?: RawMcq[];
   shortSections?: RawShortSection[];
+  translationInstructionEn?: string;
+  translationInstructionUr?: string;
+  translationPassages?: RawTranslationPassage[];
   longSectionInstructionEn?: string;
   longSectionInstructionUr?: string;
   longQuestions?: RawLongQuestion[];
@@ -152,7 +164,53 @@ export async function POST(req: NextRequest) {
       }
     );
 
-    const startLongQNum = startShortQNum + shortSections.length;
+    const isEnglishSubject = /english/i.test(config.subject);
+    const translationEnabled = Boolean(
+      isEnglishSubject && config.translation?.enabled
+    );
+    const translationQNum = startShortQNum + shortSections.length;
+    const translationAttempt = translationEnabled
+      ? Math.min(
+          config.translation.attemptPassages,
+          config.translation.totalPassages
+        )
+      : 0;
+
+    const translationPassages: TranslationPassage[] = translationEnabled
+      ? (parsed.translationPassages ?? [])
+          .slice(0, config.translation.totalPassages)
+          .map((p, idx) => ({
+            id: `trans-${Date.now()}-${idx}`,
+            paragraphEn: p.paragraphEn ?? "",
+            urduTranslation: p.urduTranslation ?? "",
+            chapter: p.chapter ?? "",
+            source: p.source === "exercise" ? "exercise" : "in-chapter",
+          }))
+      : [];
+
+    const translationSection: TranslationSection | undefined =
+      translationEnabled
+        ? {
+            enabled: true,
+            questionNumber: translationQNum,
+            instructionEn:
+              parsed.translationInstructionEn?.trim() ||
+              (config.translation.totalPassages === 1
+                ? "Translate the following paragraph into Urdu."
+                : `Translate any ${translationAttempt} of the following paragraphs into Urdu.`),
+            instructionUr:
+              parsed.translationInstructionUr?.trim() ||
+              (config.translation.totalPassages === 1
+                ? "درج ذیل پیراگراف کا اردو میں ترجمہ کریں۔"
+                : `درج ذیل میں سے کوئی سے ${translationAttempt} پیراگراف کا اردو میں ترجمہ کریں۔`),
+            attemptCount: translationAttempt,
+            marksPerPassage: config.translation.marksPerPassage,
+            passages: translationPassages,
+          }
+        : undefined;
+
+    const startLongQNum =
+      startShortQNum + shortSections.length + (translationEnabled ? 1 : 0);
     const longUnitMarks = config.long.hasSubParts
       ? config.long.partAMarks + config.long.partBMarks
       : config.long.marksPerQuestion;
@@ -192,6 +250,7 @@ export async function POST(req: NextRequest) {
       subjectiveMarks: marks.subjectiveMarks,
       mcqs,
       shortSections,
+      translationSection,
       longSection: {
         enabled: config.long.enabled,
         instructionEn:

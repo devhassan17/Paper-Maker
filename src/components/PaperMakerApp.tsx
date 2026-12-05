@@ -191,7 +191,7 @@ export function PaperMakerApp() {
   };
 
   const handleRegenerateQuestion = async (
-    kind: "mcq" | "short" | "long",
+    kind: "mcq" | "short" | "long" | "translation",
     id: string,
     sectionId?: string
   ) => {
@@ -204,6 +204,7 @@ export function PaperMakerApp() {
         ...paper.shortSections.flatMap((s) =>
           s.questions.map((q) => q.textEn || q.textUr)
         ),
+        ...(paper.translationSection?.passages.map((p) => p.paragraphEn) ?? []),
         ...paper.longSection.questions.map((l) => l.partAEn || l.partAUr),
       ].filter(Boolean);
 
@@ -291,6 +292,29 @@ export function PaperMakerApp() {
               : sec
           ),
         }));
+      } else if (kind === "translation") {
+        setPaper((prev) =>
+          prev.translationSection
+            ? {
+                ...prev,
+                translationSection: {
+                  ...prev.translationSection,
+                  passages: prev.translationSection.passages.map((p) =>
+                    p.id === id
+                      ? {
+                          ...p,
+                          paragraphEn: q.paragraphEn ?? "",
+                          urduTranslation: q.urduTranslation ?? "",
+                          chapter: q.chapter ?? p.chapter,
+                          source:
+                            q.source === "exercise" ? "exercise" : "in-chapter",
+                        }
+                      : p
+                  ),
+                },
+              }
+            : prev
+        );
       } else if (kind === "long") {
         setPaper((prev) => ({
           ...prev,
