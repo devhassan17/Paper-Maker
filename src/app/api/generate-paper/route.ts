@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
 
     const userKey = req.headers.get("x-gemini-api-key");
     const ai = createGeminiClient(userKey);
-    const modelName = config.model || "gemini-flash-latest";
+    const modelName = config.model || "gemini-3.5-flash-lite";
     const prompt = buildGeneratePaperPrompt(config);
 
     const rawText = await generateStructuredWithFallback(

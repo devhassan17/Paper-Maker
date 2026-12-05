@@ -32,16 +32,20 @@ export const BOARDS = [
 
 export const GEMINI_MODELS = [
   {
+    id: "gemini-3.5-flash-lite",
+    label: "Gemini 3.5 Flash-Lite (Fast & Recommended)",
+  },
+  {
+    id: "gemini-3.5-flash",
+    label: "Gemini 3.5 Flash (Balanced Quality)",
+  },
+  {
     id: "gemini-flash-latest",
-    label: "Gemini Flash Latest (Fast & Recommended)",
+    label: "Gemini Flash Latest",
   },
   {
-    id: "gemini-2.5-flash",
-    label: "Gemini 2.5 Flash",
-  },
-  {
-    id: "gemini-2.5-pro",
-    label: "Gemini 2.5 Pro (Best for Complex Math & SLOs)",
+    id: "gemini-pro-latest",
+    label: "Gemini Pro Latest (Best for Complex Math & SLOs)",
   },
 ] as const;
 
@@ -842,6 +846,6 @@ export const DEFAULT_PAPER_CONFIG: PaperConfig = {
     partBMarks: 5,
   },
   customInstructions: "",
-  model: "gemini-flash-latest",
+  model: "gemini-3.5-flash-lite",
 };
 
