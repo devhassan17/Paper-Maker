@@ -591,7 +591,7 @@ export function ConfigSidebar({
                       return (
                         <label
                           key={ch}
-                          className={`relative flex items - center gap - 2 rounded - lg px - 2 py - 1.5 text - xs cursor - pointer transition ${
+                          className={`relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition ${
                       checked
                       ? "bg-emerald-50 text-emerald-950 font-medium"
                         : "text-slate-700 hover:bg-white"
@@ -604,7 +604,7 @@ export function ConfigSidebar({
                             className="sr-only"
                           />
                           <span
-                            className={`flex h - 4 w - 4 shrink - 0 items - center justify - center rounded border ${
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                       checked
                       ? "border-emerald-600 bg-emerald-600 text-white"
                         : "border-slate-300 bg-white"
@@ -623,7 +623,7 @@ export function ConfigSidebar({
               {/* Optional BISE Lahore Book B (English B / Urdu B) */}
               {isEnglishOrUrdu && (
                 <div
-                  className={`rounded - xl border p - 3 transition ${
+                  className={`rounded-xl border p-3 transition ${
                       config.includeBookB
                         ? "border-indigo-300 bg-indigo-50/60"
                         : "border-slate-200 bg-slate-50/60"
@@ -659,7 +659,7 @@ export function ConfigSidebar({
                       </div>
                     </label>
                     <span
-                      className={`shrink - 0 rounded - full px - 2 py - 0.5 text - [10px] font - bold ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                       config.includeBookB
                         ? "bg-indigo-600 text-white"
                         : "bg-slate-200 text-slate-600"
@@ -712,7 +712,7 @@ export function ConfigSidebar({
                           return (
                             <label
                               key={topic}
-                              className={`relative flex items - center gap - 2 rounded - md px - 2 py - 1 text - xs cursor - pointer transition ${
+                              className={`relative flex items-center gap-2 rounded-md px-2 py-1 text-xs cursor-pointer transition ${
                       checked
                       ? "bg-indigo-50 text-indigo-950 font-medium"
                         : "text-slate-700 hover:bg-slate-50"
@@ -725,7 +725,7 @@ export function ConfigSidebar({
                                 className="sr-only"
                               />
                               <span
-                                className={`flex h - 3.5 w - 3.5 shrink - 0 items - center justify - center rounded border ${
+                                className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
                       checked
                       ? "border-indigo-600 bg-indigo-600 text-white"
                         : "border-slate-300 bg-white"
