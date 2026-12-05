@@ -296,23 +296,23 @@ export function PaperMakerApp() {
         setPaper((prev) =>
           prev.translationSection
             ? {
-                ...prev,
-                translationSection: {
-                  ...prev.translationSection,
-                  passages: prev.translationSection.passages.map((p) =>
-                    p.id === id
-                      ? {
-                          ...p,
-                          paragraphEn: q.paragraphEn ?? "",
-                          urduTranslation: q.urduTranslation ?? "",
-                          chapter: q.chapter ?? p.chapter,
-                          source:
-                            q.source === "exercise" ? "exercise" : "in-chapter",
-                        }
-                      : p
-                  ),
-                },
-              }
+              ...prev,
+              translationSection: {
+                ...prev.translationSection,
+                passages: prev.translationSection.passages.map((p) =>
+                  p.id === id
+                    ? {
+                      ...p,
+                      paragraphEn: q.paragraphEn ?? "",
+                      urduTranslation: q.urduTranslation ?? "",
+                      chapter: q.chapter ?? p.chapter,
+                      source:
+                        q.source === "exercise" ? "exercise" : "in-chapter",
+                    }
+                    : p
+                ),
+              },
+            }
             : prev
         );
       } else if (kind === "long") {
@@ -405,9 +405,9 @@ export function PaperMakerApp() {
   const keyReady = serverKeyConfigured || Boolean(apiKey.trim());
 
   return (
-      <div className="app-shell min-h-screen lg:h-dvh lg:max-h-dvh flex flex-col bg-slate-100 lg:overflow-hidden">
+      <div className="app-shell min-h-screen flex flex-col bg-slate-100">
         {/* TOP NAVIGATION BAR */}
-          <header className="shrink-0 sticky top-0 lg:static z-30 border-b border-slate-200 bg-white no-print">
+          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs no-print">
             <div className="bg-gradient-to-r from-rose-50 via-pink-50 to-rose-50 border-b border-rose-200/70 px-4 py-1.5 text-center text-xs sm:text-sm font-semibold tracking-wide text-rose-700">
               Only For Ayesha ❤️
             </div>
@@ -531,10 +531,10 @@ export function PaperMakerApp() {
           </header>
 
           {/* MAIN STUDIO SPLIT LAYOUT */}
-            <div className="app-split flex-1 min-h-0 flex flex-col lg:flex-row lg:overflow-hidden">
+            <div className="app-split flex-1 flex flex-col lg:flex-row lg:items-start">
               {/* LEFT SIDEBAR: TEST BUILDER */}
               <div
-              className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:h-full min-h-0 lg:overflow-hidden ${mobileTab === "builder" ? "block" : "hidden lg:block"
+              className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:sticky lg:top-[89px] lg:h-[calc(100vh-89px)] bg-white lg:border-r border-slate-200 no-print ${mobileTab === "builder" ? "block" : "hidden lg:block"
                   }`}
               >
                 <ConfigSidebar
@@ -547,7 +547,7 @@ export function PaperMakerApp() {
 
               {/* RIGHT CANVAS: LIVE A4 PAPER PREVIEW */}
               <main
-              className={`flex-1 min-h-0 lg:h-full overflow-y-auto bg-slate-100 px-3 sm:px-6 lg:px-8 py-6 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
+              className={`flex-1 min-w-0 bg-slate-100 px-3 sm:px-6 lg:px-8 py-6 pb-16 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
                   }`}
               >
                 {/* Toast & Error Alerts */}

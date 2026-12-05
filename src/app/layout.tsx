@@ -39,11 +39,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full ${plusJakarta.variable} ${crimsonPro.variable} ${notoNastaliq.variable}`}
+      className={`${plusJakarta.variable} ${crimsonPro.variable} ${notoNastaliq.variable}`}
     >
-        <body className="h-full bg-slate-100 text-slate-900 antialiased lg:overflow-hidden">
-          {children}
-        </body>
+      <body className="min-h-screen bg-slate-100 text-slate-900 antialiased">
+        {children}
+      </body>
     </html>
   );
 }
