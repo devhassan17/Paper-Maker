@@ -371,8 +371,8 @@ export function ConfigSidebar({
               {/* Smart Syllabus (Punjab Govt / PECTAA ALP) Toggle */}
               <div
                 className={`rounded-xl border p-3 transition ${config.smartSyllabus
-                    ? "border-emerald-300 bg-emerald-50/70"
-                    : "border-slate-200 bg-slate-50/60"
+                  ? "border-emerald-300 bg-emerald-50/70"
+                  : "border-slate-200 bg-slate-50/60"
                   }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -398,8 +398,8 @@ export function ConfigSidebar({
                   </label>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${config.smartSyllabus
-                        ? "bg-emerald-600 text-white"
-                        : "bg-slate-200 text-slate-600"
+                      ? "bg-emerald-600 text-white"
+                      : "bg-slate-200 text-slate-600"
                       }`}
                   >
                     {config.smartSyllabus ? "ON" : "OFF"}
@@ -443,8 +443,8 @@ export function ConfigSidebar({
                       type="button"
                       onClick={() => onChange({ ...config, medium: m.id })}
                       className={`rounded-lg py-1.5 text-xs font-semibold transition ${config.medium === m.id
-                          ? "bg-emerald-600 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
                         }`}
                     >
                       {m.label}
@@ -473,8 +473,8 @@ export function ConfigSidebar({
                         onChange({ ...config, questionSource: src.id })
                       }
                       className={`rounded-lg py-1.5 text-xs font-semibold transition ${config.questionSource === src.id
-                          ? "bg-slate-900 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
                         }`}
                     >
                       {src.label}
@@ -526,8 +526,8 @@ export function ConfigSidebar({
                       type="button"
                       onClick={() => onChange({ ...config, difficulty: d.id })}
                       className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${config.difficulty === d.id
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-800 font-semibold"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "border-emerald-600 bg-emerald-50 text-emerald-800 font-semibold"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                         }`}
                     >
                       {d.label}
@@ -591,9 +591,11 @@ export function ConfigSidebar({
                       return (
                         <label
                           key={ch}
-                                ? "bg-emerald-50 text-emerald-950 font-medium"
-                                : "text-slate-700 hover:bg-white"
-                              }`}
+                          className={`relative flex items - center gap - 2 rounded - lg px - 2 py - 1.5 text - xs cursor - pointer transition ${
+                      checked
+                      ? "bg-emerald-50 text-emerald-950 font-medium"
+                        : "text-slate-700 hover:bg-white"
+                    }`}
                         >
                           <input
                             type="checkbox"
@@ -602,11 +604,11 @@ export function ConfigSidebar({
                             className="sr-only"
                           />
                           <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                              checked
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-slate-300 bg-white"
-                          }`}
+                            className={`flex h - 4 w - 4 shrink - 0 items - center justify - center rounded border ${
+                      checked
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                        : "border-slate-300 bg-white"
+                    }`}
                           >
                             {checked && <Check className="h-3 w-3" />}
                           </span>
@@ -622,10 +624,10 @@ export function ConfigSidebar({
               {isEnglishOrUrdu && (
                 <div
                   className={`rounded - xl border p - 3 transition ${
-                        config.includeBookB
-                          ? "border-indigo-300 bg-indigo-50/60"
-                          : "border-slate-200 bg-slate-50/60"
-                      } `}
+                      config.includeBookB
+                        ? "border-indigo-300 bg-indigo-50/60"
+                        : "border-slate-200 bg-slate-50/60"
+                    } `}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <label className="flex items-start gap-2 cursor-pointer">
@@ -658,10 +660,10 @@ export function ConfigSidebar({
                     </label>
                     <span
                       className={`shrink - 0 rounded - full px - 2 py - 0.5 text - [10px] font - bold ${
-                        config.includeBookB
-                          ? "bg-indigo-600 text-white"
-                          : "bg-slate-200 text-slate-600"
-                      } `}
+                      config.includeBookB
+                        ? "bg-indigo-600 text-white"
+                        : "bg-slate-200 text-slate-600"
+                    } `}
                     >
                       {config.includeBookB ? "INCLUDED" : "OPTIONAL"}
                     </span>
@@ -710,11 +712,11 @@ export function ConfigSidebar({
                           return (
                             <label
                               key={topic}
-                        className = {`relative flex items-center gap-2 rounded-md px-2 py-1 text-xs cursor-pointer transition ${checked
-                            ? "bg-indigo-50 text-indigo-950 font-medium"
-                            : "text-slate-700 hover:bg-slate-50"
-                          }`
-                      }
+                              className={`relative flex items - center gap - 2 rounded - md px - 2 py - 1 text - xs cursor - pointer transition ${
+                      checked
+                      ? "bg-indigo-50 text-indigo-950 font-medium"
+                        : "text-slate-700 hover:bg-slate-50"
+                    }`}
                             >
                               <input
                                 type="checkbox"
@@ -723,11 +725,11 @@ export function ConfigSidebar({
                                 className="sr-only"
                               />
                               <span
-                                className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
-                                  checked
-                                    ? "border-indigo-600 bg-indigo-600 text-white"
-                                    : "border-slate-300 bg-white"
-                                }`}
+                                className={`flex h - 3.5 w - 3.5 shrink - 0 items - center justify - center rounded border ${
+                      checked
+                      ? "border-indigo-600 bg-indigo-600 text-white"
+                        : "border-slate-300 bg-white"
+                    }`}
                               >
                                 {checked && <Check className="h-2.5 w-2.5" />}
                               </span>
