@@ -17,6 +17,12 @@ import {
   ShortQuestion,
 } from "@/types/paper";
 
+let customIdCounter = 0;
+function makeCustomId(prefix: string): string {
+  customIdCounter += 1;
+  return `${prefix}-${customIdCounter}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 const ROMAN_NUMERALS = [
   "i",
@@ -119,7 +125,7 @@ export function ExamPaperPreview({
 
   const addMcq = () => {
     const newQ: McqQuestion = {
-      id: `mcq-custom-${Date.now()}`,
+      id: makeCustomId("mcq-custom"),
       textEn: isUrduOnly ? "" : "Enter new multiple choice question here:",
       textUr: isEnglishOnly ? "" : "نیا معروضی سوال یہاں تحریر کریں:",
       optionsEn: isUrduOnly
@@ -182,7 +188,7 @@ export function ExamPaperPreview({
 
   const addShort = (sectionId: string) => {
     const newQ: ShortQuestion = {
-      id: `short-custom-${Date.now()}`,
+      id: makeCustomId("short-custom"),
       textEn: isUrduOnly ? "" : "Enter new short question here.",
       textUr: isEnglishOnly ? "" : "نیا مختصر سوال یہاں تحریر کریں۔",
       chapter: config.selectedChapters[0]?.split(":")[0] || "Custom",
@@ -239,7 +245,7 @@ export function ExamPaperPreview({
         : (paper.mcqs.length > 0 ? 2 : 1) + paper.shortSections.length;
 
     const newQ: LongQuestion = {
-      id: `long-custom-${Date.now()}`,
+      id: makeCustomId("long-custom"),
       questionNumber: nextNum,
       hasSubParts: config.long.hasSubParts,
       partAEn: isUrduOnly ? "" : "Enter Part (a) detailed question here.",

@@ -65,33 +65,40 @@ export function PaperMakerApp() {
   };
 
   useEffect(() => {
-    const today = new Date().toISOString().split("T")[0];
-    setConfig((prev) => (prev.date ? prev : { ...prev, date: today }));
-    setPaper((prev) =>
-      prev.config.date
-        ? prev
-        : { ...prev, config: { ...prev.config, date: today } }
-    );
-
-    try {
-      const storedKey = localStorage.getItem(STORAGE_KEY_API) || "";
-      if (storedKey) setApiKey(storedKey);
-
-      const storedSaved = localStorage.getItem(STORAGE_KEY_SAVED);
-      if (storedSaved) {
-        const parsed = JSON.parse(storedSaved) as GeneratedPaper[];
-        if (Array.isArray(parsed)) setSavedPapers(parsed);
-      }
-    } catch {
-      // Ignore storage errors
-    }
+    let active = true;
 
     fetch("/api/health")
       .then((r) => r.json())
       .then((d: { serverKeyConfigured?: boolean }) => {
+        if (!active) return;
         setServerKeyConfigured(Boolean(d.serverKeyConfigured));
+
+        const today = new Date().toISOString().split("T")[0];
+        setConfig((prev) => (prev.date ? prev : { ...prev, date: today }));
+        setPaper((prev) =>
+          prev.config.date
+            ? prev
+            : { ...prev, config: { ...prev.config, date: today } }
+        );
+
+        try {
+          const storedKey = localStorage.getItem(STORAGE_KEY_API) || "";
+          if (storedKey) setApiKey(storedKey);
+
+          const storedSaved = localStorage.getItem(STORAGE_KEY_SAVED);
+          if (storedSaved) {
+            const parsed = JSON.parse(storedSaved) as GeneratedPaper[];
+            if (Array.isArray(parsed)) setSavedPapers(parsed);
+          }
+        } catch {
+          // Ignore storage errors
+        }
       })
       .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSaveApiKey = (newKey: string) => {
