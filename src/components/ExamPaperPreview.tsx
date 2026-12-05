@@ -359,711 +359,196 @@ export function ExamPaperPreview({
 
   return (
     <div className="space-y-8 pb-12">
-      {/* MAIN A4 EXAM PAPER SHEET */}
-      <div
-        ref={paperRef}
-        className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
-          }`}
-        dir={isUrduOnly ? "rtl" : "ltr"}
-      >
-        {/* Optional Watermark */}
-        {config.watermarkText.trim() && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.055]"
-          >
-            <span className="-rotate-35 whitespace-nowrap text-5xl sm:text-6xl font-black uppercase tracking-[0.2em] text-slate-900 font-sans">
-              {config.watermarkText}
-            </span>
-          </div>
-        )}
-
-        {/* OFFICIAL EXAM HEADER */}
-        <header className="relative border-2 border-black p-3.5 mb-5">
-          <div className="border-b border-black pb-2.5 text-center">
-            <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-wide leading-tight">
-              {config.institutionName || "EXAMINATION PAPER"}
-            </h1>
-            {config.institutionSubtitle && (
-              <p className="text-xs sm:text-sm font-medium mt-0.5 text-slate-800">
-                {config.institutionSubtitle}
-              </p>
-            )}
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-xs sm:text-sm font-semibold">
-              <span>{config.board}</span>
-              <span>•</span>
-              <span>{config.className}</span>
-              <span>•</span>
-              <span>{config.subject}</span>
-            </div>
-          </div>
-
-          {/* Meta Bar: Time, Marks, Date */}
-          <div
-            className="grid grid-cols-3 gap-2 pt-2 text-xs sm:text-[13px] font-semibold"
-            dir={isUrduOnly ? "rtl" : "ltr"}
-          >
-            <div className={isUrduOnly ? "text-right" : "text-left"}>
-              {isUrduOnly ? (
-                <span>وقت: {config.timeAllowed}</span>
-              ) : (
-                <span>Time Allowed: {config.timeAllowed}</span>
-              )}
-            </div>
-            <div className="text-center">
-              {isUrduOnly ? (
-                <span>تاریخ: {config.date}</span>
-              ) : (
-                <span>Date: {config.date}</span>
-              )}
-            </div>
-            <div className={isUrduOnly ? "text-left" : "text-right"}>
-              {isUrduOnly ? (
-                <span>کل نمبر: {paper.totalMarks}</span>
-              ) : (
-                <span>Total Marks: {paper.totalMarks}</span>
-              )}
-            </div>
-          </div>
-
-          {/* Syllabus Scope Line */}
-          {(config.selectedChapters.length > 0 ||
-            config.customTopics ||
-            config.smartSyllabus) && (
-              <div className="mt-2 border-t border-dashed border-slate-400 pt-1.5 text-[11px] text-slate-700 text-center">
-                <span className="font-semibold">
-                  {isUrduOnly ? "نصاب: " : "Syllabus: "}
-                </span>
-                {config.smartSyllabus && (
-                  <span className="font-bold">
-                    {isUrduOnly
-                      ? "سمارٹ سلیبس (ALP) • "
-                      : "Smart Syllabus (ALP / PECTAA) • "}
-                  </span>
-                )}
-                {config.includeBookB && /english|urdu/i.test(config.subject) && (
-                  <span className="font-bold">
-                    {/urdu/i.test(config.subject)
-                      ? "اردو ب (قواعد و انشاء) شامل • "
-                      : "+ English B (Grammar & Composition) • "}
-                  </span>
-                )}
-                {config.selectedChapters.length > 0
-                  ? config.selectedChapters
-                    .map((c) => c.split(":")[0])
-                    .join(", ")
-                  : ""}
-                {config.customTopics
-                  ? `${config.selectedChapters.length > 0 ? " | " : ""}${config.customTopics}`
-                  : ""}
-              </div>
-            )}
-
-          {/* Student Info Strip */}
-          {config.showStudentFields && (
-            <div className="mt-2.5 border-t border-black pt-2.5 grid grid-cols-3 gap-4 text-xs sm:text-[13px] font-medium">
-              <div className="flex items-end gap-1.5">
-                <span className="shrink-0">
-                  {isUrduOnly ? "نام طالب علم:" : "Student Name:"}
-                </span>
-                <span className="flex-1 border-b border-black/70 h-4" />
-              </div>
-              <div className="flex items-end gap-1.5">
-                <span className="shrink-0">
-                  {isUrduOnly ? "رول نمبر:" : "Roll No:"}
-                </span>
-                <span className="flex-1 border-b border-black/70 h-4" />
-              </div>
-              <div className="flex items-end gap-1.5">
-                <span className="shrink-0">
-                  {isUrduOnly ? "سیکشن:" : "Section:"}
-                </span>
-                <span className="flex-1 border-b border-black/70 h-4" />
-              </div>
+      {/* MAIN A4 EXAM PAPER SHEET (shown only on Question Paper tab) */}
+      {!showAnswerKey && (
+        <div
+          ref={paperRef}
+          className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+            }`}
+          dir={isUrduOnly ? "rtl" : "ltr"}
+        >
+          {/* Optional Watermark */}
+          {config.watermarkText.trim() && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.055]"
+            >
+              <span className="-rotate-35 whitespace-nowrap text-5xl sm:text-6xl font-black uppercase tracking-[0.2em] text-slate-900 font-sans">
+                {config.watermarkText}
+              </span>
             </div>
           )}
-        </header>
 
-        {/* ==================== OBJECTIVE PART (MCQs) ==================== */}
-        {paper.mcqs.length > 0 && (
-          <section className="mb-6">
-            <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
-              <div className="text-sm font-bold uppercase tracking-wide">
-                {isUrduOnly ? (
-                  <span>حصہ معروضی (Objective Type)</span>
-                ) : isBilingual ? (
-                  <span>
-                    OBJECTIVE PART{" "}
-                    <span className="font-exam-ur font-bold ml-2 text-sm">
-                      (حصہ معروضی)
-                    </span>
-                  </span>
-                ) : (
-                  <span>OBJECTIVE PART — MULTIPLE CHOICE QUESTIONS</span>
-                )}
-              </div>
-              <div className="text-xs sm:text-sm font-bold">
-                {isUrduOnly
-                  ? `(${paper.mcqs.length} × ${config.mcq.marksPerQuestion} = ${paper.objectiveMarks})`
-                  : `Marks: ${paper.mcqs.length} × ${config.mcq.marksPerQuestion} = ${paper.objectiveMarks}`}
-              </div>
-            </div>
-
-            <div className="mb-2.5 text-xs sm:text-[13px] flex flex-wrap items-center justify-between gap-2">
-              {!isUrduOnly && (
-                <p className="font-semibold">
-                  Q.1: Choose the correct option from the four possible answers
-                  given below each question.
+          {/* OFFICIAL EXAM HEADER */}
+          <header className="relative border-2 border-black p-3.5 mb-5">
+            <div className="border-b border-black pb-2.5 text-center">
+              <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-wide leading-tight">
+                {config.institutionName || "EXAMINATION PAPER"}
+              </h1>
+              {config.institutionSubtitle && (
+                <p className="text-xs sm:text-sm font-medium mt-0.5 text-slate-800">
+                  {config.institutionSubtitle}
                 </p>
               )}
-              {!isEnglishOnly && (
-                <p
-                  className="font-exam-ur text-[13px] font-semibold text-right ml-auto"
-                  dir="rtl"
-                >
-                  سوال نمبر 1: ہر سوال کے چار ممکنہ جوابات دیے گئے ہیں۔ درست جواب
-                  کے گرد دائرہ لگائیں۔
-                </p>
-              )}
+              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-xs sm:text-sm font-semibold">
+                <span>{config.board}</span>
+                <span>•</span>
+                <span>{config.className}</span>
+                <span>•</span>
+                <span>{config.subject}</span>
+              </div>
             </div>
 
-            <div className="divide-y divide-slate-300 border border-black">
-              {paper.mcqs.map((q, idx) => {
-                const isEditing = editingId === q.id && draftMcq;
-                const isBusy = regeneratingId === q.id;
-
-                if (isEditing && draftMcq) {
-                  return (
-                    <div
-                      key={q.id}
-                      className="p-3 bg-emerald-50/60 space-y-2.5 font-sans text-xs no-print"
-                      dir="ltr"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-emerald-900">
-                          Editing MCQ #{idx + 1}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={saveEditMcq}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-white font-semibold hover:bg-emerald-700"
-                          >
-                            <Check className="h-3.5 w-3.5" /> Save
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingId(null);
-                              setDraftMcq(null);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-700 hover:bg-slate-100"
-                          >
-                            <X className="h-3.5 w-3.5" /> Cancel
-                          </button>
-                        </div>
-                      </div>
-                      {!isUrduOnly && (
-                        <input
-                          type="text"
-                          value={draftMcq.textEn}
-                          onChange={(e) =>
-                            setDraftMcq({ ...draftMcq, textEn: e.target.value })
-                          }
-                          placeholder="Question in English"
-                          className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
-                        />
-                      )}
-                      {!isEnglishOnly && (
-                        <input
-                          type="text"
-                          dir="rtl"
-                          value={draftMcq.textUr}
-                          onChange={(e) =>
-                            setDraftMcq({ ...draftMcq, textUr: e.target.value })
-                          }
-                          placeholder="سوال اردو میں"
-                          className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
-                        />
-                      )}
-                      <div className="grid grid-cols-2 gap-2">
-                        {OPTION_LETTERS.map((letter, oIdx) => (
-                          <div
-                            key={letter}
-                            className="rounded border border-slate-200 bg-white p-2 space-y-1"
-                          >
-                            <label className="flex items-center gap-1.5 text-[11px] font-semibold">
-                              <input
-                                type="radio"
-                                name={`correct-${q.id}`}
-                                checked={draftMcq.correctIndex === oIdx}
-                                onChange={() =>
-                                  setDraftMcq({
-                                    ...draftMcq,
-                                    correctIndex: oIdx,
-                                  })
-                                }
-                              />
-                              Option ({letter}){" "}
-                              {draftMcq.correctIndex === oIdx && (
-                                <span className="text-emerald-700">
-                                  ✓ Correct
-                                </span>
-                              )}
-                            </label>
-                            {!isUrduOnly && (
-                              <input
-                                type="text"
-                                value={draftMcq.optionsEn[oIdx]}
-                                onChange={(e) => {
-                                  const next = [...draftMcq.optionsEn] as [
-                                    string,
-                                    string,
-                                    string,
-                                    string,
-                                  ];
-                                  next[oIdx] = e.target.value;
-                                  setDraftMcq({ ...draftMcq, optionsEn: next });
-                                }}
-                                className="w-full rounded border border-slate-200 px-2 py-1 text-xs"
-                              />
-                            )}
-                            {!isEnglishOnly && (
-                              <input
-                                type="text"
-                                dir="rtl"
-                                value={draftMcq.optionsUr[oIdx]}
-                                onChange={(e) => {
-                                  const next = [...draftMcq.optionsUr] as [
-                                    string,
-                                    string,
-                                    string,
-                                    string,
-                                  ];
-                                  next[oIdx] = e.target.value;
-                                  setDraftMcq({ ...draftMcq, optionsUr: next });
-                                }}
-                                className="w-full rounded border border-slate-200 px-2 py-1 text-xs font-exam-ur"
-                              />
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div
-                    key={q.id}
-                    className="group relative px-3 py-2 avoid-break hover:bg-slate-50/70 transition"
-                  >
-                    {/* Hover Action Toolbar */}
-                    <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
-                      <button
-                        type="button"
-                        onClick={() => startEditMcq(q)}
-                        title="Edit question"
-                        className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onRegenerateQuestion("mcq", q.id)}
-                        disabled={isBusy}
-                        title="Regenerate this MCQ with Gemini AI"
-                        className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
-                      >
-                        {isBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <RefreshCw className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteMcq(q.id)}
-                        title="Delete question"
-                        className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-
-                    {/* Question Stem */}
-                    {isBilingual ? (
-                      <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
-                        <div className="col-span-6 text-left">
-                          <span className="font-bold mr-1.5">{idx + 1}.</span>
-                          <span>{q.textEn}</span>
-                          {renderSourceBadge(q.source, q.chapter)}
-                        </div>
-                        <div
-                          className="col-span-6 text-right font-exam-ur text-[13.5px]"
-                          dir="rtl"
-                        >
-                          <span className="font-bold ml-1.5">{idx + 1}۔</span>
-                          <span>{q.textUr}</span>
-                        </div>
-                      </div>
-                    ) : isUrduOnly ? (
-                      <div className="text-[14px] text-right" dir="rtl">
-                        <span className="font-bold ml-1.5">{idx + 1}۔</span>
-                        <span>{q.textUr}</span>
-                        {renderSourceBadge(q.source, q.chapter)}
-                      </div>
-                    ) : (
-                      <div className="text-[14px]">
-                        <span className="font-bold mr-1.5">{idx + 1}.</span>
-                        <span>{q.textEn}</span>
-                        {renderSourceBadge(q.source, q.chapter)}
-                      </div>
-                    )}
-
-                    {/* 4 Options Row */}
-                    <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 text-[13px]">
-                      {OPTION_LETTERS.map((letter, oIdx) => {
-                        const enOpt = q.optionsEn[oIdx];
-                        const urOpt = q.optionsUr[oIdx];
-                        const sameText =
-                          enOpt?.trim().toLowerCase() ===
-                          urOpt?.trim().toLowerCase();
-                        return (
-                          <div
-                            key={letter}
-                            className={`flex items-baseline gap-1.5 ${isUrduOnly ? "justify-start" : ""
-                              }`}
-                          >
-                            <span className="font-bold text-xs shrink-0">
-                              ({letter})
-                            </span>
-                            {isBilingual ? (
-                              <span className="leading-snug">
-                                <span>{enOpt}</span>
-                                {!sameText && urOpt && (
-                                  <span
-                                    className="font-exam-ur text-[12.5px] ml-1.5 inline-block"
-                                    dir="rtl"
-                                  >
-                                    {urOpt}
-                                  </span>
-                                )}
-                              </span>
-                            ) : isUrduOnly ? (
-                              <span className="font-exam-ur text-[13px]">
-                                {urOpt || enOpt}
-                              </span>
-                            ) : (
-                              <span>{enOpt}</span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="no-print mt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={addMcq}
-                className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-500 hover:text-emerald-700 font-sans transition"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add Custom MCQ
-              </button>
-            </div>
-          </section>
-        )}
-
-        {/* ==================== SUBJECTIVE PART-I (SHORT QUESTIONS) ==================== */}
-        {paper.shortSections.length > 0 && (
-          <section className="mb-6">
-            <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
-              <div className="text-sm font-bold uppercase tracking-wide">
+            {/* Meta Bar: Time, Marks, Date */}
+            <div
+              className="grid grid-cols-3 gap-2 pt-2 text-xs sm:text-[13px] font-semibold"
+              dir={isUrduOnly ? "rtl" : "ltr"}
+            >
+              <div className={isUrduOnly ? "text-right" : "text-left"}>
                 {isUrduOnly ? (
-                  <span>حصہ انشائیہ — مختصر سوالات (Subjective Part-I)</span>
-                ) : isBilingual ? (
-                  <span>
-                    SUBJECTIVE PART-I — SHORT QUESTIONS{" "}
-                    <span className="font-exam-ur font-bold ml-2 text-sm">
-                      (حصہ انشائیہ اول — مختصر سوالات)
-                    </span>
-                  </span>
+                  <span>وقت: {config.timeAllowed}</span>
                 ) : (
-                  <span>SUBJECTIVE PART-I — SHORT QUESTIONS</span>
+                  <span>Time Allowed: {config.timeAllowed}</span>
                 )}
               </div>
-              <div className="text-xs sm:text-sm font-bold">
-                {isUrduOnly
-                  ? `کل نمبر: ${paper.shortSections.reduce((s, sec) => s + Math.min(sec.attemptCount, sec.questions.length) * sec.marksPerQuestion, 0)}`
-                  : `Marks: ${paper.shortSections.reduce((s, sec) => s + Math.min(sec.attemptCount, sec.questions.length) * sec.marksPerQuestion, 0)}`}
+              <div className="text-center">
+                {isUrduOnly ? (
+                  <span>تاریخ: {config.date}</span>
+                ) : (
+                  <span>Date: {config.date}</span>
+                )}
+              </div>
+              <div className={isUrduOnly ? "text-left" : "text-right"}>
+                {isUrduOnly ? (
+                  <span>کل نمبر: {paper.totalMarks}</span>
+                ) : (
+                  <span>Total Marks: {paper.totalMarks}</span>
+                )}
               </div>
             </div>
 
-            <div className="space-y-5">
-              {paper.shortSections.map((sec) => {
-                const secTotal =
-                  Math.min(sec.attemptCount, sec.questions.length) *
-                  sec.marksPerQuestion;
-                return (
-                  <div key={sec.id} className="space-y-2">
-                    {/* Short Section Header */}
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black pb-1">
-                      {isBilingual ? (
-                        <div className="flex-1 flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="text-[13.5px] font-bold">
-                            Q.{sec.questionNumber}: {sec.instructionEn}
-                          </span>
-                          <span
-                            className="font-exam-ur text-[13.5px] font-bold"
-                            dir="rtl"
-                          >
-                            سوال نمبر {sec.questionNumber}: {sec.instructionUr}
-                          </span>
-                        </div>
-                      ) : isUrduOnly ? (
-                        <span className="text-[14px] font-bold">
-                          سوال نمبر {sec.questionNumber}: {sec.instructionUr}
-                        </span>
-                      ) : (
-                        <span className="text-[14px] font-bold">
-                          Q.{sec.questionNumber}: {sec.instructionEn}
-                        </span>
-                      )}
-                      <span className="text-xs font-bold shrink-0">
-                        ({sec.attemptCount} × {sec.marksPerQuestion} ={" "}
-                        {secTotal})
-                      </span>
-                    </div>
+            {/* Syllabus Scope Line */}
+            {(config.selectedChapters.length > 0 ||
+              config.customTopics ||
+              config.smartSyllabus) && (
+                <div className="mt-2 border-t border-dashed border-slate-400 pt-1.5 text-[11px] text-slate-700 text-center">
+                  <span className="font-semibold">
+                    {isUrduOnly ? "نصاب: " : "Syllabus: "}
+                  </span>
+                  {config.smartSyllabus && (
+                    <span className="font-bold">
+                      {isUrduOnly
+                        ? "سمارٹ سلیبس (ALP) • "
+                        : "Smart Syllabus (ALP / PECTAA) • "}
+                    </span>
+                  )}
+                  {config.includeBookB && /english|urdu/i.test(config.subject) && (
+                    <span className="font-bold">
+                      {/urdu/i.test(config.subject)
+                        ? "اردو ب (قواعد و انشاء) شامل • "
+                        : "+ English B (Grammar & Composition) • "}
+                    </span>
+                  )}
+                  {config.selectedChapters.length > 0
+                    ? config.selectedChapters
+                      .map((c) => c.split(":")[0])
+                      .join(", ")
+                    : ""}
+                  {config.customTopics
+                    ? `${config.selectedChapters.length > 0 ? " | " : ""}${config.customTopics}`
+                    : ""}
+                </div>
+              )}
 
-                    {/* Short Questions List */}
-                    <div className="space-y-1.5">
-                      {sec.questions.map((q, qIdx) => {
-                        const isEditing =
-                          editingId === q.id && draftShort?.q.id === q.id;
-                        const isBusy = regeneratingId === q.id;
+            {/* Student Info Strip */}
+            {config.showStudentFields && (
+              <div className="mt-2.5 border-t border-black pt-2.5 grid grid-cols-3 gap-4 text-xs sm:text-[13px] font-medium">
+                <div className="flex items-end gap-1.5">
+                  <span className="shrink-0">
+                    {isUrduOnly ? "نام طالب علم:" : "Student Name:"}
+                  </span>
+                  <span className="flex-1 border-b border-black/70 h-4" />
+                </div>
+                <div className="flex items-end gap-1.5">
+                  <span className="shrink-0">
+                    {isUrduOnly ? "رول نمبر:" : "Roll No:"}
+                  </span>
+                  <span className="flex-1 border-b border-black/70 h-4" />
+                </div>
+                <div className="flex items-end gap-1.5">
+                  <span className="shrink-0">
+                    {isUrduOnly ? "سیکشن:" : "Section:"}
+                  </span>
+                  <span className="flex-1 border-b border-black/70 h-4" />
+                </div>
+              </div>
+            )}
+          </header>
 
-                        if (isEditing && draftShort) {
-                          return (
-                            <div
-                              key={q.id}
-                              className="p-2.5 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-2 font-sans text-xs no-print"
-                              dir="ltr"
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="font-bold text-emerald-900">
-                                  Editing Short Q ({toRoman(qIdx)})
-                                </span>
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={saveEditShort}
-                                    className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
-                                  >
-                                    <Check className="h-3.5 w-3.5" /> Save
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingId(null);
-                                      setDraftShort(null);
-                                    }}
-                                    className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
-                                  >
-                                    <X className="h-3.5 w-3.5" /> Cancel
-                                  </button>
-                                </div>
-                              </div>
-                              {!isUrduOnly && (
-                                <textarea
-                                  rows={2}
-                                  value={draftShort.q.textEn}
-                                  onChange={(e) =>
-                                    setDraftShort({
-                                      ...draftShort,
-                                      q: {
-                                        ...draftShort.q,
-                                        textEn: e.target.value,
-                                      },
-                                    })
-                                  }
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
-                                />
-                              )}
-                              {!isEnglishOnly && (
-                                <textarea
-                                  rows={2}
-                                  dir="rtl"
-                                  value={draftShort.q.textUr}
-                                  onChange={(e) =>
-                                    setDraftShort({
-                                      ...draftShort,
-                                      q: {
-                                        ...draftShort.q,
-                                        textUr: e.target.value,
-                                      },
-                                    })
-                                  }
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
-                                />
-                              )}
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <div
-                            key={q.id}
-                            className="group relative rounded px-1.5 py-1 avoid-break hover:bg-slate-50/80 transition"
-                          >
-                            {/* Hover Action Toolbar */}
-                            <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-1 top-0.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
-                              <button
-                                type="button"
-                                onClick={() => startEditShort(sec.id, q)}
-                                title="Edit question"
-                                className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
-                              >
-                                <Edit3 className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onRegenerateQuestion("short", q.id, sec.id)
-                                }
-                                disabled={isBusy}
-                                title="Regenerate this Short Q with Gemini AI"
-                                className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
-                              >
-                                {isBusy ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
-                                  <RefreshCw className="h-3.5 w-3.5" />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => deleteShort(sec.id, q.id)}
-                                title="Delete question"
-                                className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-
-                            {isBilingual ? (
-                              <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
-                                <div className="col-span-6 text-left">
-                                  <span className="font-bold mr-1.5">
-                                    ({toRoman(qIdx)})
-                                  </span>
-                                  <span>{q.textEn}</span>
-                                  {renderSourceBadge(q.source, q.chapter)}
-                                </div>
-                                <div
-                                  className="col-span-6 text-right font-exam-ur text-[13.5px]"
-                                  dir="rtl"
-                                >
-                                  <span className="font-bold ml-1.5">
-                                    ({toRoman(qIdx)})
-                                  </span>
-                                  <span>{q.textUr}</span>
-                                </div>
-                              </div>
-                            ) : isUrduOnly ? (
-                              <div className="text-[14px] text-right" dir="rtl">
-                                <span className="font-bold ml-1.5">
-                                  ({toRoman(qIdx)})
-                                </span>
-                                <span>{q.textUr}</span>
-                                {renderSourceBadge(q.source, q.chapter)}
-                              </div>
-                            ) : (
-                              <div className="text-[14px]">
-                                <span className="font-bold mr-1.5">
-                                  ({toRoman(qIdx)})
-                                </span>
-                                <span>{q.textEn}</span>
-                                {renderSourceBadge(q.source, q.chapter)}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <div className="no-print flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => addShort(sec.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-500 hover:text-emerald-700 font-sans transition"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Add Short Question
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* ==================== TRANSLATION SECTION (ENGLISH TO URDU) ==================== */}
-        {paper.translationSection?.enabled &&
-          paper.translationSection.passages.length > 0 && (
+          {/* ==================== OBJECTIVE PART (MCQs) ==================== */}
+          {paper.mcqs.length > 0 && (
             <section className="mb-6">
-              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-2.5">
+              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
                 <div className="text-sm font-bold uppercase tracking-wide">
-                  TRANSLATION — ENGLISH TO URDU{" "}
-                  <span className="font-exam-ur font-bold ml-2 text-sm">
-                    (انگریزی سے اردو ترجمہ)
-                  </span>
+                  {isUrduOnly ? (
+                    <span>حصہ معروضی (Objective Type)</span>
+                  ) : isBilingual ? (
+                    <span>
+                      OBJECTIVE PART{" "}
+                      <span className="font-exam-ur font-bold ml-2 text-sm">
+                        (حصہ معروضی)
+                      </span>
+                    </span>
+                  ) : (
+                    <span>OBJECTIVE PART — MULTIPLE CHOICE QUESTIONS</span>
+                  )}
                 </div>
                 <div className="text-xs sm:text-sm font-bold">
-                  ({paper.translationSection.attemptCount} ×{" "}
-                  {paper.translationSection.marksPerPassage} ={" "}
-                  {paper.translationSection.attemptCount *
-                    paper.translationSection.marksPerPassage}
-                  )
+                  {isUrduOnly
+                    ? `(${paper.mcqs.length} × ${config.mcq.marksPerQuestion} = ${paper.objectiveMarks})`
+                    : `Marks: ${paper.mcqs.length} × ${config.mcq.marksPerQuestion} = ${paper.objectiveMarks}`}
                 </div>
               </div>
 
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px] font-bold">
-                <span>
-                  Q.{paper.translationSection.questionNumber}:{" "}
-                  {paper.translationSection.instructionEn}
-                </span>
-                <span className="font-exam-ur text-[13px] ml-auto" dir="rtl">
-                  {paper.translationSection.instructionUr}
-                </span>
+              <div className="mb-2.5 text-xs sm:text-[13px] flex flex-wrap items-center justify-between gap-2">
+                {!isUrduOnly && (
+                  <p className="font-semibold">
+                    Q.1: Choose the correct option from the four possible answers
+                    given below each question.
+                  </p>
+                )}
+                {!isEnglishOnly && (
+                  <p
+                    className="font-exam-ur text-[13px] font-semibold text-right ml-auto"
+                    dir="rtl"
+                  >
+                    سوال نمبر 1: ہر سوال کے چار ممکنہ جوابات دیے گئے ہیں۔ درست جواب
+                    کے گرد دائرہ لگائیں۔
+                  </p>
+                )}
               </div>
 
-              <div className="space-y-3">
-                {paper.translationSection.passages.map((p, pIdx) => {
-                  const isEditing =
-                    editingId === p.id && draftTranslation?.id === p.id;
-                  const isBusy = regeneratingId === p.id;
-                  const letter = String.fromCharCode(97 + pIdx);
+              <div className="divide-y divide-slate-300 border border-black">
+                {paper.mcqs.map((q, idx) => {
+                  const isEditing = editingId === q.id && draftMcq;
+                  const isBusy = regeneratingId === q.id;
 
-                  if (isEditing && draftTranslation) {
+                  if (isEditing && draftMcq) {
                     return (
                       <div
-                        key={p.id}
-                        className="p-3 rounded-lg border border-indigo-300 bg-indigo-50/60 space-y-2 font-sans text-xs no-print"
+                        key={q.id}
+                        className="p-3 bg-emerald-50/60 space-y-2.5 font-sans text-xs no-print"
                         dir="ltr"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-indigo-900">
-                            Editing Translation Passage ({letter})
+                          <span className="font-bold text-emerald-900">
+                            Editing MCQ #{idx + 1}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={saveEditTranslation}
-                              className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
+                              onClick={saveEditMcq}
+                              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-white font-semibold hover:bg-emerald-700"
                             >
                               <Check className="h-3.5 w-3.5" /> Save
                             </button>
@@ -1071,46 +556,99 @@ export function ExamPaperPreview({
                               type="button"
                               onClick={() => {
                                 setEditingId(null);
-                                setDraftTranslation(null);
+                                setDraftMcq(null);
                               }}
-                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-700 hover:bg-slate-100"
                             >
                               <X className="h-3.5 w-3.5" /> Cancel
                             </button>
                           </div>
                         </div>
-                        <div>
-                          <label className="block font-semibold text-slate-700 mb-0.5">
-                            English Paragraph
-                          </label>
-                          <textarea
-                            rows={3}
-                            value={draftTranslation.paragraphEn}
+                        {!isUrduOnly && (
+                          <input
+                            type="text"
+                            value={draftMcq.textEn}
                             onChange={(e) =>
-                              setDraftTranslation({
-                                ...draftTranslation,
-                                paragraphEn: e.target.value,
-                              })
+                              setDraftMcq({ ...draftMcq, textEn: e.target.value })
                             }
+                            placeholder="Question in English"
                             className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
                           />
-                        </div>
-                        <div>
-                          <label className="block font-semibold text-slate-700 mb-0.5">
-                            Urdu Translation (Answer Key)
-                          </label>
-                          <textarea
-                            rows={3}
+                        )}
+                        {!isEnglishOnly && (
+                          <input
+                            type="text"
                             dir="rtl"
-                            value={draftTranslation.urduTranslation}
+                            value={draftMcq.textUr}
                             onChange={(e) =>
-                              setDraftTranslation({
-                                ...draftTranslation,
-                                urduTranslation: e.target.value,
-                              })
+                              setDraftMcq({ ...draftMcq, textUr: e.target.value })
                             }
+                            placeholder="سوال اردو میں"
                             className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
                           />
+                        )}
+                        <div className="grid grid-cols-2 gap-2">
+                          {OPTION_LETTERS.map((letter, oIdx) => (
+                            <div
+                              key={letter}
+                              className="rounded border border-slate-200 bg-white p-2 space-y-1"
+                            >
+                              <label className="flex items-center gap-1.5 text-[11px] font-semibold">
+                                <input
+                                  type="radio"
+                                  name={`correct-${q.id}`}
+                                  checked={draftMcq.correctIndex === oIdx}
+                                  onChange={() =>
+                                    setDraftMcq({
+                                      ...draftMcq,
+                                      correctIndex: oIdx,
+                                    })
+                                  }
+                                />
+                                Option ({letter}){" "}
+                                {draftMcq.correctIndex === oIdx && (
+                                  <span className="text-emerald-700">
+                                    ✓ Correct
+                                  </span>
+                                )}
+                              </label>
+                              {!isUrduOnly && (
+                                <input
+                                  type="text"
+                                  value={draftMcq.optionsEn[oIdx]}
+                                  onChange={(e) => {
+                                    const next = [...draftMcq.optionsEn] as [
+                                      string,
+                                      string,
+                                      string,
+                                      string,
+                                    ];
+                                    next[oIdx] = e.target.value;
+                                    setDraftMcq({ ...draftMcq, optionsEn: next });
+                                  }}
+                                  className="w-full rounded border border-slate-200 px-2 py-1 text-xs"
+                                />
+                              )}
+                              {!isEnglishOnly && (
+                                <input
+                                  type="text"
+                                  dir="rtl"
+                                  value={draftMcq.optionsUr[oIdx]}
+                                  onChange={(e) => {
+                                    const next = [...draftMcq.optionsUr] as [
+                                      string,
+                                      string,
+                                      string,
+                                      string,
+                                    ];
+                                    next[oIdx] = e.target.value;
+                                    setDraftMcq({ ...draftMcq, optionsUr: next });
+                                  }}
+                                  className="w-full rounded border border-slate-200 px-2 py-1 text-xs font-exam-ur"
+                                />
+                              )}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     );
@@ -1118,26 +656,24 @@ export function ExamPaperPreview({
 
                   return (
                     <div
-                      key={p.id}
-                      className="group relative rounded border border-slate-300/80 px-3 py-2.5 avoid-break hover:bg-slate-50/70 transition"
-                      dir="ltr"
+                      key={q.id}
+                      className="group relative px-3 py-2 avoid-break hover:bg-slate-50/70 transition"
                     >
+                      {/* Hover Action Toolbar */}
                       <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
                         <button
                           type="button"
-                          onClick={() => startEditTranslation(p)}
-                          title="Edit passage"
+                          onClick={() => startEditMcq(q)}
+                          title="Edit question"
                           className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            onRegenerateQuestion("translation", p.id)
-                          }
+                          onClick={() => onRegenerateQuestion("mcq", q.id)}
                           disabled={isBusy}
-                          title="Regenerate this paragraph with Gemini AI"
+                          title="Regenerate this MCQ with Gemini AI"
                           className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
                         >
                           {isBusy ? (
@@ -1148,22 +684,84 @@ export function ExamPaperPreview({
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteTranslation(p.id)}
-                          title="Delete passage"
+                          onClick={() => deleteMcq(q.id)}
+                          title="Delete question"
                           className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
-                      <p className="text-[14px] leading-relaxed text-justify">
-                        {paper.translationSection &&
-                          paper.translationSection.passages.length > 1 && (
-                            <span className="font-bold mr-1.5">({letter})</span>
-                          )}
-                        <span>{p.paragraphEn}</span>
-                        {renderSourceBadge(p.source, p.chapter)}
-                      </p>
+                      {/* Question Stem */}
+                      {isBilingual ? (
+                        <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
+                          <div className="col-span-6 text-left">
+                            <span className="font-bold mr-1.5">{idx + 1}.</span>
+                            <span>{q.textEn}</span>
+                            {renderSourceBadge(q.source, q.chapter)}
+                          </div>
+                          <div
+                            className="col-span-6 text-right font-exam-ur text-[13.5px]"
+                            dir="rtl"
+                          >
+                            <span className="font-bold ml-1.5">{idx + 1}۔</span>
+                            <span>{q.textUr}</span>
+                          </div>
+                        </div>
+                      ) : isUrduOnly ? (
+                        <div className="text-[14px] text-right" dir="rtl">
+                          <span className="font-bold ml-1.5">{idx + 1}۔</span>
+                          <span>{q.textUr}</span>
+                          {renderSourceBadge(q.source, q.chapter)}
+                        </div>
+                      ) : (
+                        <div className="text-[14px]">
+                          <span className="font-bold mr-1.5">{idx + 1}.</span>
+                          <span>{q.textEn}</span>
+                          {renderSourceBadge(q.source, q.chapter)}
+                        </div>
+                      )}
+
+                      {/* 4 Options Row */}
+                      <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 text-[13px]">
+                        {OPTION_LETTERS.map((letter, oIdx) => {
+                          const enOpt = q.optionsEn[oIdx];
+                          const urOpt = q.optionsUr[oIdx];
+                          const sameText =
+                            enOpt?.trim().toLowerCase() ===
+                            urOpt?.trim().toLowerCase();
+                          return (
+                            <div
+                              key={letter}
+                              className={`flex items-baseline gap-1.5 ${isUrduOnly ? "justify-start" : ""
+                                }`}
+                            >
+                              <span className="font-bold text-xs shrink-0">
+                                ({letter})
+                              </span>
+                              {isBilingual ? (
+                                <span className="leading-snug">
+                                  <span>{enOpt}</span>
+                                  {!sameText && urOpt && (
+                                    <span
+                                      className="font-exam-ur text-[12.5px] ml-1.5 inline-block"
+                                      dir="rtl"
+                                    >
+                                      {urOpt}
+                                    </span>
+                                  )}
+                                </span>
+                              ) : isUrduOnly ? (
+                                <span className="font-exam-ur text-[13px]">
+                                  {urOpt || enOpt}
+                                </span>
+                              ) : (
+                                <span>{enOpt}</span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}
@@ -1172,140 +770,510 @@ export function ExamPaperPreview({
               <div className="no-print mt-2 flex justify-end">
                 <button
                   type="button"
-                  onClick={addTranslation}
-                  className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-indigo-500 hover:text-indigo-700 font-sans transition"
+                  onClick={addMcq}
+                  className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-500 hover:text-emerald-700 font-sans transition"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add Translation Passage
+                  <Plus className="h-3.5 w-3.5" /> Add Custom MCQ
                 </button>
               </div>
             </section>
           )}
 
-        {/* ==================== SUBJECTIVE PART-II (LONG QUESTIONS) ==================== */}
-        {paper.longSection.enabled &&
-          paper.longSection.questions.length > 0 && (
-            <section className="mb-4">
-              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-2.5">
+          {/* ==================== SUBJECTIVE PART-I (SHORT QUESTIONS) ==================== */}
+          {paper.shortSections.length > 0 && (
+            <section className="mb-6">
+              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
                 <div className="text-sm font-bold uppercase tracking-wide">
                   {isUrduOnly ? (
-                    <span>حصہ انشائیہ دوم — تفصیلی سوالات (Long Questions)</span>
+                    <span>حصہ انشائیہ — مختصر سوالات (Subjective Part-I)</span>
                   ) : isBilingual ? (
                     <span>
-                      SUBJECTIVE PART-II — LONG QUESTIONS{" "}
+                      SUBJECTIVE PART-I — SHORT QUESTIONS{" "}
                       <span className="font-exam-ur font-bold ml-2 text-sm">
-                        (حصہ انشائیہ دوم — تفصیلی سوالات)
+                        (حصہ انشائیہ اول — مختصر سوالات)
                       </span>
                     </span>
                   ) : (
-                    <span>SUBJECTIVE PART-II — LONG / DETAILED QUESTIONS</span>
+                    <span>SUBJECTIVE PART-I — SHORT QUESTIONS</span>
                   )}
                 </div>
                 <div className="text-xs sm:text-sm font-bold">
-                  ({paper.longSection.attemptCount} ×{" "}
-                  {paper.longSection.marksPerQuestion} ={" "}
-                  {paper.longSection.attemptCount *
-                    paper.longSection.marksPerQuestion}
-                  )
+                  {isUrduOnly
+                    ? `کل نمبر: ${paper.shortSections.reduce((s, sec) => s + Math.min(sec.attemptCount, sec.questions.length) * sec.marksPerQuestion, 0)}`
+                    : `Marks: ${paper.shortSections.reduce((s, sec) => s + Math.min(sec.attemptCount, sec.questions.length) * sec.marksPerQuestion, 0)}`}
                 </div>
               </div>
 
-              {/* Section Instruction */}
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px] font-bold">
-                {!isUrduOnly && (
-                  <span>Note: {paper.longSection.instructionEn}</span>
-                )}
-                {!isEnglishOnly && (
-                  <span
-                    className="font-exam-ur text-[13.5px] ml-auto"
-                    dir="rtl"
-                  >
-                    نوٹ: {paper.longSection.instructionUr}
-                  </span>
-                )}
-              </div>
-
-              {/* Long Questions */}
-              <div className="space-y-4">
-                {paper.longSection.questions.map((q) => {
-                  const isEditing = editingId === q.id && draftLong;
-                  const isBusy = regeneratingId === q.id;
-
-                  if (isEditing && draftLong) {
-                    return (
-                      <div
-                        key={q.id}
-                        className="p-3 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-2.5 font-sans text-xs no-print"
-                        dir="ltr"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-emerald-900">
-                            Editing Long Q.{q.questionNumber}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={saveEditLong}
-                              className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
+              <div className="space-y-5">
+                {paper.shortSections.map((sec) => {
+                  const secTotal =
+                    Math.min(sec.attemptCount, sec.questions.length) *
+                    sec.marksPerQuestion;
+                  return (
+                    <div key={sec.id} className="space-y-2">
+                      {/* Short Section Header */}
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black pb-1">
+                        {isBilingual ? (
+                          <div className="flex-1 flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="text-[13.5px] font-bold">
+                              Q.{sec.questionNumber}: {sec.instructionEn}
+                            </span>
+                            <span
+                              className="font-exam-ur text-[13.5px] font-bold"
+                              dir="rtl"
                             >
-                              <Check className="h-3.5 w-3.5" /> Save
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingId(null);
-                                setDraftLong(null);
-                              }}
-                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
-                            >
-                              <X className="h-3.5 w-3.5" /> Cancel
-                            </button>
+                              سوال نمبر {sec.questionNumber}: {sec.instructionUr}
+                            </span>
                           </div>
-                        </div>
-                        <div className="space-y-1.5">
-                          <span className="font-semibold text-slate-700">
-                            {draftLong.hasSubParts ? "Part (a)" : "Question"}
+                        ) : isUrduOnly ? (
+                          <span className="text-[14px] font-bold">
+                            سوال نمبر {sec.questionNumber}: {sec.instructionUr}
                           </span>
-                          {!isUrduOnly && (
+                        ) : (
+                          <span className="text-[14px] font-bold">
+                            Q.{sec.questionNumber}: {sec.instructionEn}
+                          </span>
+                        )}
+                        <span className="text-xs font-bold shrink-0">
+                          ({sec.attemptCount} × {sec.marksPerQuestion} ={" "}
+                          {secTotal})
+                        </span>
+                      </div>
+
+                      {/* Short Questions List */}
+                      <div className="space-y-1.5">
+                        {sec.questions.map((q, qIdx) => {
+                          const isEditing =
+                            editingId === q.id && draftShort?.q.id === q.id;
+                          const isBusy = regeneratingId === q.id;
+
+                          if (isEditing && draftShort) {
+                            return (
+                              <div
+                                key={q.id}
+                                className="p-2.5 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-2 font-sans text-xs no-print"
+                                dir="ltr"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-emerald-900">
+                                    Editing Short Q ({toRoman(qIdx)})
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={saveEditShort}
+                                      className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
+                                    >
+                                      <Check className="h-3.5 w-3.5" /> Save
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingId(null);
+                                        setDraftShort(null);
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
+                                    >
+                                      <X className="h-3.5 w-3.5" /> Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                                {!isUrduOnly && (
+                                  <textarea
+                                    rows={2}
+                                    value={draftShort.q.textEn}
+                                    onChange={(e) =>
+                                      setDraftShort({
+                                        ...draftShort,
+                                        q: {
+                                          ...draftShort.q,
+                                          textEn: e.target.value,
+                                        },
+                                      })
+                                    }
+                                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                                  />
+                                )}
+                                {!isEnglishOnly && (
+                                  <textarea
+                                    rows={2}
+                                    dir="rtl"
+                                    value={draftShort.q.textUr}
+                                    onChange={(e) =>
+                                      setDraftShort({
+                                        ...draftShort,
+                                        q: {
+                                          ...draftShort.q,
+                                          textUr: e.target.value,
+                                        },
+                                      })
+                                    }
+                                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
+                                  />
+                                )}
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div
+                              key={q.id}
+                              className="group relative rounded px-1.5 py-1 avoid-break hover:bg-slate-50/80 transition"
+                            >
+                              {/* Hover Action Toolbar */}
+                              <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-1 top-0.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditShort(sec.id, q)}
+                                  title="Edit question"
+                                  className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onRegenerateQuestion("short", q.id, sec.id)
+                                  }
+                                  disabled={isBusy}
+                                  title="Regenerate this Short Q with Gemini AI"
+                                  className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
+                                >
+                                  {isBusy ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <RefreshCw className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteShort(sec.id, q.id)}
+                                  title="Delete question"
+                                  className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+
+                              {isBilingual ? (
+                                <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
+                                  <div className="col-span-6 text-left">
+                                    <span className="font-bold mr-1.5">
+                                      ({toRoman(qIdx)})
+                                    </span>
+                                    <span>{q.textEn}</span>
+                                    {renderSourceBadge(q.source, q.chapter)}
+                                  </div>
+                                  <div
+                                    className="col-span-6 text-right font-exam-ur text-[13.5px]"
+                                    dir="rtl"
+                                  >
+                                    <span className="font-bold ml-1.5">
+                                      ({toRoman(qIdx)})
+                                    </span>
+                                    <span>{q.textUr}</span>
+                                  </div>
+                                </div>
+                              ) : isUrduOnly ? (
+                                <div className="text-[14px] text-right" dir="rtl">
+                                  <span className="font-bold ml-1.5">
+                                    ({toRoman(qIdx)})
+                                  </span>
+                                  <span>{q.textUr}</span>
+                                  {renderSourceBadge(q.source, q.chapter)}
+                                </div>
+                              ) : (
+                                <div className="text-[14px]">
+                                  <span className="font-bold mr-1.5">
+                                    ({toRoman(qIdx)})
+                                  </span>
+                                  <span>{q.textEn}</span>
+                                  {renderSourceBadge(q.source, q.chapter)}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="no-print flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => addShort(sec.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-500 hover:text-emerald-700 font-sans transition"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Add Short Question
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ==================== TRANSLATION SECTION (ENGLISH TO URDU) ==================== */}
+          {paper.translationSection?.enabled &&
+            paper.translationSection.passages.length > 0 && (
+              <section className="mb-6">
+                <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-2.5">
+                  <div className="text-sm font-bold uppercase tracking-wide">
+                    TRANSLATION — ENGLISH TO URDU{" "}
+                    <span className="font-exam-ur font-bold ml-2 text-sm">
+                      (انگریزی سے اردو ترجمہ)
+                    </span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold">
+                    ({paper.translationSection.attemptCount} ×{" "}
+                    {paper.translationSection.marksPerPassage} ={" "}
+                    {paper.translationSection.attemptCount *
+                      paper.translationSection.marksPerPassage}
+                    )
+                  </div>
+                </div>
+
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px] font-bold">
+                  <span>
+                    Q.{paper.translationSection.questionNumber}:{" "}
+                    {paper.translationSection.instructionEn}
+                  </span>
+                  <span className="font-exam-ur text-[13px] ml-auto" dir="rtl">
+                    {paper.translationSection.instructionUr}
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {paper.translationSection.passages.map((p, pIdx) => {
+                    const isEditing =
+                      editingId === p.id && draftTranslation?.id === p.id;
+                    const isBusy = regeneratingId === p.id;
+                    const letter = String.fromCharCode(97 + pIdx);
+
+                    if (isEditing && draftTranslation) {
+                      return (
+                        <div
+                          key={p.id}
+                          className="p-3 rounded-lg border border-indigo-300 bg-indigo-50/60 space-y-2 font-sans text-xs no-print"
+                          dir="ltr"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-indigo-900">
+                              Editing Translation Passage ({letter})
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={saveEditTranslation}
+                                className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(null);
+                                  setDraftTranslation(null);
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
+                              >
+                                <X className="h-3.5 w-3.5" /> Cancel
+                              </button>
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-0.5">
+                              English Paragraph
+                            </label>
                             <textarea
-                              rows={2}
-                              value={draftLong.partAEn}
+                              rows={3}
+                              value={draftTranslation.paragraphEn}
                               onChange={(e) =>
-                                setDraftLong({
-                                  ...draftLong,
-                                  partAEn: e.target.value,
+                                setDraftTranslation({
+                                  ...draftTranslation,
+                                  paragraphEn: e.target.value,
                                 })
                               }
                               className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
                             />
-                          )}
-                          {!isEnglishOnly && (
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-0.5">
+                              Urdu Translation (Answer Key)
+                            </label>
                             <textarea
-                              rows={2}
+                              rows={3}
                               dir="rtl"
-                              value={draftLong.partAUr}
+                              value={draftTranslation.urduTranslation}
                               onChange={(e) =>
-                                setDraftLong({
-                                  ...draftLong,
-                                  partAUr: e.target.value,
+                                setDraftTranslation({
+                                  ...draftTranslation,
+                                  urduTranslation: e.target.value,
                                 })
                               }
                               className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
                             />
-                          )}
+                          </div>
                         </div>
-                        {draftLong.hasSubParts && (
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={p.id}
+                        className="group relative rounded border border-slate-300/80 px-3 py-2.5 avoid-break hover:bg-slate-50/70 transition"
+                        dir="ltr"
+                      >
+                        <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
+                          <button
+                            type="button"
+                            onClick={() => startEditTranslation(p)}
+                            title="Edit passage"
+                            className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onRegenerateQuestion("translation", p.id)
+                            }
+                            disabled={isBusy}
+                            title="Regenerate this paragraph with Gemini AI"
+                            className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteTranslation(p.id)}
+                            title="Delete passage"
+                            className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <p className="text-[14px] leading-relaxed text-justify">
+                          {paper.translationSection &&
+                            paper.translationSection.passages.length > 1 && (
+                              <span className="font-bold mr-1.5">({letter})</span>
+                            )}
+                          <span>{p.paragraphEn}</span>
+                          {renderSourceBadge(p.source, p.chapter)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="no-print mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={addTranslation}
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-indigo-500 hover:text-indigo-700 font-sans transition"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add Translation Passage
+                  </button>
+                </div>
+              </section>
+            )}
+
+          {/* ==================== SUBJECTIVE PART-II (LONG QUESTIONS) ==================== */}
+          {paper.longSection.enabled &&
+            paper.longSection.questions.length > 0 && (
+              <section className="mb-4">
+                <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-2.5">
+                  <div className="text-sm font-bold uppercase tracking-wide">
+                    {isUrduOnly ? (
+                      <span>حصہ انشائیہ دوم — تفصیلی سوالات (Long Questions)</span>
+                    ) : isBilingual ? (
+                      <span>
+                        SUBJECTIVE PART-II — LONG QUESTIONS{" "}
+                        <span className="font-exam-ur font-bold ml-2 text-sm">
+                          (حصہ انشائیہ دوم — تفصیلی سوالات)
+                        </span>
+                      </span>
+                    ) : (
+                      <span>SUBJECTIVE PART-II — LONG / DETAILED QUESTIONS</span>
+                    )}
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold">
+                    ({paper.longSection.attemptCount} ×{" "}
+                    {paper.longSection.marksPerQuestion} ={" "}
+                    {paper.longSection.attemptCount *
+                      paper.longSection.marksPerQuestion}
+                    )
+                  </div>
+                </div>
+
+                {/* Section Instruction */}
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px] font-bold">
+                  {!isUrduOnly && (
+                    <span>Note: {paper.longSection.instructionEn}</span>
+                  )}
+                  {!isEnglishOnly && (
+                    <span
+                      className="font-exam-ur text-[13.5px] ml-auto"
+                      dir="rtl"
+                    >
+                      نوٹ: {paper.longSection.instructionUr}
+                    </span>
+                  )}
+                </div>
+
+                {/* Long Questions */}
+                <div className="space-y-4">
+                  {paper.longSection.questions.map((q) => {
+                    const isEditing = editingId === q.id && draftLong;
+                    const isBusy = regeneratingId === q.id;
+
+                    if (isEditing && draftLong) {
+                      return (
+                        <div
+                          key={q.id}
+                          className="p-3 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-2.5 font-sans text-xs no-print"
+                          dir="ltr"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-emerald-900">
+                              Editing Long Q.{q.questionNumber}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={saveEditLong}
+                                className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(null);
+                                  setDraftLong(null);
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
+                              >
+                                <X className="h-3.5 w-3.5" /> Cancel
+                              </button>
+                            </div>
+                          </div>
                           <div className="space-y-1.5">
                             <span className="font-semibold text-slate-700">
-                              Part (b)
+                              {draftLong.hasSubParts ? "Part (a)" : "Question"}
                             </span>
                             {!isUrduOnly && (
                               <textarea
                                 rows={2}
-                                value={draftLong.partBEn || ""}
+                                value={draftLong.partAEn}
                                 onChange={(e) =>
                                   setDraftLong({
                                     ...draftLong,
-                                    partBEn: e.target.value,
+                                    partAEn: e.target.value,
                                   })
                                 }
                                 className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
@@ -1315,192 +1283,226 @@ export function ExamPaperPreview({
                               <textarea
                                 rows={2}
                                 dir="rtl"
-                                value={draftLong.partBUr || ""}
+                                value={draftLong.partAUr}
                                 onChange={(e) =>
                                   setDraftLong({
                                     ...draftLong,
-                                    partBUr: e.target.value,
+                                    partAUr: e.target.value,
                                   })
                                 }
                                 className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
                               />
                             )}
                           </div>
+                          {draftLong.hasSubParts && (
+                            <div className="space-y-1.5">
+                              <span className="font-semibold text-slate-700">
+                                Part (b)
+                              </span>
+                              {!isUrduOnly && (
+                                <textarea
+                                  rows={2}
+                                  value={draftLong.partBEn || ""}
+                                  onChange={(e) =>
+                                    setDraftLong({
+                                      ...draftLong,
+                                      partBEn: e.target.value,
+                                    })
+                                  }
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                                />
+                              )}
+                              {!isEnglishOnly && (
+                                <textarea
+                                  rows={2}
+                                  dir="rtl"
+                                  value={draftLong.partBUr || ""}
+                                  onChange={(e) =>
+                                    setDraftLong({
+                                      ...draftLong,
+                                      partBUr: e.target.value,
+                                    })
+                                  }
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
+                                />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={q.id}
+                        className="group relative rounded border border-slate-200/80 p-2.5 avoid-break hover:border-slate-300 hover:bg-slate-50/50 transition"
+                      >
+                        {/* Hover Action Toolbar */}
+                        <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
+                          <button
+                            type="button"
+                            onClick={() => startEditLong(q)}
+                            title="Edit long question"
+                            className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRegenerateQuestion("long", q.id)}
+                            disabled={isBusy}
+                            title="Regenerate this Long Q with Gemini AI"
+                            className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteLong(q.id)}
+                            title="Delete long question"
+                            className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Part A */}
+                        {isBilingual ? (
+                          <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
+                            <div className="col-span-6 text-left">
+                              <span className="font-bold mr-1.5">
+                                Q.{q.questionNumber}
+                                {q.hasSubParts ? " (a)" : ":"}
+                              </span>
+                              <span>{q.partAEn}</span>
+                              <span className="font-bold text-xs ml-1.5">
+                                ({q.partAMarks})
+                              </span>
+                              {renderSourceBadge(q.source, q.chapter)}
+                            </div>
+                            <div
+                              className="col-span-6 text-right font-exam-ur text-[13.5px]"
+                              dir="rtl"
+                            >
+                              <span className="font-bold ml-1.5">
+                                سوال {q.questionNumber}
+                                {q.hasSubParts ? " (الف)" : ":"}
+                              </span>
+                              <span>{q.partAUr}</span>
+                              <span className="font-bold text-xs mr-1.5">
+                                ({q.partAMarks})
+                              </span>
+                            </div>
+                          </div>
+                        ) : isUrduOnly ? (
+                          <div className="flex items-baseline justify-between gap-2 text-[14px]">
+                            <div>
+                              <span className="font-bold ml-1.5">
+                                سوال نمبر {q.questionNumber}
+                                {q.hasSubParts ? " (الف)" : ":"}
+                              </span>
+                              <span>{q.partAUr}</span>
+                              {renderSourceBadge(q.source, q.chapter)}
+                            </div>
+                            <span className="font-bold text-xs shrink-0">
+                              ({q.partAMarks})
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex items-baseline justify-between gap-2 text-[14px]">
+                            <div>
+                              <span className="font-bold mr-1.5">
+                                Q.{q.questionNumber}
+                                {q.hasSubParts ? " (a)" : ":"}
+                              </span>
+                              <span>{q.partAEn}</span>
+                              {renderSourceBadge(q.source, q.chapter)}
+                            </div>
+                            <span className="font-bold text-xs shrink-0">
+                              ({q.partAMarks})
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Part B (if enabled) */}
+                        {q.hasSubParts && (q.partBEn || q.partBUr) && (
+                          <div className="mt-2 pt-2 border-t border-dashed border-slate-200">
+                            {isBilingual ? (
+                              <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
+                                <div className="col-span-6 text-left">
+                                  <span className="font-bold mr-1.5">(b)</span>
+                                  <span>{q.partBEn}</span>
+                                  <span className="font-bold text-xs ml-1.5">
+                                    ({q.partBMarks})
+                                  </span>
+                                </div>
+                                <div
+                                  className="col-span-6 text-right font-exam-ur text-[13.5px]"
+                                  dir="rtl"
+                                >
+                                  <span className="font-bold ml-1.5">(ب)</span>
+                                  <span>{q.partBUr}</span>
+                                  <span className="font-bold text-xs mr-1.5">
+                                    ({q.partBMarks})
+                                  </span>
+                                </div>
+                              </div>
+                            ) : isUrduOnly ? (
+                              <div className="flex items-baseline justify-between gap-2 text-[14px]">
+                                <div>
+                                  <span className="font-bold ml-1.5">(ب)</span>
+                                  <span>{q.partBUr}</span>
+                                </div>
+                                <span className="font-bold text-xs shrink-0">
+                                  ({q.partBMarks})
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-baseline justify-between gap-2 text-[14px]">
+                                <div>
+                                  <span className="font-bold mr-1.5">(b)</span>
+                                  <span>{q.partBEn}</span>
+                                </div>
+                                <span className="font-bold text-xs shrink-0">
+                                  ({q.partBMarks})
+                                </span>
+                              </div>
+                            )}
+                          </div>
                         )}
                       </div>
                     );
-                  }
+                  })}
+                </div>
 
-                  return (
-                    <div
-                      key={q.id}
-                      className="group relative rounded border border-slate-200/80 p-2.5 avoid-break hover:border-slate-300 hover:bg-slate-50/50 transition"
-                    >
-                      {/* Hover Action Toolbar */}
-                      <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
-                        <button
-                          type="button"
-                          onClick={() => startEditLong(q)}
-                          title="Edit long question"
-                          className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onRegenerateQuestion("long", q.id)}
-                          disabled={isBusy}
-                          title="Regenerate this Long Q with Gemini AI"
-                          className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
-                        >
-                          {isBusy ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <RefreshCw className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteLong(q.id)}
-                          title="Delete long question"
-                          className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                <div className="no-print mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={addLong}
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-500 hover:text-emerald-700 font-sans transition"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add Long Question
+                  </button>
+                </div>
+              </section>
+            )}
 
-                      {/* Part A */}
-                      {isBilingual ? (
-                        <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
-                          <div className="col-span-6 text-left">
-                            <span className="font-bold mr-1.5">
-                              Q.{q.questionNumber}
-                              {q.hasSubParts ? " (a)" : ":"}
-                            </span>
-                            <span>{q.partAEn}</span>
-                            <span className="font-bold text-xs ml-1.5">
-                              ({q.partAMarks})
-                            </span>
-                            {renderSourceBadge(q.source, q.chapter)}
-                          </div>
-                          <div
-                            className="col-span-6 text-right font-exam-ur text-[13.5px]"
-                            dir="rtl"
-                          >
-                            <span className="font-bold ml-1.5">
-                              سوال {q.questionNumber}
-                              {q.hasSubParts ? " (الف)" : ":"}
-                            </span>
-                            <span>{q.partAUr}</span>
-                            <span className="font-bold text-xs mr-1.5">
-                              ({q.partAMarks})
-                            </span>
-                          </div>
-                        </div>
-                      ) : isUrduOnly ? (
-                        <div className="flex items-baseline justify-between gap-2 text-[14px]">
-                          <div>
-                            <span className="font-bold ml-1.5">
-                              سوال نمبر {q.questionNumber}
-                              {q.hasSubParts ? " (الف)" : ":"}
-                            </span>
-                            <span>{q.partAUr}</span>
-                            {renderSourceBadge(q.source, q.chapter)}
-                          </div>
-                          <span className="font-bold text-xs shrink-0">
-                            ({q.partAMarks})
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-baseline justify-between gap-2 text-[14px]">
-                          <div>
-                            <span className="font-bold mr-1.5">
-                              Q.{q.questionNumber}
-                              {q.hasSubParts ? " (a)" : ":"}
-                            </span>
-                            <span>{q.partAEn}</span>
-                            {renderSourceBadge(q.source, q.chapter)}
-                          </div>
-                          <span className="font-bold text-xs shrink-0">
-                            ({q.partAMarks})
-                          </span>
-                        </div>
-                      )}
+          {/* Footer End Line */}
+          <footer className="mt-8 pt-2 border-t border-black text-center text-[11px] font-semibold tracking-wider uppercase text-slate-700">
+            {isUrduOnly ? "— ختم شد — (بیسٹ آف لک)" : "— BEST OF LUCK —"}
+          </footer>
+        </div>
+      )}
 
-                      {/* Part B (if enabled) */}
-                      {q.hasSubParts && (q.partBEn || q.partBUr) && (
-                        <div className="mt-2 pt-2 border-t border-dashed border-slate-200">
-                          {isBilingual ? (
-                            <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
-                              <div className="col-span-6 text-left">
-                                <span className="font-bold mr-1.5">(b)</span>
-                                <span>{q.partBEn}</span>
-                                <span className="font-bold text-xs ml-1.5">
-                                  ({q.partBMarks})
-                                </span>
-                              </div>
-                              <div
-                                className="col-span-6 text-right font-exam-ur text-[13.5px]"
-                                dir="rtl"
-                              >
-                                <span className="font-bold ml-1.5">(ب)</span>
-                                <span>{q.partBUr}</span>
-                                <span className="font-bold text-xs mr-1.5">
-                                  ({q.partBMarks})
-                                </span>
-                              </div>
-                            </div>
-                          ) : isUrduOnly ? (
-                            <div className="flex items-baseline justify-between gap-2 text-[14px]">
-                              <div>
-                                <span className="font-bold ml-1.5">(ب)</span>
-                                <span>{q.partBUr}</span>
-                              </div>
-                              <span className="font-bold text-xs shrink-0">
-                                ({q.partBMarks})
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="flex items-baseline justify-between gap-2 text-[14px]">
-                              <div>
-                                <span className="font-bold mr-1.5">(b)</span>
-                                <span>{q.partBEn}</span>
-                              </div>
-                              <span className="font-bold text-xs shrink-0">
-                                ({q.partBMarks})
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="no-print mt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={addLong}
-                  className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-500 hover:text-emerald-700 font-sans transition"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Add Long Question
-                </button>
-              </div>
-            </section>
-          )}
-
-        {/* Footer End Line */}
-        <footer className="mt-8 pt-2 border-t border-black text-center text-[11px] font-semibold tracking-wider uppercase text-slate-700">
-          {isUrduOnly ? "— ختم شد — (بیسٹ آف لک)" : "— BEST OF LUCK —"}
-        </footer>
-      </div>
-
-      {/* ==================== ANSWER KEY & MARKING SCHEME SHEET ==================== */}
+      {/* ==================== ANSWER KEY & MARKING SCHEME SHEET (separate tab & PDF) ==================== */}
       {showAnswerKey && (
         <div
           ref={answerKeyRef}
-          className={`exam-paper-sheet no-print mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+          className={`exam-paper-sheet mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
             }`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >

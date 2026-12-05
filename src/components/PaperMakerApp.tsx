@@ -48,7 +48,7 @@ export function PaperMakerApp() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const [showAnswerKey, setShowAnswerKey] = useState(true);
+  const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [showSourceTags, setShowSourceTags] = useState(false);
   const [mobileTab, setMobileTab] = useState<"builder" | "preview">("builder");
 
@@ -175,7 +175,7 @@ export function PaperMakerApp() {
 
       setPaper(data.paper);
       setIsSample(false);
-      setShowAnswerKey(config.includeAnswerKey);
+      setShowAnswerKey(false);
       setMobileTab("preview");
       showToast(
         `Generated ${data.paper.config.subject} paper (${data.paper.totalMarks} marks)!`
@@ -357,11 +357,22 @@ export function PaperMakerApp() {
       .replace(/_+/g, "_");
 
   const handleDownloadPdf = async () => {
-    if (!paperRef.current) return;
     setIsExportingPdf(true);
     setErrorMsg(null);
 
     try {
+      if (showAnswerKey) {
+        setShowAnswerKey(false);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        );
+      }
+
+      if (!paperRef.current) {
+        setErrorMsg("Question Paper is not ready yet. Please try again.");
+        return;
+      }
+
       const slug = getFilenameSlug();
 
       // Always export ONLY the Question Paper (Answer Key downloads separately)
@@ -447,387 +458,405 @@ export function PaperMakerApp() {
   const keyReady = serverKeyConfigured || Boolean(apiKey.trim());
 
   return (
-      <div className="app-shell min-h-screen flex flex-col bg-slate-100">
-        {/* TOP NAVIGATION BAR */}
-          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs no-print">
-            <div className="bg-gradient-to-r from-rose-50 via-pink-50 to-rose-50 border-b border-rose-200/70 px-4 py-1.5 text-center text-xs sm:text-sm font-semibold tracking-wide text-rose-700">
-              Only For Ayesha ❤️
+    <div className="app-shell min-h-screen flex flex-col bg-slate-100">
+      {/* TOP NAVIGATION BAR */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs no-print">
+        <div className="bg-gradient-to-r from-rose-50 via-pink-50 to-rose-50 border-b border-rose-200/70 px-4 py-1.5 text-center text-xs sm:text-sm font-semibold tracking-wide text-rose-700">
+          Only For Ayesha ❤️
+        </div>
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+          {/* Brand */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
+              <GraduationCap className="h-5 w-5" />
             </div>
-            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-              {/* Brand */}
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
-                  <GraduationCap className="h-5 w-5" />
-                </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
+                  BISE Paper Maker
+                </h1>
+                <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  Lahore Board & All Classes
+                </span>
+              </div>
+              <p className="hidden md:block text-[11px] text-slate-500">
+                AI Exam Generator • English, Urdu & Bilingual • Instant A4 PDF
+              </p>
+            </div>
+          </div>
+
+          {/* Right Toolbar Actions */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* API Key Status Button */}
+            <button
+              type="button"
+              onClick={() => setShowApiModal(true)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${keyReady
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 animate-pulse"
+                }`}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {keyReady ? "Gemini Ready" : "Set API Key"}
+              </span>
+            </button>
+
+            {/* History Button */}
+            <button
+              type="button"
+              onClick={() => setShowHistoryDrawer(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              title="Saved Papers History"
+            >
+              <History className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Saved</span>
+              {savedPapers.length > 0 && (
+                <span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700">
+                  {savedPapers.length}
+                </span>
+              )}
+            </button>
+
+            {/* Save Current */}
+            <button
+              type="button"
+              onClick={handleSaveToHistory}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              title="Save paper locally"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">Save</span>
+            </button>
+
+            {/* Print / Vector PDF */}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
+              title="Open Print dialog (choose Save as PDF for crisp vector Urdu/English text)"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Print / Vector PDF</span>
+            </button>
+
+            {/* Direct Download Question Paper PDF (A4) */}
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isExportingPdf}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 sm:px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 transition shadow-xs"
+              title="Download Question Paper only as A4 PDF"
+            >
+              {isExportingPdf ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              <span>{isExportingPdf ? "Exporting..." : "Paper PDF"}</span>
+            </button>
+
+            {/* Separate Answer Key PDF (A4) */}
+            <button
+              type="button"
+              onClick={handleDownloadAnswerKeyPdf}
+              disabled={isExportingKeyPdf}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60 transition shadow-xs"
+              title="Download Answer Key as a separate A4 PDF"
+            >
+              {isExportingKeyPdf ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {isExportingKeyPdf ? "Exporting..." : "Key PDF"}
+              </span>
+              <span className="sm:hidden">Key</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Tab Switcher */}
+        <div className="flex lg:hidden border-t border-slate-200 bg-slate-50">
+          <button
+            type="button"
+            onClick={() => setMobileTab("builder")}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition ${mobileTab === "builder"
+              ? "border-emerald-600 text-emerald-700 bg-white"
+              : "border-transparent text-slate-500"
+              }`}
+          >
+            <Sliders className="h-3.5 w-3.5" /> Test Builder
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("preview")}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition ${mobileTab === "preview"
+              ? "border-emerald-600 text-emerald-700 bg-white"
+              : "border-transparent text-slate-500"
+              }`}
+          >
+            <FileCheck2 className="h-3.5 w-3.5" /> A4 Paper Preview (
+            {paper.totalMarks} Marks)
+          </button>
+        </div>
+      </header>
+
+      {/* MAIN STUDIO SPLIT LAYOUT */}
+      <div className="app-split flex-1 flex flex-col lg:flex-row lg:items-start">
+        {/* LEFT SIDEBAR: TEST BUILDER */}
+        <div
+          className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:sticky lg:top-[89px] lg:h-[calc(100vh-89px)] bg-white lg:border-r border-slate-200 no-print ${mobileTab === "builder" ? "block" : "hidden lg:block"
+            }`}
+        >
+          <ConfigSidebar
+            config={config}
+            onChange={handleConfigChange}
+            onGenerate={handleGeneratePaper}
+            isGenerating={isGenerating}
+          />
+        </div>
+
+        {/* RIGHT CANVAS: LIVE A4 PAPER PREVIEW */}
+        <main
+          className={`flex-1 min-w-0 bg-slate-100 px-3 sm:px-6 lg:px-8 py-6 pb-16 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
+            }`}
+        >
+          {/* Toast & Error Alerts */}
+          {errorMsg && (
+            <div className="no-print mx-auto max-w-[210mm] mb-4 flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 shadow-xs">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
-                      BISE Paper Maker
-                    </h1>
-                    <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      Lahore Board & All Classes
-                    </span>
-                  </div>
-                  <p className="hidden md:block text-[11px] text-slate-500">
-                    AI Exam Generator • English, Urdu & Bilingual • Instant A4 PDF
-                  </p>
+                  <p className="font-semibold">{errorMsg}</p>
+                  {errorMsg.includes("API") && (
+                    <button
+                      type="button"
+                      onClick={() => setShowApiModal(true)}
+                      className="mt-1 inline-flex items-center gap-1 font-bold text-rose-700 underline"
+                    >
+                      Open Gemini API Settings
+                    </button>
+                  )}
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setErrorMsg(null)}
+                className="text-rose-400 hover:text-rose-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
 
-              {/* Right Toolbar Actions */}
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                {/* API Key Status Button */}
+          {toastMsg && (
+            <div className="no-print fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              {toastMsg}
+            </div>
+          )}
+
+          {/* Paper Preview Control Ribbon */}
+          <div className="no-print mx-auto max-w-[210mm] mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs">
+              {isSample ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 font-semibold text-indigo-700">
+                  <BookMarked className="h-3 w-3" /> Sample 9th Physics Preview
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" /> Gemini AI Generated
+                </span>
+              )}
+              <span className="hidden sm:inline text-slate-500">
+                Hover any question to edit, regenerate, or delete
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+                  < div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setShowApiModal(true)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${keyReady
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                    : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 animate-pulse"
+                  onClick={() => setShowAnswerKey(false)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${!showAnswerKey
+                      ? "bg-slate-900 text-white shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
                     }`}
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">
-                    {keyReady ? "Gemini Ready" : "Set API Key"}
-                  </span>
-                </button>
-
-                {/* History Button */}
-                <button
-                  type="button"
-                  onClick={() => setShowHistoryDrawer(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                  title="Saved Papers History"
-                >
-                  <History className="h-3.5 w-3.5" />
-                  <span className="hidden lg:inline">Saved</span>
-                  {savedPapers.length > 0 && (
-                    <span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700">
-                      {savedPapers.length}
-                    </span>
-                  )}
-                </button>
-
-                {/* Save Current */}
-                <button
-                  type="button"
-                  onClick={handleSaveToHistory}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                  title="Save paper locally"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  <span className="hidden xl:inline">Save</span>
-                </button>
-
-                {/* Print / Vector PDF */}
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
-                  title="Open Print dialog (choose Save as PDF for crisp vector Urdu/English text)"
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Print / Vector PDF</span>
-                </button>
-
-                {/* Direct Download Question Paper PDF (A4) */}
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={isExportingPdf}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 sm:px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 transition shadow-xs"
-                  title="Download Question Paper only as A4 PDF"
-                >
-                  {isExportingPdf ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span>{isExportingPdf ? "Exporting..." : "Paper PDF"}</span>
-                </button>
-
-                {/* Separate Answer Key PDF (A4) */}
-                <button
-                  type="button"
-                  onClick={handleDownloadAnswerKeyPdf}
-                  disabled={isExportingKeyPdf}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60 transition shadow-xs"
-                  title="Download Answer Key as a separate A4 PDF"
-                >
-                  {isExportingKeyPdf ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span className="hidden sm:inline">
-                    {isExportingKeyPdf ? "Exporting..." : "Key PDF"}
-                  </span>
-                  <span className="sm:hidden">Key</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile Tab Switcher */}
-            <div className="flex lg:hidden border-t border-slate-200 bg-slate-50">
-              <button
-                type="button"
-                onClick={() => setMobileTab("builder")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition ${mobileTab === "builder"
-                  ? "border-emerald-600 text-emerald-700 bg-white"
-                  : "border-transparent text-slate-500"
-                  }`}
-              >
-                <Sliders className="h-3.5 w-3.5" /> Test Builder
+                      >
+                Question Paper
               </button>
               <button
                 type="button"
-                onClick={() => setMobileTab("preview")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition ${mobileTab === "preview"
-                  ? "border-emerald-600 text-emerald-700 bg-white"
-                  : "border-transparent text-slate-500"
+                onClick={() => setShowAnswerKey(true)}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${showAnswerKey
+                    ? "bg-emerald-700 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
                   }`}
               >
-                <FileCheck2 className="h-3.5 w-3.5" /> A4 Paper Preview (
-                {paper.totalMarks} Marks)
-              </button>
-            </div>
-          </header>
-
-          {/* MAIN STUDIO SPLIT LAYOUT */}
-            <div className="app-split flex-1 flex flex-col lg:flex-row lg:items-start">
-              {/* LEFT SIDEBAR: TEST BUILDER */}
-              <div
-              className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:sticky lg:top-[89px] lg:h-[calc(100vh-89px)] bg-white lg:border-r border-slate-200 no-print ${mobileTab === "builder" ? "block" : "hidden lg:block"
-                  }`}
-              >
-                <ConfigSidebar
-                  config={config}
-                  onChange={handleConfigChange}
-                  onGenerate={handleGeneratePaper}
-                  isGenerating={isGenerating}
-                />
-              </div>
-
-              {/* RIGHT CANVAS: LIVE A4 PAPER PREVIEW */}
-              <main
-              className={`flex-1 min-w-0 bg-slate-100 px-3 sm:px-6 lg:px-8 py-6 pb-16 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
-                  }`}
-              >
-                {/* Toast & Error Alerts */}
-                {errorMsg && (
-                  <div className="no-print mx-auto max-w-[210mm] mb-4 flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 shadow-xs">
-                    <div className="flex items-start gap-2.5">
-                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
-                      <div>
-                        <p className="font-semibold">{errorMsg}</p>
-                        {errorMsg.includes("API") && (
-                          <button
-                            type="button"
-                            onClick={() => setShowApiModal(true)}
-                            className="mt-1 inline-flex items-center gap-1 font-bold text-rose-700 underline"
-                          >
-                            Open Gemini API Settings
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setErrorMsg(null)}
-                      className="text-rose-400 hover:text-rose-700"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
-
-                {toastMsg && (
-                  <div className="no-print fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    {toastMsg}
-                  </div>
-                )}
-
-                {/* Paper Preview Control Ribbon */}
-                <div className="no-print mx-auto max-w-[210mm] mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs">
-                  <div className="flex items-center gap-2 text-xs">
-                    {isSample ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 font-semibold text-indigo-700">
-                        <BookMarked className="h-3 w-3" /> Sample 9th Physics Preview
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-semibold text-emerald-700">
-                        <CheckCircle2 className="h-3 w-3" /> Gemini AI Generated
-                      </span>
-                    )}
-                    <span className="hidden sm:inline text-slate-500">
-                      Hover any question to edit, regenerate, or delete
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowSourceTags((s) => !s)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${showSourceTags
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                        }`}
-                    >
-                      <Tag className="h-3 w-3" />
-                      {showSourceTags ? "Tags: Visible" : "Tags: Hidden"}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowAnswerKey((s) => !s)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${showAnswerKey
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                        }`}
-                    >
-                      {showAnswerKey ? (
-                        <Eye className="h-3.5 w-3.5" />
-                      ) : (
-                        <EyeOff className="h-3.5 w-3.5" />
-                      )}
-                      Answer Key
-                    </button>
-                  </div>
-                </div>
-
-                {/* Loading Overlay while Generating */}
-                {isGenerating ? (
-                  <div className="no-print mx-auto max-w-[210mm] min-h-[600px] rounded-2xl border border-slate-200 bg-white p-10 flex flex-col items-center justify-center text-center shadow-lg">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 mb-4">
-                      <Loader2 className="h-8 w-8 animate-spin" />
-                    </div>
-                    <h2 className="text-lg font-bold text-slate-900">
-                      Crafting Your {config.board} Exam Paper...
-                    </h2>
-                    <p className="mt-1.5 max-w-md text-xs sm:text-sm text-slate-500">
-                      Gemini AI is selecting authentic{" "}
-                      {config.questionSource === "exercise"
-                        ? "textbook exercise"
-                        : config.questionSource === "in-chapter"
-                          ? "in-chapter conceptual"
-                          : "exercise & in-chapter"}{" "}
-                      questions for{" "}
-                      <strong className="text-slate-700">
-                        {config.className} {config.subject}
-                      </strong>{" "}
-                      in{" "}
-                      <strong className="text-slate-700">{config.medium}</strong>{" "}
-                      medium.
-                    </p>
-                    <div className="mt-5 flex items-center gap-2 text-xs text-emerald-700 font-medium">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-                      Usually takes 6–15 seconds
-                    </div>
-                  </div>
+                {showAnswerKey ? (
+                  <Eye className="h-3 w-3" />
                 ) : (
-                  <ExamPaperPreview
-                    paper={paper}
-                    onUpdatePaper={setPaper}
-                    onRegenerateQuestion={handleRegenerateQuestion}
-                    regeneratingId={regeneratingId}
-                    showSourceTags={showSourceTags}
-                    showAnswerKey={showAnswerKey}
-                    paperRef={paperRef}
-                    answerKeyRef={answerKeyRef}
-                  />
+                  <EyeOff className="h-3 w-3" />
                 )}
-              </main>
+                Answer Key
+              </button>
             </div>
 
-            {/* API KEY & MODEL MODAL */}
-            {showApiModal && (
-              <ApiKeyModal
-                isOpen={showApiModal}
-                onClose={() => setShowApiModal(false)}
-                apiKey={apiKey}
-                onSaveApiKey={handleSaveApiKey}
-                model={config.model}
-                onChangeModel={(model) => handleConfigChange({ ...config, model })}
-                serverKeyConfigured={serverKeyConfigured}
-              />
-            )}
-
-            {/* SAVED PAPERS HISTORY DRAWER */}
-            {showHistoryDrawer && (
-              <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs no-print">
-                <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
-                  <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                    <div className="flex items-center gap-2">
-                      <History className="h-4.5 w-4.5 text-emerald-600" />
-                      <h2 className="text-sm font-bold text-slate-900">
-                        Saved Test Papers ({savedPapers.length})
-                      </h2>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowHistoryDrawer(false)}
-                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-
-                  <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-                    {savedPapers.length === 0 ? (
-                      <div className="py-12 text-center text-xs text-slate-500">
-                        <p className="font-semibold text-slate-700 mb-1">
-                          No saved papers yet
-                        </p>
-                        Click the Save button in the top bar to keep any generated
-                        test paper for quick re-printing later.
-                      </div>
-                    ) : (
-                      savedPapers.map((sp) => (
-                        <div
-                          key={sp.id}
-                          className="rounded-xl border border-slate-200 p-3 hover:border-emerald-400 transition bg-slate-50/50"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPaper(sp);
-                                setConfig(sp.config);
-                                setIsSample(false);
-                                setShowHistoryDrawer(false);
-                                setMobileTab("preview");
-                                showToast("Loaded saved paper!");
-                              }}
-                              className="text-left flex-1"
-                            >
-                              <p className="text-xs font-bold text-slate-900">
-                                {sp.config.className} — {sp.config.subject}
-                              </p>
-                              <p className="text-[11px] text-slate-600 mt-0.5">
-                                {sp.config.board} • {sp.totalMarks} Marks •{" "}
-                                {sp.config.medium}
-                              </p>
-                              <p className="text-[10px] text-slate-400 mt-1">
-                                Saved {new Date(sp.createdAt).toLocaleString()}
-                              </p>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSaved(sp.id)}
-                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                              title="Delete saved paper"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
+            {!showAnswerKey && (
+              <button
+                type="button"
+                onClick={() => setShowSourceTags((s) => !s)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${showSourceTags
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  }`}
+              >
+                <Tag className="h-3 w-3" />
+                {showSourceTags ? "Tags: Visible" : "Tags: Hidden"}
+              </button>
             )}
           </div>
+      </div>
+
+      {/* Loading Overlay while Generating */}
+      {isGenerating ? (
+        <div className="no-print mx-auto max-w-[210mm] min-h-[600px] rounded-2xl border border-slate-200 bg-white p-10 flex flex-col items-center justify-center text-center shadow-lg">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 mb-4">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+          <h2 className="text-lg font-bold text-slate-900">
+            Crafting Your {config.board} Exam Paper...
+          </h2>
+          <p className="mt-1.5 max-w-md text-xs sm:text-sm text-slate-500">
+            Gemini AI is selecting authentic{" "}
+            {config.questionSource === "exercise"
+              ? "textbook exercise"
+              : config.questionSource === "in-chapter"
+                ? "in-chapter conceptual"
+                : "exercise & in-chapter"}{" "}
+            questions for{" "}
+            <strong className="text-slate-700">
+              {config.className} {config.subject}
+            </strong>{" "}
+            in{" "}
+            <strong className="text-slate-700">{config.medium}</strong>{" "}
+            medium.
+          </p>
+          <div className="mt-5 flex items-center gap-2 text-xs text-emerald-700 font-medium">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+            Usually takes 6–15 seconds
+          </div>
+        </div>
+      ) : (
+        <ExamPaperPreview
+          paper={paper}
+          onUpdatePaper={setPaper}
+          onRegenerateQuestion={handleRegenerateQuestion}
+          regeneratingId={regeneratingId}
+          showSourceTags={showSourceTags}
+          showAnswerKey={showAnswerKey}
+          paperRef={paperRef}
+          answerKeyRef={answerKeyRef}
+        />
+      )}
+    </main>
+            </div >
+
+    {/* API KEY & MODEL MODAL */ }
+  {
+    showApiModal && (
+      <ApiKeyModal
+        isOpen={showApiModal}
+        onClose={() => setShowApiModal(false)}
+        apiKey={apiKey}
+        onSaveApiKey={handleSaveApiKey}
+        model={config.model}
+        onChangeModel={(model) => handleConfigChange({ ...config, model })}
+        serverKeyConfigured={serverKeyConfigured}
+      />
+    )
+  }
+
+  {/* SAVED PAPERS HISTORY DRAWER */ }
+  {
+    showHistoryDrawer && (
+      <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs no-print">
+        <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="flex items-center gap-2">
+              <History className="h-4.5 w-4.5 text-emerald-600" />
+              <h2 className="text-sm font-bold text-slate-900">
+                Saved Test Papers ({savedPapers.length})
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowHistoryDrawer(false)}
+              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+            {savedPapers.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500">
+                <p className="font-semibold text-slate-700 mb-1">
+                  No saved papers yet
+                </p>
+                Click the Save button in the top bar to keep any generated
+                test paper for quick re-printing later.
+              </div>
+            ) : (
+              savedPapers.map((sp) => (
+                <div
+                  key={sp.id}
+                  className="rounded-xl border border-slate-200 p-3 hover:border-emerald-400 transition bg-slate-50/50"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaper(sp);
+                        setConfig(sp.config);
+                        setIsSample(false);
+                        setShowHistoryDrawer(false);
+                        setMobileTab("preview");
+                        showToast("Loaded saved paper!");
+                      }}
+                      className="text-left flex-1"
+                    >
+                      <p className="text-xs font-bold text-slate-900">
+                        {sp.config.className} — {sp.config.subject}
+                      </p>
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        {sp.config.board} • {sp.totalMarks} Marks •{" "}
+                        {sp.config.medium}
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Saved {new Date(sp.createdAt).toLocaleString()}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSaved(sp.id)}
+                      className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      title="Delete saved paper"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+          </div >
           );
 }
 
