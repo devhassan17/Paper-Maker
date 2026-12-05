@@ -163,11 +163,11 @@ export function ExamPaperPreview({
       shortSections: paper.shortSections.map((sec) =>
         sec.id === draftShort.sectionId
           ? {
-              ...sec,
-              questions: sec.questions.map((q) =>
-                q.id === draftShort.q.id ? draftShort.q : q
-              ),
-            }
+            ...sec,
+            questions: sec.questions.map((q) =>
+              q.id === draftShort.q.id ? draftShort.q : q
+            ),
+          }
           : sec
       ),
     });
@@ -241,7 +241,7 @@ export function ExamPaperPreview({
     const nextNum =
       paper.longSection.questions.length > 0
         ? paper.longSection.questions[paper.longSection.questions.length - 1]
-            .questionNumber + 1
+          .questionNumber + 1
         : (paper.mcqs.length > 0 ? 2 : 1) + paper.shortSections.length;
 
     const newQ: LongQuestion = {
@@ -285,11 +285,10 @@ export function ExamPaperPreview({
     return (
       <span className="inline-flex items-center gap-1 ml-1.5 align-middle font-sans">
         <span
-          className={`rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase tracking-wide border ${
-            source === "exercise"
+          className={`rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase tracking-wide border ${source === "exercise"
               ? "border-emerald-300 bg-emerald-50 text-emerald-800"
               : "border-amber-300 bg-amber-50 text-amber-800"
-          }`}
+            }`}
         >
           {source === "exercise" ? "Exercise" : "In-Chapter"}
         </span>
@@ -307,9 +306,8 @@ export function ExamPaperPreview({
       {/* MAIN A4 EXAM PAPER SHEET */}
       <div
         ref={paperRef}
-        className={`exam-paper-sheet relative mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${
-          isUrduOnly ? "font-exam-ur" : "font-exam-en"
-        }`}
+        className={`exam-paper-sheet relative mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+          }`}
         dir={isUrduOnly ? "rtl" : "ltr"}
       >
         {/* Optional Watermark */}
@@ -373,21 +371,30 @@ export function ExamPaperPreview({
           </div>
 
           {/* Syllabus Scope Line */}
-          {(config.selectedChapters.length > 0 || config.customTopics) && (
-            <div className="mt-2 border-t border-dashed border-slate-400 pt-1.5 text-[11px] text-slate-700 text-center">
-              <span className="font-semibold">
-                {isUrduOnly ? "نصاب: " : "Syllabus: "}
-              </span>
-              {config.selectedChapters.length > 0
-                ? config.selectedChapters
+            {(config.selectedChapters.length > 0 ||
+              config.customTopics ||
+              config.smartSyllabus) && (
+              <div className="mt-2 border-t border-dashed border-slate-400 pt-1.5 text-[11px] text-slate-700 text-center">
+                <span className="font-semibold">
+                  {isUrduOnly ? "نصاب: " : "Syllabus: "}
+                </span>
+                {config.smartSyllabus && (
+                  <span className="font-bold">
+                    {isUrduOnly
+                      ? "سمارٹ سلیبس (ALP) • "
+                      : "Smart Syllabus (ALP / PECTAA) • "}
+                  </span>
+                )}
+                {config.selectedChapters.length > 0
+                  ? config.selectedChapters
                     .map((c) => c.split(":")[0])
                     .join(", ")
-                : ""}
-              {config.customTopics
-                ? `${config.selectedChapters.length > 0 ? " | " : ""}${config.customTopics}`
-                : ""}
-            </div>
-          )}
+                  : ""}
+                {config.customTopics
+                  ? `${config.selectedChapters.length > 0 ? " | " : ""}${config.customTopics}`
+                  : ""}
+              </div>
+            )}
 
           {/* Student Info Strip */}
           {config.showStudentFields && (
@@ -662,9 +669,8 @@ export function ExamPaperPreview({
                         return (
                           <div
                             key={letter}
-                            className={`flex items-baseline gap-1.5 ${
-                              isUrduOnly ? "justify-start" : ""
-                            }`}
+                            className={`flex items-baseline gap-1.5 ${isUrduOnly ? "justify-start" : ""
+                              }`}
                           >
                             <span className="font-bold text-xs shrink-0">
                               ({letter})
@@ -1261,9 +1267,8 @@ export function ExamPaperPreview({
       {showAnswerKey && (
         <div
           ref={answerKeyRef}
-          className={`exam-paper-sheet print-page-break mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${
-            isUrduOnly ? "font-exam-ur" : "font-exam-en"
-          }`}
+          className={`exam-paper-sheet print-page-break mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+            }`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
           <div className="border-2 border-black p-3 mb-5 text-center">

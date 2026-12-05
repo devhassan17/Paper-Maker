@@ -68,8 +68,17 @@ export async function POST(req: NextRequest) {
         : `Generate 1 brand-new single-part Long Question (${config.long.marksPerQuestion} marks). Leave partBEn and partBUr empty.`;
     }
 
+    const smartSyllabusRule = config.smartSyllabus
+      ? `MANDATORY SMART SYLLABUS (Punjab Govt / PECTAA ALP): Follow the latest official ${config.board} Smart Syllabus / Accelerated Learning Program (ALP). Ask ONLY from included Smart Syllabus topics and retained exercises; DO NOT pick any omitted/excluded topic or deleted exercise question.`
+      : "Full textbook syllabus applies.";
+
+    const excludedRule = config.excludedTopics?.trim()
+      ? `\nSTRICTLY EXCLUDE these topics/questions: ${config.excludedTopics.trim()}`
+      : "";
+
     const prompt = `You are a ${config.board} Paper Setter for ${config.className} ${config.subject}.
 Syllabus: ${chaptersText}${config.customTopics ? ` | Extra topics: ${config.customTopics}` : ""}
+${smartSyllabusRule}${excludedRule}
 ${mediumRule}
 ${sourceRule}
 Difficulty: ${config.difficulty}

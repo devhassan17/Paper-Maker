@@ -33,6 +33,8 @@ export interface PaperConfig {
   subject: string;
   selectedChapters: string[];
   customTopics: string;
+  smartSyllabus: boolean;
+  excludedTopics: string;
   medium: Medium;
   questionSource: QuestionSource;
   exercisePercentage: number;

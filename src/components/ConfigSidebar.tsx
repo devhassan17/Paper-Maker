@@ -340,6 +340,64 @@ export function ConfigSidebar({
                 </div>
               </div>
 
+              {/* Smart Syllabus (Punjab Govt / PECTAA ALP) Toggle */}
+              <div
+                className={`rounded-xl border p-3 transition ${
+                  config.smartSyllabus
+                    ? "border-emerald-300 bg-emerald-50/70"
+                    : "border-slate-200 bg-slate-50/60"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.smartSyllabus}
+                      onChange={(e) =>
+                        onChange({ ...config, smartSyllabus: e.target.checked })
+                      }
+                      className="mt-0.5 h-4 w-4 rounded accent-emerald-600"
+                    />
+                    <div>
+                      <span className="block text-xs font-bold text-slate-900">
+                        Punjab Govt Smart Syllabus (ALP / PECTAA)
+                      </span>
+                      <span className="block text-[11px] leading-snug text-slate-600 mt-0.5">
+                        Tells Gemini on every paper to include only Smart
+                        Syllabus (ALP) topics &amp; SLOs and skip omitted
+                        portions.
+                      </span>
+                    </div>
+                  </label>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      config.smartSyllabus
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {config.smartSyllabus ? "ON" : "OFF"}
+                  </span>
+                </div>
+
+                {config.smartSyllabus && (
+                  <div className="mt-2.5 pt-2 border-t border-emerald-200/70">
+                    <label className="block text-[11px] font-semibold text-emerald-950 mb-1">
+                      Specific Excluded / Omitted Topics (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={config.excludedTopics}
+                      onChange={(e) =>
+                        onChange({ ...config, excludedTopics: e.target.value })
+                      }
+                      placeholder="e.g. Skip Ex 1.4, omit Screw Gauge, no Q.5–Q.7"
+                      className="w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+
               {/* Medium Selector */}
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 mb-1.5">

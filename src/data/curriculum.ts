@@ -810,6 +810,8 @@ export const DEFAULT_PAPER_CONFIG: PaperConfig = {
     "Ch 2: Kinematics",
   ],
   customTopics: "",
+  smartSyllabus: true,
+  excludedTopics: "",
   medium: "bilingual",
   questionSource: "both",
   exercisePercentage: 60,

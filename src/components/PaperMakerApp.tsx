@@ -132,6 +132,8 @@ export function PaperMakerApp() {
         medium: next.medium,
         board: next.board,
         model: next.model,
+        smartSyllabus: next.smartSyllabus,
+        excludedTopics: next.excludedTopics,
       },
     }));
   };

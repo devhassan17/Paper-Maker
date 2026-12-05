@@ -86,6 +86,18 @@ export async function generateStructuredWithFallback(
       ? `\nAdditional / Custom Topics Focus: ${config.customTopics.trim()}`
       : "";
 
+    const smartSyllabusInstruction = config.smartSyllabus
+      ? `SMART SYLLABUS (MANDATORY — PUNJAB GOVT / PECTAA ALP):
+   - You MUST strictly follow the latest official Punjab Government / PECTAA (formerly PCTB) Smart Syllabus (Accelerated Learning Program - ALP) for ${config.board} ${config.className} ${config.subject}.
+   - Generate questions ONLY from the INCLUDED Smart Syllabus / ALP topics, retained textbook sections, and included exercise questions.
+   - STRICTLY AVOID all omitted, excluded, or deleted topics, sub-topics, and excluded exercise questions from the reduced Smart Syllabus.
+   - Align with the official PECTAA SLO-based paper policy (approx. 50% Knowledge, 35% Conceptual Understanding, 15% Application/Problem-Solving).`
+      : `Syllabus Mode: Full Textbook Syllabus (all topics and exercises from the selected chapters are allowed).`;
+
+    const excludedTopicsInstruction = config.excludedTopics?.trim()
+      ? `\n- STRICTLY EXCLUDE these topics / questions (do NOT ask anything from them): ${config.excludedTopics.trim()}`
+      : "";
+
     const sourceInstruction =
       config.questionSource === "exercise"
         ? `ALL questions MUST be authentic textbook EXERCISE questions (مشقی سوالات) from the official Punjab Curriculum & Textbook Board (PCTB) / ${config.board} syllabus for ${config.className} ${config.subject}. Label every question source as "exercise".`
@@ -136,6 +148,7 @@ Create a complete, authentic, error-free examination paper with the exact specif
 - Class: ${config.className}
 - Subject: ${config.subject}
 - Chapters / Syllabus Scope: ${chaptersText}${topicsText}
+- ${smartSyllabusInstruction}${excludedTopicsInstruction}
 - ${mediumInstruction}
 - ${sourceInstruction}
 - ${difficultyInstruction}
