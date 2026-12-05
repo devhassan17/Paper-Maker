@@ -1,0 +1,234 @@
+import { GoogleGenAI, Type } from "@google/genai";
+import { PaperConfig } from "@/types/paper";
+
+export function createGeminiClient(requestApiKey?: string | null) {
+  const apiKey = (requestApiKey?.trim() || process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) {
+    throw new Error(
+      "MISSING_API_KEY: No Gemini API key found. Please set GEMINI_API_KEY in your environment variables (Vercel Settings) or enter your Gemini API key in the API Settings button."
+    );
+  }
+  return new GoogleGenAI({ apiKey });
+}
+
+export function buildGeneratePaperPrompt(config: PaperConfig): string {
+  const chaptersText =
+    config.selectedChapters.length > 0
+      ? config.selectedChapters.join("; ")
+      : "Full syllabus";
+
+  const topicsText = config.customTopics.trim()
+    ? `\nAdditional / Custom Topics Focus: ${config.customTopics.trim()}`
+    : "";
+
+  const sourceInstruction =
+    config.questionSource === "exercise"
+      ? `ALL questions MUST be authentic textbook EXERCISE questions (مشقی سوالات) from the official Punjab Curriculum & Textbook Board (PCTB) / ${config.board} syllabus for ${config.className} ${config.subject}. Label every question source as "exercise".`
+      : config.questionSource === "in-chapter"
+        ? `ALL questions MUST be IN-CHAPTER / ADDITIONAL conceptual questions (اضافی / اندرونی سوالات) drawn from inside the chapter text, side boxes ("Do you know?", "For your information", "Mini Exercise", definitions, derivations, examples, formulas) rather than end-of-chapter exercises. Label every question source as "in-chapter".`
+        : `Generate a balanced mix of textbook EXERCISE questions (~${config.exercisePercentage}%) and IN-CHAPTER / ADDITIONAL questions (~${100 - config.exercisePercentage}%) drawn from inside the chapter text, definitions, examples, and side boxes. Accurately tag each question's "source" field as either "exercise" or "in-chapter".`;
+
+  const mediumInstruction =
+    config.medium === "english"
+      ? `Medium: ENGLISH MEDIUM ONLY. Populate all "*En" fields with crisp, clear academic English matching ${config.board} exam papers. Leave "*Ur" fields as empty strings "".`
+      : config.medium === "urdu"
+        ? `Medium: URDU MEDIUM ONLY. Populate all "*Ur" fields with natural, accurate, textbook-standard Pakistani academic Urdu (matching official PCTB Urdu-medium textbooks, e.g., فزکس، کیمسٹری، بائیولوجی، ریاضی). Use proper Urdu script (Nastaliq-friendly phrasing, accurate Urdu scientific terminology). Leave "*En" fields as empty strings "".`
+        : `Medium: BILINGUAL (ENGLISH + URDU) — authentic BISE Lahore dual-medium exam paper format! Populate BOTH "*En" AND "*Ur" fields for every single MCQ, option, short question, long question, and section instruction. The Urdu translation MUST accurately match the English question and use standard PCTB Urdu textbook terminology.`;
+
+  const difficultyInstruction =
+    config.difficulty === "easy"
+      ? "Difficulty: Easy / Foundational — straightforward recall, direct definitions, basic formulas."
+      : config.difficulty === "slo-conceptual"
+        ? "Difficulty: SLO-Based / Conceptual (Latest BISE Punjab SLO Exam Policy) — emphasize analytical understanding, application, reasoning, real-world scenarios, and numerical/problem-solving rather than rote memorization."
+        : "Difficulty: Standard Board Examination Level — authentic past-paper style matching BISE Lahore annual exam standards.";
+
+  const shortBlocksSpec = config.shortSections
+    .map(
+      (sec, idx) =>
+        `  - Short Question Block ${idx + 1} (Q.${idx + 2}): Generate EXACTLY ${sec.totalQuestions} distinct short questions (student attempts any ${sec.attemptQuestions}, ${sec.marksPerQuestion} marks each).`
+    )
+    .join("\n");
+
+  const longSpec = config.long.enabled
+    ? config.long.hasSubParts
+      ? `Generate EXACTLY ${config.long.totalQuestions} long questions (student attempts any ${config.long.attemptQuestions}). EACH long question MUST have TWO parts: Part (a) worth ${config.long.partAMarks} marks (theory/derivation/explanation) and Part (b) worth ${config.long.partBMarks} marks (numerical problem, application, equation, or related sub-topic — just like real BISE Lahore papers!).`
+      : `Generate EXACTLY ${config.long.totalQuestions} long questions (student attempts any ${config.long.attemptQuestions}), each worth ${config.long.marksPerQuestion} marks as a single comprehensive essay/long question (populate partAEn/partAUr and leave partBEn/partBUr empty).`
+    : "Long Questions section is DISABLED. Return an empty array [] for longQuestions.";
+
+  const mcqSpec = config.mcq.enabled
+    ? `Generate EXACTLY ${config.mcq.count} Multiple Choice Questions (${config.mcq.marksPerQuestion} mark each), each with 4 options (A, B, C, D) and correctIndex (0 for A, 1 for B, 2 for C, 3 for D).`
+    : "MCQs section is DISABLED. Return an empty array [] for mcqs.";
+
+  const answerKeyInstruction = config.includeAnswerKey
+    ? "Include concise, accurate marking-scheme answers in answerKeyEn/answerKeyUr for short and long questions, and brief explanationEn/explanationUr for MCQs."
+    : "Keep explanationEn/explanationUr and answerKeyEn/answerKeyUr brief or empty strings to stay concise.";
+
+  return `You are an expert Senior Paper Setter for ${config.board} (Punjab Curriculum & Textbook Board - PCTB, Pakistan).
+
+Create a complete, authentic, error-free examination paper with the exact specifications below:
+
+- Board: ${config.board}
+- Class: ${config.className}
+- Subject: ${config.subject}
+- Chapters / Syllabus Scope: ${chaptersText}${topicsText}
+- ${mediumInstruction}
+- ${sourceInstruction}
+- ${difficultyInstruction}
+${config.customInstructions.trim() ? `- Special Teacher Instructions: ${config.customInstructions.trim()}` : ""}
+
+SECTION REQUIREMENTS (FOLLOW EXACT COUNTS):
+1. Objective Part (MCQs):
+   ${mcqSpec}
+
+2. Subjective Part-I (Short Questions):
+${shortBlocksSpec || "  - None (return empty array [])"}
+
+3. Subjective Part-II (Long / Detailed Questions):
+   ${longSpec}
+
+4. Answer Key & Accuracy:
+   ${answerKeyInstruction}
+   - Ensure NO duplicate questions across MCQs, Short Questions, and Long Questions.
+   - Spread questions evenly across the selected chapters and include the exact chapter short label (e.g. "Ch 1", "Unit 2") in each question's "chapter" field.
+   - Use clean Unicode symbols for math/science formulas (e.g. x², m/s², √, θ, °C, →, H₂SO₄, ×, ÷, ±, ≤, ≥, π) rather than raw LaTeX backslashes, so the paper renders cleanly in print and PDF.
+   - For Urdu questions, write proper, grammatically sound Pakistani textbook Urdu.
+
+Return strictly valid JSON matching the requested schema.`;
+}
+
+export const PAPER_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    mcqs: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          textEn: { type: Type.STRING },
+          textUr: { type: Type.STRING },
+          optionsEn: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+          optionsUr: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+          correctIndex: { type: Type.INTEGER },
+          chapter: { type: Type.STRING },
+          source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+          explanationEn: { type: Type.STRING },
+          explanationUr: { type: Type.STRING },
+        },
+        required: [
+          "textEn",
+          "textUr",
+          "optionsEn",
+          "optionsUr",
+          "correctIndex",
+          "chapter",
+          "source",
+        ],
+      },
+    },
+    shortSections: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          instructionEn: { type: Type.STRING },
+          instructionUr: { type: Type.STRING },
+          questions: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                textEn: { type: Type.STRING },
+                textUr: { type: Type.STRING },
+                chapter: { type: Type.STRING },
+                source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+                answerKeyEn: { type: Type.STRING },
+                answerKeyUr: { type: Type.STRING },
+              },
+              required: ["textEn", "textUr", "chapter", "source"],
+            },
+          },
+        },
+        required: ["instructionEn", "instructionUr", "questions"],
+      },
+    },
+    longSectionInstructionEn: { type: Type.STRING },
+    longSectionInstructionUr: { type: Type.STRING },
+    longQuestions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          partAEn: { type: Type.STRING },
+          partAUr: { type: Type.STRING },
+          partBEn: { type: Type.STRING },
+          partBUr: { type: Type.STRING },
+          chapter: { type: Type.STRING },
+          source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+          answerKeyEn: { type: Type.STRING },
+          answerKeyUr: { type: Type.STRING },
+        },
+        required: ["partAEn", "partAUr", "chapter", "source"],
+      },
+    },
+  },
+  required: ["mcqs", "shortSections", "longQuestions"],
+};
+
+export const SINGLE_MCQ_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    textEn: { type: Type.STRING },
+    textUr: { type: Type.STRING },
+    optionsEn: { type: Type.ARRAY, items: { type: Type.STRING } },
+    optionsUr: { type: Type.ARRAY, items: { type: Type.STRING } },
+    correctIndex: { type: Type.INTEGER },
+    chapter: { type: Type.STRING },
+    source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+    explanationEn: { type: Type.STRING },
+    explanationUr: { type: Type.STRING },
+  },
+  required: [
+    "textEn",
+    "textUr",
+    "optionsEn",
+    "optionsUr",
+    "correctIndex",
+    "chapter",
+    "source",
+  ],
+};
+
+export const SINGLE_SHORT_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    textEn: { type: Type.STRING },
+    textUr: { type: Type.STRING },
+    chapter: { type: Type.STRING },
+    source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+    answerKeyEn: { type: Type.STRING },
+    answerKeyUr: { type: Type.STRING },
+  },
+  required: ["textEn", "textUr", "chapter", "source"],
+};
+
+export const SINGLE_LONG_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    partAEn: { type: Type.STRING },
+    partAUr: { type: Type.STRING },
+    partBEn: { type: Type.STRING },
+    partBUr: { type: Type.STRING },
+    chapter: { type: Type.STRING },
+    source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
+    answerKeyEn: { type: Type.STRING },
+    answerKeyUr: { type: Type.STRING },
+  },
+  required: ["partAEn", "partAUr", "chapter", "source"],
+};
+

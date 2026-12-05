@@ -1,0 +1,106 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  createGeminiClient,
+  SINGLE_LONG_SCHEMA,
+  SINGLE_MCQ_SCHEMA,
+  SINGLE_SHORT_SCHEMA,
+} from "@/lib/gemini";
+import { PaperConfig } from "@/types/paper";
+
+export const maxDuration = 30;
+
+interface RegenerateBody {
+  kind: "mcq" | "short" | "long";
+  config: PaperConfig;
+  existingQuestions: string[];
+  preferredSource?: "exercise" | "in-chapter" | "both";
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json()) as RegenerateBody;
+    const { kind, config, existingQuestions = [], preferredSource } = body;
+
+    const userKey = req.headers.get("x-gemini-api-key");
+    const ai = createGeminiClient(userKey);
+    const modelName = config.model || "gemini-2.5-flash";
+
+    const chaptersText =
+      config.selectedChapters.length > 0
+        ? config.selectedChapters.join("; ")
+        : "Full syllabus";
+
+    const sourceRule =
+      (preferredSource || config.questionSource) === "exercise"
+        ? 'Must be a textbook EXERCISE question (source: "exercise").'
+        : (preferredSource || config.questionSource) === "in-chapter"
+          ? 'Must be an IN-CHAPTER / ADDITIONAL question (source: "in-chapter").'
+          : 'Can be either "exercise" or "in-chapter".';
+
+    const mediumRule =
+      config.medium === "english"
+        ? "English medium only (leave Urdu fields empty)."
+        : config.medium === "urdu"
+          ? "Urdu medium only in proper Pakistani textbook Urdu (leave English fields empty)."
+          : "Bilingual: populate BOTH English and accurate PCTB Urdu textbook translation.";
+
+    const avoidBlock =
+      existingQuestions.length > 0
+        ? `DO NOT repeat any of these existing questions:\n- ${existingQuestions.slice(0, 20).join("\n- ")}`
+        : "";
+
+    let schema;
+    let taskDescription;
+
+    if (kind === "mcq") {
+      schema = SINGLE_MCQ_SCHEMA;
+      taskDescription =
+        "Generate 1 brand-new Multiple Choice Question with 4 options and correctIndex (0-3).";
+    } else if (kind === "short") {
+      schema = SINGLE_SHORT_SCHEMA;
+      taskDescription =
+        "Generate 1 brand-new Short Question suitable for a 2-mark board answer.";
+    } else {
+      schema = SINGLE_LONG_SCHEMA;
+      taskDescription = config.long.hasSubParts
+        ? `Generate 1 brand-new Long Question with Part (a) (${config.long.partAMarks} marks theory) and Part (b) (${config.long.partBMarks} marks numerical/sub-part).`
+        : `Generate 1 brand-new single-part Long Question (${config.long.marksPerQuestion} marks). Leave partBEn and partBUr empty.`;
+    }
+
+    const prompt = `You are a ${config.board} Paper Setter for ${config.className} ${config.subject}.
+Syllabus: ${chaptersText}${config.customTopics ? ` | Extra topics: ${config.customTopics}` : ""}
+${mediumRule}
+${sourceRule}
+Difficulty: ${config.difficulty}
+${taskDescription}
+Use clean Unicode for math/science symbols (no raw LaTeX backslashes).
+${avoidBlock}`;
+
+    const response = await ai.models.generateContent({
+      model: modelName,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: schema,
+        temperature: 0.85,
+      },
+    });
+
+    const rawText = response.text;
+    if (!rawText) {
+      return NextResponse.json(
+        { error: "Empty response from Gemini." },
+        { status: 502 }
+      );
+    }
+
+    const question = JSON.parse(rawText);
+    return NextResponse.json({ question });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to regenerate question.";
+    const status = message.startsWith("MISSING_API_KEY") ? 401 : 500;
+    return NextResponse.json({ error: message }, { status });
+  }
+}
+
