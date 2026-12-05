@@ -43,6 +43,7 @@ export function PaperMakerApp() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingKeyPdf, setIsExportingKeyPdf] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -350,31 +351,72 @@ export function PaperMakerApp() {
     }
   };
 
+  const getFilenameSlug = () =>
+    `${paper.config.className}_${paper.config.subject}_${paper.totalMarks}Marks`
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/_+/g, "_");
+
   const handleDownloadPdf = async () => {
     if (!paperRef.current) return;
     setIsExportingPdf(true);
     setErrorMsg(null);
 
     try {
-      const slug = `${paper.config.className}_${paper.config.subject}_${paper.totalMarks}Marks`
-        .replace(/[^a-zA-Z0-9_-]+/g, "_")
-        .replace(/_+/g, "_");
+      const slug = getFilenameSlug();
 
+      // Always export ONLY the Question Paper (Answer Key downloads separately)
       await downloadExamPaperPdf({
-        filename: `${slug}.pdf`,
+        filename: `${slug}_Paper.pdf`,
         paperElement: paperRef.current,
-        answerKeyElement: showAnswerKey ? answerKeyRef.current : null,
+        answerKeyElement: null,
       });
 
-      showToast("PDF downloaded successfully!");
+      showToast("Question Paper PDF (A4) downloaded!");
     } catch (err: unknown) {
       setErrorMsg(
         err instanceof Error
-          ? `PDF export failed: ${err.message}. Try using the Print / Save PDF button for instant vector PDF.`
-          : "PDF export failed. Try Print / Save PDF instead."
+          ? `PDF export failed: ${err.message}. Try using the Print / Vector PDF button.`
+          : "PDF export failed. Try Print / Vector PDF instead."
       );
     } finally {
       setIsExportingPdf(false);
+    }
+  };
+
+  const handleDownloadAnswerKeyPdf = async () => {
+    setIsExportingKeyPdf(true);
+    setErrorMsg(null);
+
+    try {
+      if (!showAnswerKey) {
+        setShowAnswerKey(true);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        );
+      }
+
+      if (!answerKeyRef.current) {
+        setErrorMsg("Answer Key is not ready yet. Please try again.");
+        return;
+      }
+
+      const slug = getFilenameSlug();
+
+      await downloadExamPaperPdf({
+        filename: `${slug}_AnswerKey.pdf`,
+        paperElement: answerKeyRef.current,
+        answerKeyElement: null,
+      });
+
+      showToast("Answer Key PDF (A4) downloaded separately!");
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? `Answer Key PDF export failed: ${err.message}`
+          : "Answer Key PDF export failed."
+      );
+    } finally {
+      setIsExportingKeyPdf(false);
     }
   };
 
@@ -487,19 +529,39 @@ export function PaperMakerApp() {
                   <span className="hidden md:inline">Print / Vector PDF</span>
                 </button>
 
-                {/* Direct Download PDF */}
+                {/* Direct Download Question Paper PDF (A4) */}
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
                   disabled={isExportingPdf}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 sm:px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 transition shadow-xs"
+                  title="Download Question Paper only as A4 PDF"
                 >
                   {isExportingPdf ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Download className="h-3.5 w-3.5" />
                   )}
-                  <span>{isExportingPdf ? "Exporting..." : "Download PDF"}</span>
+                  <span>{isExportingPdf ? "Exporting..." : "Paper PDF"}</span>
+                </button>
+
+                {/* Separate Answer Key PDF (A4) */}
+                <button
+                  type="button"
+                  onClick={handleDownloadAnswerKeyPdf}
+                  disabled={isExportingKeyPdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60 transition shadow-xs"
+                  title="Download Answer Key as a separate A4 PDF"
+                >
+                  {isExportingKeyPdf ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {isExportingKeyPdf ? "Exporting..." : "Key PDF"}
+                  </span>
+                  <span className="sm:hidden">Key</span>
                 </button>
               </div>
             </div>

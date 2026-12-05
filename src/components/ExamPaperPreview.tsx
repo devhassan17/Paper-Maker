@@ -1500,7 +1500,7 @@ export function ExamPaperPreview({
       {showAnswerKey && (
         <div
           ref={answerKeyRef}
-          className={`exam-paper-sheet print-page-break mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+          className={`exam-paper-sheet no-print mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
             }`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >

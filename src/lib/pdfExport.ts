@@ -122,6 +122,7 @@ async function renderSectionToA4Pages(
         host.style.pointerEvents = "none";
 
         const clone = sourceElement.cloneNode(true) as HTMLElement;
+        clone.classList.remove("no-print");
         clone.style.width = `${TARGET_CONTENT_WIDTH_PX}px`;
         clone.style.maxWidth = `${TARGET_CONTENT_WIDTH_PX}px`;
         clone.style.minHeight = "auto";
