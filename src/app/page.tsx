@@ -1,5 +1,10 @@
 import { PaperMakerApp } from "@/components/PaperMakerApp";
+import { VerificationGate } from "@/components/VerificationGate";
 
 export default function Home() {
-  return <PaperMakerApp />;
+  return (
+    <VerificationGate>
+      <PaperMakerApp />
+    </VerificationGate>
+  );
 }
