@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     const alpDetails = getSubjectAlpDetails(config.className, config.subject);
     const alpExtra =
       config.smartSyllabus &&
-        (alpDetails.excludedChapters.length > 0 || alpDetails.notes)
+      (alpDetails.excludedChapters.length > 0 || alpDetails.notes)
         ? `\nOFFICIALLY EXCLUDED UNDER PECTAA ALP: ${alpDetails.excludedChapters.join("; ")}${alpDetails.notes ? ` | ${alpDetails.notes}` : ""}`
         : "";
 
