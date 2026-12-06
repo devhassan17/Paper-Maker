@@ -237,6 +237,9 @@ export function PaperMakerApp() {
               topic: targetBookB.topic,
               count: Math.max(1, targetBookB.items.length),
               marks: targetBookB.marks,
+              selectedSubTopics: paper.config.bookBItems?.find(
+                (b) => b.topic === targetBookB.topic
+              )?.selectedSubTopics,
             }
             : undefined,
         }),

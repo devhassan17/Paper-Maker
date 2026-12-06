@@ -38,6 +38,7 @@ export interface BookBTopicConfig {
   topic: string;
   count: number;
   marks: number;
+  selectedSubTopics?: string[];
 }
 
 export interface PaperConfig {

@@ -74,9 +74,13 @@ export async function POST(req: NextRequest) {
       const topicName = bookBItem?.topic || "Grammar & Composition";
       const count = bookBItem?.count || 1;
       const isComp = /comprehension|تفہیم/i.test(topicName);
+      const subScope =
+        bookBItem?.selectedSubTopics && bookBItem.selectedSubTopics.length > 0
+          ? ` STRICTLY use ONLY these selected syllabus items: [${bookBItem.selectedSubTopics.join("; ")}].`
+          : "";
       taskDescription = isComp
-        ? `Generate 1 brand-new authentic PCTB comprehension passage (80-120 words) in 'passageText' and EXACTLY ${count} comprehension questions in 'items[]' with answers for "${topicName}".`
-        : `Generate a brand-new Book B (${config.board}) "${topicName}" question block with EXACTLY ${count} authentic item(s) in 'items[]', clear instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave 'passageText' empty.`;
+        ? `Generate 1 brand-new authentic PCTB comprehension passage (80-120 words) in 'passageText' and EXACTLY ${count} comprehension questions in 'items[]' with answers for "${topicName}".${subScope}`
+        : `Generate a brand-new Book B (${config.board}) "${topicName}" question block with EXACTLY ${count} authentic item(s) in 'items[]', clear instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave 'passageText' empty.${subScope}`;
     } else {
       schema = SINGLE_LONG_SCHEMA;
       taskDescription = config.long.hasSubParts

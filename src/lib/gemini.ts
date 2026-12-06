@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { CURRICULUM } from "@/data/curriculum";
-import { PaperConfig } from "@/types/paper";
+import { BookBTopicConfig, PaperConfig } from "@/types/paper";
 
 export function getSubjectAlpDetails(className: string, subjectName: string) {
   const cls = CURRICULUM.find((c) => c.label === className);
@@ -125,7 +125,7 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
   const isEnglishOrUrdu = /english|urdu/i.test(config.subject);
   const isUrduSubject = /urdu/i.test(config.subject);
 
-  const activeBookBItems =
+  const activeBookBItems: BookBTopicConfig[] =
     isEnglishOrUrdu && config.includeBookB
       ? config.bookBItems && config.bookBItems.length > 0
         ? config.bookBItems
@@ -149,12 +149,12 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
       : [];
 
   const bookBInstruction = isEnglishOrUrdu
-        ? activeBookBItems.length > 0
-          ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
+    ? activeBookBItems.length > 0
+      ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
    - You MUST generate a dedicated entry in the "bookBSections" array for EVERY SINGLE selected Book B component listed below (in the exact same order!).
    - Do NOT skip any selected Book B component.`
-          : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
-        : "";
+      : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
+    : "";
 
   const bookBSpec =
     activeBookBItems.length > 0
@@ -162,10 +162,14 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
         .map((item, idx) => {
           const isComp = /comprehension|تفہیم/i.test(item.topic);
           const isUrduComp = isUrduSubject && isComp;
+          const subScope =
+            item.selectedSubTopics && item.selectedSubTopics.length > 0
+              ? ` STRICTLY select/generate ONLY from these specific syllabus items chosen by the teacher: [${item.selectedSubTopics.join("; ")}].`
+              : "";
           if (isComp) {
-            return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Put a complete, authentic PCTB ${isUrduComp ? "Urdu" : "English"} comprehension passage (80–120 words) inside "passageText", AND generate EXACTLY ${item.count} comprehension questions in "items[]" with their answers in answerKeyEn/answerKeyUr.`;
+            return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Put a complete, authentic PCTB ${isUrduComp ? "Urdu" : "English"} comprehension passage (80–120 words) inside "passageText", AND generate EXACTLY ${item.count} comprehension questions in "items[]" with their answers in answerKeyEn/answerKeyUr.${subScope}`;
           }
-          return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Generate EXACTLY ${item.count} authentic ${config.board} PCTB ${isUrduSubject ? "Urdu B (قواعد و انشاء)" : "English B (Grammar & Composition)"} item(s)/prompt(s)/sentence(s) inside "items[]", with an authentic board-style instruction in instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave "passageText" empty "".`;
+          return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Generate EXACTLY ${item.count} authentic ${config.board} PCTB ${isUrduSubject ? "Urdu B (قواعد و انشاء)" : "English B (Grammar & Composition)"} item(s)/prompt(s)/sentence(s) inside "items[]", with an authentic board-style instruction in instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave "passageText" empty "".${subScope}`;
         })
         .join("\n")
       : "  - None (return empty array [] for bookBSections).";
