@@ -149,12 +149,12 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
       : [];
 
   const bookBInstruction = isEnglishOrUrdu
-    ? activeBookBItems.length > 0
-      ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
+        ? activeBookBItems.length > 0
+          ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
    - You MUST generate a dedicated entry in the "bookBSections" array for EVERY SINGLE selected Book B component listed below (in the exact same order!).
    - Do NOT skip any selected Book B component.`
-      : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
-    : "";
+          : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
+        : "";
 
   const bookBSpec =
     activeBookBItems.length > 0
