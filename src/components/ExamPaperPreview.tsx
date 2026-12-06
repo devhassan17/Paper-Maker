@@ -403,8 +403,9 @@ export function ExamPaperPreview({
       {!showAnswerKey && (
         <div
           ref={paperRef}
-          className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
-            } ${compactMode ? "exam-compact" : ""}`}
+          className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${
+            isUrduOnly ? "font-exam-ur" : "font-exam-en"
+          } ${compactMode ? "exam-compact" : ""}`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
           {/* Optional Watermark */}
@@ -1779,8 +1780,8 @@ export function ExamPaperPreview({
                       {sec.passageText && (
                         <div
                           className={`mb-2.5 rounded border border-slate-300 bg-slate-50/60 px-3 py-2 text-[13.5px] leading-relaxed ${isUrduOnly
-                            ? "font-exam-ur text-right"
-                            : "text-justify"
+                              ? "font-exam-ur text-right"
+                              : "text-justify"
                             }`}
                           dir={isUrduOnly ? "rtl" : "ltr"}
                         >
@@ -1826,8 +1827,9 @@ export function ExamPaperPreview({
       {showAnswerKey && (
         <div
           ref={answerKeyRef}
-          className={`exam-paper-sheet mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
-            } ${compactMode ? "exam-compact" : ""}`}
+          className={`exam-paper-sheet mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${
+            isUrduOnly ? "font-exam-ur" : "font-exam-en"
+          } ${compactMode ? "exam-compact" : ""}`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
           <div className="border-2 border-black p-3 mb-5 text-center">
