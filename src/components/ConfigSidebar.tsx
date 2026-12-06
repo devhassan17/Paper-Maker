@@ -634,8 +634,8 @@ export function ConfigSidebar({
                         <label
                           key={ch}
                           className={`relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition ${checked
-                              ? "bg-emerald-50 text-emerald-950 font-medium"
-                              : "text-slate-700 hover:bg-white"
+                            ? "bg-emerald-50 text-emerald-950 font-medium"
+                            : "text-slate-700 hover:bg-white"
                             }`}
                         >
                           <input
@@ -646,8 +646,8 @@ export function ConfigSidebar({
                           />
                           <span
                             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked
-                                ? "border-emerald-600 bg-emerald-600 text-white"
-                                : "border-slate-300 bg-white"
+                              ? "border-emerald-600 bg-emerald-600 text-white"
+                              : "border-slate-300 bg-white"
                               }`}
                           >
                             {checked && <Check className="h-3 w-3" />}
@@ -664,8 +664,8 @@ export function ConfigSidebar({
               {isEnglishOrUrdu && (
                 <div
                   className={`rounded-xl border p-3 transition ${config.includeBookB
-                      ? "border-indigo-300 bg-indigo-50/60"
-                      : "border-slate-200 bg-slate-50/60"
+                    ? "border-indigo-300 bg-indigo-50/60"
+                    : "border-slate-200 bg-slate-50/60"
                     } `}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -696,342 +696,451 @@ export function ConfigSidebar({
                         </span>
                         <span className="block text-[11px] leading-snug text-slate-600 mt-0.5">
                           {isUrduSubject
-                          ? "اختیاری: اردو ب کے حصے منتخب کریں اور ہر حصے کی تعداد اور نمبر مقرر کریں۔"
+                            ? "اختیاری: اردو ب کے حصے منتخب کریں اور ہر حصے کی تعداد اور نمبر مقرر کریں۔"
                             : "Optional: Select BISE Lahore Book B components and set exact count & marks for each."}
                         </span>
                       </div>
                     </label>
                     <span
+                    className={
                       config.includeBookB
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-200 text-slate-600"
-                      }`}
+                        ? "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold bg-indigo-600 text-white"
+                        : "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold bg-slate-200 text-slate-600"
+                    }
                     >
-                    {config.includeBookB
-                      ? `${marks.bookBMarks} Marks`
-                      : "OPTIONAL"}
-                  </span>
+                  {config.includeBookB
+                    ? `${marks.bookBMarks} Marks`
+                    : "OPTIONAL"}
+                </span>
                 </div>
 
                   {config.includeBookB && (
-                    <div className="mt-2.5 pt-2.5 border-t border-indigo-200/70">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[11px] font-semibold text-indigo-950">
-                          Select Components &amp; Counts ({bookBItems.length}/
-                          {availableBookBTopics.length})
+            <div className="mt-2.5 pt-2.5 border-t border-indigo-200/70">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[11px] font-semibold text-indigo-950">
+                  Select Components &amp; Counts ({bookBItems.length}/
+                  {availableBookBTopics.length})
+                </span>
+                <div className="flex items-center gap-2 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allItems = availableBookBTopics.map((t) => {
+                        const existing = bookBItems.find(
+                          (i) => i.topic === t
+                        );
+                        return existing || getDefaultBookBConfig(t);
+                      });
+                      onChange({
+                        ...config,
+                        bookBItems: allItems,
+                        selectedBookBTopics: allItems.map(
+                          (i) => i.topic
+                        ),
+                      });
+                    }}
+                    className="font-semibold text-indigo-700 hover:underline"
+                  >
+                    All
+                  </button>
+                  <span className="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...config,
+                        bookBItems: [],
+                        selectedBookBTopics: [],
+                      })
+                    }
+                    className="text-slate-500 hover:text-slate-800"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+              <div className="max-h-60 overflow-y-auto rounded-lg border border-indigo-200/80 bg-white p-1.5 space-y-1.5">
+                {availableBookBTopics.map((topic) => {
+                  const itemCfg = bookBItems.find(
+                    (i) => i.topic === topic
+                  );
+                  const checked = Boolean(itemCfg);
+                  return (
+                    <div
+                      key={topic}
+                      className={`rounded-md border transition ${checked
+                          ? "border-indigo-200 bg-indigo-50/70"
+                          : "border-transparent hover:bg-slate-50"
+                        }`}
+                    >
+                      <label
+                        className={`relative flex items-center gap-2 px-2 py-1.5 text-xs cursor-pointer ${checked
+                            ? "text-indigo-950 font-semibold"
+                            : "text-slate-700"
+                          }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleBookBTopic(topic)}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${checked
+                              ? "border-indigo-600 bg-indigo-600 text-white"
+                              : "border-slate-300 bg-white"
+                            }`}
+                        >
+                          {checked && <Check className="h-2.5 w-2.5" />}
                         </span>
-                        <div className="flex items-center gap-2 text-[11px]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const allItems = availableBookBTopics.map((t) => {
-                                const existing = bookBItems.find(
-                                  (i) => i.topic === t
-                                );
-                                return existing || getDefaultBookBConfig(t);
-                              });
-                              onChange({
-                                ...config,
-                                bookBItems: allItems,
-                                selectedBookBTopics: allItems.map(
-                                  (i) => i.topic
-                                ),
-                              });
-                            }}
-                            className="font-semibold text-indigo-700 hover:underline"
-                          >
-                            All
-                          </button>
-                          <span className="text-slate-300">|</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onChange({
-                                ...config,
-                                bookBItems: [],
-                                selectedBookBTopics: [],
-                              })
-                            }
-                            className="text-slate-500 hover:text-slate-800"
-                          >
-                            Clear
-                          </button>
-                        </div>
-                      </div>
-                      <div className="max-h-60 overflow-y-auto rounded-lg border border-indigo-200/80 bg-white p-1.5 space-y-1.5">
-                        {availableBookBTopics.map((topic) => {
-                          const itemCfg = bookBItems.find(
-                            (i) => i.topic === topic
-                          );
-                          const checked = Boolean(itemCfg);
-                          return (
-                            <div
-                              key={topic}
-                              className={`rounded-md border transition ${
-                                checked
-                                  ? "border-indigo-200 bg-indigo-50/70"
-                                  : "border-transparent hover:bg-slate-50"
-                              }`}
-                            >
-                              <label
-                                className={`relative flex items-center gap-2 px-2 py-1.5 text-xs cursor-pointer ${
-                                  checked
-                                    ? "text-indigo-950 font-semibold"
-                                    : "text-slate-700"
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleBookBTopic(topic)}
-                                  className="sr-only"
-                                />
-                                <span
-                                  className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
-                                    checked
-                                      ? "border-indigo-600 bg-indigo-600 text-white"
-                                      : "border-slate-300 bg-white"
-                                  }`}
-                                >
-                                  {checked && <Check className="h-2.5 w-2.5" />}
-                                </span>
-                                <span className="leading-snug flex-1">
-                                  {topic}
-                                </span>
-                              </label>
+                        <span className="leading-snug flex-1">
+                          {topic}
+                        </span>
+                      </label>
 
-                              {checked && itemCfg && (
-                                <div className="grid grid-cols-2 gap-2 px-2 pb-2 pt-0.5">
-                                  <div className="flex items-center justify-between gap-1.5 rounded bg-white border border-indigo-200/70 px-2 py-1">
-                                    <span className="text-[10px] font-medium text-slate-600">
-                                      {getBookBCountLabel(topic)}:
-                                    </span>
-                                    <input
-                                      type="number"
-                                      min={1}
-                                      max={20}
-                                      value={itemCfg.count}
-                                      onChange={(e) =>
-                                        updateBookBItem(
-                                          topic,
-                                          "count",
-                                          Number(e.target.value)
-                                        )
-                                      }
-                                      className="w-12 rounded border border-slate-200 px-1.5 py-0.5 text-center text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
-                                    />
-                                  </div>
-                                  <div className="flex items-center justify-between gap-1.5 rounded bg-white border border-indigo-200/70 px-2 py-1">
-                                    <span className="text-[10px] font-medium text-slate-600">
-                                      Marks:
-                                    </span>
-                                    <input
-                                      type="number"
-                                      min={1}
-                                      max={30}
-                                      value={itemCfg.marks}
-                                      onChange={(e) =>
-                                        updateBookBItem(
-                                          topic,
-                                          "marks",
-                                          Number(e.target.value)
-                                        )
-                                      }
-                                      className="w-12 rounded border border-slate-200 px-1.5 py-0.5 text-center text-xs font-bold text-indigo-800 focus:border-indigo-500 focus:outline-none"
-                                    />
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-              );
-                        })}
-                      </div>
-      </div>
-                  )}
-    </div>
-  )
+                      {checked && itemCfg && (
+                        <div className="grid grid-cols-2 gap-2 px-2 pb-2 pt-0.5">
+                          <div className="flex items-center justify-between gap-1.5 rounded bg-white border border-indigo-200/70 px-2 py-1">
+                            <span className="text-[10px] font-medium text-slate-600">
+                              {getBookBCountLabel(topic)}:
+                            </span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={20}
+                              value={itemCfg.count}
+                              onChange={(e) =>
+                                updateBookBItem(
+                                  topic,
+                                  "count",
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-12 rounded border border-slate-200 px-1.5 py-0.5 text-center text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                            />
+                          </div>
+                          <div className="flex items-center justify-between gap-1.5 rounded bg-white border border-indigo-200/70 px-2 py-1">
+                            <span className="text-[10px] font-medium text-slate-600">
+                              Marks:
+                            </span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={30}
+                              value={itemCfg.marks}
+                              onChange={(e) =>
+                                updateBookBItem(
+                                  topic,
+                                  "marks",
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-12 rounded border border-slate-200 px-1.5 py-0.5 text-center text-xs font-bold text-indigo-800 focus:border-indigo-500 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        )
 }
 
-{/* Custom Topics */ }
-<div>
-  <label className="block text-xs font-semibold text-slate-600 mb-1">
-    Custom Topics / Specific Focus (Optional)
-  </label>
-  <input
-    type="text"
-    value={config.customTopics}
-    onChange={(e) =>
-      onChange({ ...config, customTopics: e.target.value })
-    }
-    placeholder="e.g. Numericals only, Equations of motion, Vernier Callipers"
-    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
-  />
-</div>
+        {/* Custom Topics */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">
+            Custom Topics / Specific Focus (Optional)
+          </label>
+          <input
+            type="text"
+            value={config.customTopics}
+            onChange={(e) =>
+              onChange({ ...config, customTopics: e.target.value })
+            }
+            placeholder="e.g. Numericals only, Equations of motion, Vernier Callipers"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
       </div >
           )}
     </div >
 
   {/* SECTION 2: MARKS & QUESTIONS BREAKDOWN */ }
   < div >
-  <button
-    type="button"
-    onClick={() =>
-      setOpenSection(openSection === "marks" ? "header" : "marks")
-    }
-    className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition"
-  >
-    <div className="flex items-center gap-2">
-      <Sliders className="h-4 w-4 text-emerald-600" />
-      <span className="text-sm font-semibold text-slate-800">
-        2. Marks, MCQs, Short & Long Questions
-      </span>
-    </div>
-    {openSection === "marks" ? (
-      <ChevronUp className="h-4 w-4 text-slate-400" />
-    ) : (
-      <ChevronDown className="h-4 w-4 text-slate-400" />
-    )}
-  </button>
-
-{
-  openSection === "marks" && (
-    <div className="px-4 pb-5 pt-1 space-y-4">
-      {/* MCQs Card */}
-      <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-slate-50/50">
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.mcq.enabled}
-              onChange={(e) =>
-                onChange({
-                  ...config,
-                  mcq: { ...config.mcq, enabled: e.target.checked },
-                })
-              }
-              className="h-4 w-4 rounded accent-emerald-600"
-            />
-            Objective Part — MCQs
-          </label>
-          <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-            {marks.objectiveMarks} Marks
-          </span>
-        </div>
-        {config.mcq.enabled && (
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="block text-[11px] text-slate-500 mb-1">
-                Total MCQs
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={30}
-                value={config.mcq.count}
-                onChange={(e) =>
-                  onChange({
-                    ...config,
-                    mcq: {
-                      ...config.mcq,
-                      count: Math.max(1, Number(e.target.value) || 1),
-                    },
-                  })
-                }
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] text-slate-500 mb-1">
-                Marks Each
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={config.mcq.marksPerQuestion}
-                onChange={(e) =>
-                  onChange({
-                    ...config,
-                    mcq: {
-                      ...config.mcq,
-                      marksPerQuestion: Math.max(
-                        1,
-                        Number(e.target.value) || 1
-                      ),
-                    },
-                  })
-                }
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
-              />
-            </div>
-          </div>
-        )}
+    <button
+      type="button"
+      onClick={() =>
+        setOpenSection(openSection === "marks" ? "header" : "marks")
+      }
+      className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition"
+    >
+      <div className="flex items-center gap-2">
+        <Sliders className="h-4 w-4 text-emerald-600" />
+        <span className="text-sm font-semibold text-slate-800">
+          2. Marks, MCQs, Short & Long Questions
+        </span>
       </div>
+      {openSection === "marks" ? (
+        <ChevronUp className="h-4 w-4 text-slate-400" />
+      ) : (
+        <ChevronDown className="h-4 w-4 text-slate-400" />
+      )}
+    </button>
 
-      {/* Short Questions Sections */}
-      <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-slate-50/50">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-800">
-            Short Question Blocks
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-              {marks.shortMarks} Marks
-            </span>
-            <button
-              type="button"
-              onClick={addShortSection}
-              className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-slate-700 transition"
-            >
-              <Plus className="h-3 w-3" /> Add Block
-            </button>
-          </div>
-        </div>
-
-        {config.shortSections.length === 0 ? (
-          <p className="text-xs text-slate-500 italic">
-            No short question sections. Click &quot;Add Block&quot; to
-            include short questions.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {config.shortSections.map((sec, idx) => (
-              <div
-                key={sec.id}
-                className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-700">
-                    Q.{config.mcq.enabled ? idx + 2 : idx + 1} (Block{" "}
-                    {idx + 1})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeShortSection(sec.id)}
-                    className="text-slate-400 hover:text-rose-600 transition"
-                    aria-label="Remove short section"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+    {
+      openSection === "marks" && (
+        <div className="px-4 pb-5 pt-1 space-y-4">
+          {/* MCQs Card */}
+          <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-slate-50/50">
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={config.mcq.enabled}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      mcq: { ...config.mcq, enabled: e.target.checked },
+                    })
+                  }
+                  className="h-4 w-4 rounded accent-emerald-600"
+                />
+                Objective Part — MCQs
+              </label>
+              <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                {marks.objectiveMarks} Marks
+              </span>
+            </div>
+            {config.mcq.enabled && (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">
+                    Total MCQs
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={config.mcq.count}
+                    onChange={(e) =>
+                      onChange({
+                        ...config,
+                        mcq: {
+                          ...config.mcq,
+                          count: Math.max(1, Number(e.target.value) || 1),
+                        },
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                  />
                 </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">
+                    Marks Each
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    value={config.mcq.marksPerQuestion}
+                    onChange={(e) =>
+                      onChange({
+                        ...config,
+                        mcq: {
+                          ...config.mcq,
+                          marksPerQuestion: Math.max(
+                            1,
+                            Number(e.target.value) || 1
+                          ),
+                        },
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Short Questions Sections */}
+          <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-slate-50/50">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800">
+                Short Question Blocks
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                  {marks.shortMarks} Marks
+                </span>
+                <button
+                  type="button"
+                  onClick={addShortSection}
+                  className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-slate-700 transition"
+                >
+                  <Plus className="h-3 w-3" /> Add Block
+                </button>
+              </div>
+            </div>
+
+            {config.shortSections.length === 0 ? (
+              <p className="text-xs text-slate-500 italic">
+                No short question sections. Click &quot;Add Block&quot; to
+                include short questions.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {config.shortSections.map((sec, idx) => (
+                  <div
+                    key={sec.id}
+                    className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-700">
+                        Q.{config.mcq.enabled ? idx + 2 : idx + 1} (Block{" "}
+                        {idx + 1})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeShortSection(sec.id)}
+                        className="text-slate-400 hover:text-rose-600 transition"
+                        aria-label="Remove short section"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">
+                          Total Given
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={sec.totalQuestions}
+                          onChange={(e) =>
+                            updateShortSection(
+                              sec.id,
+                              "totalQuestions",
+                              Number(e.target.value)
+                            )
+                          }
+                          className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">
+                          To Attempt
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={sec.totalQuestions}
+                          value={sec.attemptQuestions}
+                          onChange={(e) =>
+                            updateShortSection(
+                              sec.id,
+                              "attemptQuestions",
+                              Number(e.target.value)
+                            )
+                          }
+                          className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">
+                          Marks Each
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={10}
+                          value={sec.marksPerQuestion}
+                          onChange={(e) =>
+                            updateShortSection(
+                              sec.id,
+                              "marksPerQuestion",
+                              Number(e.target.value)
+                            )
+                          }
+                          className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Translation Section (English -> Urdu) — shown when Subject is English */}
+          {/english/i.test(config.subject) && (
+            <div className="rounded-xl border border-indigo-200 p-3 space-y-3 bg-indigo-50/40">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.translation?.enabled ?? false}
+                    onChange={(e) =>
+                      onChange({
+                        ...config,
+                        translation: {
+                          ...(config.translation || {
+                            totalPassages: 2,
+                            attemptPassages: 1,
+                            marksPerPassage: 4,
+                          }),
+                          enabled: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded accent-indigo-600"
+                  />
+                  Translation (English → Urdu)
+                </label>
+                <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
+                  {marks.translationMarks} Marks
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-600 leading-snug">
+                Selects textbook paragraph(s) from your chosen English
+                chapters for English-to-Urdu translation (with Urdu Answer
+                Key).
+              </p>
+
+              {config.translation?.enabled && (
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[10px] text-slate-500 mb-0.5">
-                      Total Given
+                      Passages Given
                     </label>
                     <input
                       type="number"
                       min={1}
-                      max={20}
-                      value={sec.totalQuestions}
-                      onChange={(e) =>
-                        updateShortSection(
-                          sec.id,
-                          "totalQuestions",
-                          Number(e.target.value)
-                        )
-                      }
-                      className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold"
+                      max={6}
+                      value={config.translation.totalPassages}
+                      onChange={(e) => {
+                        const total = Math.max(
+                          1,
+                          Number(e.target.value) || 1
+                        );
+                        onChange({
+                          ...config,
+                          translation: {
+                            ...config.translation,
+                            totalPassages: total,
+                            attemptPassages: Math.min(
+                              config.translation.attemptPassages,
+                              total
+                            ),
+                          },
+                        });
+                      }}
+                      className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
                     />
                   </div>
                   <div>
@@ -1041,16 +1150,21 @@ export function ConfigSidebar({
                     <input
                       type="number"
                       min={1}
-                      max={sec.totalQuestions}
-                      value={sec.attemptQuestions}
+                      max={config.translation.totalPassages}
+                      value={config.translation.attemptPassages}
                       onChange={(e) =>
-                        updateShortSection(
-                          sec.id,
-                          "attemptQuestions",
-                          Number(e.target.value)
-                        )
+                        onChange({
+                          ...config,
+                          translation: {
+                            ...config.translation,
+                            attemptPassages: Math.min(
+                              config.translation.totalPassages,
+                              Math.max(1, Number(e.target.value) || 1)
+                            ),
+                          },
+                        })
                       }
-                      className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold"
+                      className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
                     />
                   </div>
                   <div>
@@ -1060,496 +1174,380 @@ export function ConfigSidebar({
                     <input
                       type="number"
                       min={1}
-                      max={10}
-                      value={sec.marksPerQuestion}
+                      max={20}
+                      value={config.translation.marksPerPassage}
                       onChange={(e) =>
-                        updateShortSection(
-                          sec.id,
-                          "marksPerQuestion",
-                          Number(e.target.value)
-                        )
+                        onChange({
+                          ...config,
+                          translation: {
+                            ...config.translation,
+                            marksPerPassage: Math.max(
+                              1,
+                              Number(e.target.value) || 1
+                            ),
+                          },
+                        })
                       }
-                      className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold"
+                      className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
                     />
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Translation Section (English -> Urdu) — shown when Subject is English */}
-      {/english/i.test(config.subject) && (
-        <div className="rounded-xl border border-indigo-200 p-3 space-y-3 bg-indigo-50/40">
-          <div className="flex items-center justify-between">
-            <label className="flex items-center gap-2 text-xs font-bold text-slate-900 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={config.translation?.enabled ?? false}
-                onChange={(e) =>
-                  onChange({
-                    ...config,
-                    translation: {
-                      ...(config.translation || {
-                        totalPassages: 2,
-                        attemptPassages: 1,
-                        marksPerPassage: 4,
-                      }),
-                      enabled: e.target.checked,
-                    },
-                  })
-                }
-                className="h-4 w-4 rounded accent-indigo-600"
-              />
-              Translation (English → Urdu)
-            </label>
-            <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
-              {marks.translationMarks} Marks
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-600 leading-snug">
-            Selects textbook paragraph(s) from your chosen English
-            chapters for English-to-Urdu translation (with Urdu Answer
-            Key).
-          </p>
-
-          {config.translation?.enabled && (
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="block text-[10px] text-slate-500 mb-0.5">
-                  Passages Given
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={6}
-                  value={config.translation.totalPassages}
-                  onChange={(e) => {
-                    const total = Math.max(
-                      1,
-                      Number(e.target.value) || 1
-                    );
-                    onChange({
-                      ...config,
-                      translation: {
-                        ...config.translation,
-                        totalPassages: total,
-                        attemptPassages: Math.min(
-                          config.translation.attemptPassages,
-                          total
-                        ),
-                      },
-                    });
-                  }}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] text-slate-500 mb-0.5">
-                  To Attempt
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={config.translation.totalPassages}
-                  value={config.translation.attemptPassages}
-                  onChange={(e) =>
-                    onChange({
-                      ...config,
-                      translation: {
-                        ...config.translation,
-                        attemptPassages: Math.min(
-                          config.translation.totalPassages,
-                          Math.max(1, Number(e.target.value) || 1)
-                        ),
-                      },
-                    })
-                  }
-                  className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] text-slate-500 mb-0.5">
-                  Marks Each
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={config.translation.marksPerPassage}
-                  onChange={(e) =>
-                    onChange({
-                      ...config,
-                      translation: {
-                        ...config.translation,
-                        marksPerPassage: Math.max(
-                          1,
-                          Number(e.target.value) || 1
-                        ),
-                      },
-                    })
-                  }
-                  className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
-                />
-              </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* Long Questions Card */}
-      <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-slate-50/50">
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.long.enabled}
-              onChange={(e) =>
-                onChange({
-                  ...config,
-                  long: { ...config.long, enabled: e.target.checked },
-                })
-              }
-              className="h-4 w-4 rounded accent-emerald-600"
-            />
-            Long / Detailed Questions
-          </label>
-          <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-            {marks.longMarks} Marks
-          </span>
-        </div>
-
-        {config.long.enabled && (
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] text-slate-500 mb-1">
-                  Total Given
-                </label>
+          {/* Long Questions Card */}
+          <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-slate-50/50">
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
                 <input
-                  type="number"
-                  min={1}
-                  max={8}
-                  value={config.long.totalQuestions}
-                  onChange={(e) => {
-                    const total = Math.max(
-                      1,
-                      Number(e.target.value) || 1
-                    );
-                    onChange({
-                      ...config,
-                      long: {
-                        ...config.long,
-                        totalQuestions: total,
-                        attemptQuestions: Math.min(
-                          config.long.attemptQuestions,
-                          total
-                        ),
-                      },
-                    });
-                  }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-slate-500 mb-1">
-                  To Attempt
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={config.long.totalQuestions}
-                  value={config.long.attemptQuestions}
+                  type="checkbox"
+                  checked={config.long.enabled}
                   onChange={(e) =>
                     onChange({
                       ...config,
-                      long: {
-                        ...config.long,
-                        attemptQuestions: Math.min(
-                          config.long.totalQuestions,
-                          Math.max(1, Number(e.target.value) || 1)
-                        ),
-                      },
+                      long: { ...config.long, enabled: e.target.checked },
                     })
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                  className="h-4 w-4 rounded accent-emerald-600"
                 />
-              </div>
+                Long / Detailed Questions
+              </label>
+              <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                {marks.longMarks} Marks
+              </span>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-0.5">
-              <input
-                type="checkbox"
-                checked={config.long.hasSubParts}
-                onChange={(e) =>
-                  onChange({
-                    ...config,
-                    long: {
-                      ...config.long,
-                      hasSubParts: e.target.checked,
-                    },
-                  })
-                }
-                className="h-3.5 w-3.5 rounded accent-emerald-600"
-              />
-              Split into Part (a) Theory & Part (b) Numerical (BISE
-              style)
-            </label>
+            {config.long.enabled && (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] text-slate-500 mb-1">
+                      Total Given
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={8}
+                      value={config.long.totalQuestions}
+                      onChange={(e) => {
+                        const total = Math.max(
+                          1,
+                          Number(e.target.value) || 1
+                        );
+                        onChange({
+                          ...config,
+                          long: {
+                            ...config.long,
+                            totalQuestions: total,
+                            attemptQuestions: Math.min(
+                              config.long.attemptQuestions,
+                              total
+                            ),
+                          },
+                        });
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-500 mb-1">
+                      To Attempt
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={config.long.totalQuestions}
+                      value={config.long.attemptQuestions}
+                      onChange={(e) =>
+                        onChange({
+                          ...config,
+                          long: {
+                            ...config.long,
+                            attemptQuestions: Math.min(
+                              config.long.totalQuestions,
+                              Math.max(1, Number(e.target.value) || 1)
+                            ),
+                          },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                    />
+                  </div>
+                </div>
 
-            {config.long.hasSubParts ? (
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">
-                    Part (a) Marks
-                  </label>
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-0.5">
                   <input
-                    type="number"
-                    min={1}
-                    max={15}
-                    value={config.long.partAMarks}
+                    type="checkbox"
+                    checked={config.long.hasSubParts}
                     onChange={(e) =>
                       onChange({
                         ...config,
                         long: {
                           ...config.long,
-                          partAMarks: Math.max(
-                            1,
-                            Number(e.target.value) || 1
-                          ),
+                          hasSubParts: e.target.checked,
                         },
                       })
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                    className="h-3.5 w-3.5 rounded accent-emerald-600"
                   />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">
-                    Part (b) Marks
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={15}
-                    value={config.long.partBMarks}
-                    onChange={(e) =>
-                      onChange({
-                        ...config,
-                        long: {
-                          ...config.long,
-                          partBMarks: Math.max(
-                            1,
-                            Number(e.target.value) || 1
-                          ),
-                        },
-                      })
-                    }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div>
-                <label className="block text-[11px] text-slate-500 mb-1">
-                  Marks per Long Question
+                  Split into Part (a) Theory & Part (b) Numerical (BISE
+                  style)
                 </label>
-                <input
-                  type="number"
-                  min={2}
-                  max={25}
-                  value={config.long.marksPerQuestion}
-                  onChange={(e) =>
-                    onChange({
-                      ...config,
-                      long: {
-                        ...config.long,
-                        marksPerQuestion: Math.max(
-                          2,
-                          Number(e.target.value) || 2
-                        ),
-                      },
-                    })
-                  }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
-                />
+
+                {config.long.hasSubParts ? (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">
+                        Part (a) Marks
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={15}
+                        value={config.long.partAMarks}
+                        onChange={(e) =>
+                          onChange({
+                            ...config,
+                            long: {
+                              ...config.long,
+                              partAMarks: Math.max(
+                                1,
+                                Number(e.target.value) || 1
+                              ),
+                            },
+                          })
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">
+                        Part (b) Marks
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={15}
+                        value={config.long.partBMarks}
+                        onChange={(e) =>
+                          onChange({
+                            ...config,
+                            long: {
+                              ...config.long,
+                              partBMarks: Math.max(
+                                1,
+                                Number(e.target.value) || 1
+                              ),
+                            },
+                          })
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-[11px] text-slate-500 mb-1">
+                      Marks per Long Question
+                    </label>
+                    <input
+                      type="number"
+                      min={2}
+                      max={25}
+                      value={config.long.marksPerQuestion}
+                      onChange={(e) =>
+                        onChange({
+                          ...config,
+                          long: {
+                            ...config.long,
+                            marksPerQuestion: Math.max(
+                              2,
+                              Number(e.target.value) || 2
+                            ),
+                          },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium"
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
-        )}
-      </div>
-    </div>
-  )
-}
+        </div>
+      )
+    }
   </div >
 
   {/* SECTION 3: PAPER HEADER & BRANDING */ }
   < div >
-  <button
-    type="button"
-    onClick={() =>
-      setOpenSection(openSection === "header" ? "syllabus" : "header")
+    <button
+      type="button"
+      onClick={() =>
+        setOpenSection(openSection === "header" ? "syllabus" : "header")
+      }
+      className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition"
+    >
+      <div className="flex items-center gap-2">
+        <FileText className="h-4 w-4 text-emerald-600" />
+        <span className="text-sm font-semibold text-slate-800">
+          3. Header, School Name & Options
+        </span>
+      </div>
+      {openSection === "header" ? (
+        <ChevronUp className="h-4 w-4 text-slate-400" />
+      ) : (
+        <ChevronDown className="h-4 w-4 text-slate-400" />
+      )}
+    </button>
+
+    {
+      openSection === "header" && (
+        <div className="px-4 pb-5 pt-1 space-y-3">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              School / Academy Name
+            </label>
+            <input
+              type="text"
+              value={config.institutionName}
+              onChange={(e) =>
+                onChange({ ...config, institutionName: e.target.value })
+              }
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Subtitle / Campus / Series
+            </label>
+            <input
+              type="text"
+              value={config.institutionSubtitle}
+              onChange={(e) =>
+                onChange({ ...config, institutionSubtitle: e.target.value })
+              }
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Time Allowed
+              </label>
+              <input
+                type="text"
+                value={config.timeAllowed}
+                onChange={(e) =>
+                  onChange({ ...config, timeAllowed: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Test Date
+              </label>
+              <input
+                type="date"
+                value={config.date}
+                onChange={(e) =>
+                  onChange({ ...config, date: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Watermark Text (Optional)
+            </label>
+            <input
+              type="text"
+              value={config.watermarkText}
+              onChange={(e) =>
+                onChange({ ...config, watermarkText: e.target.value })
+              }
+              placeholder="e.g. LAHORE ACADEMY"
+              className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config.showStudentFields}
+                onChange={(e) =>
+                  onChange({
+                    ...config,
+                    showStudentFields: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 rounded accent-emerald-600"
+              />
+              Show Student Name / Roll No. / Section bar
+            </label>
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config.includeAnswerKey}
+                onChange={(e) =>
+                  onChange({
+                    ...config,
+                    includeAnswerKey: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 rounded accent-emerald-600"
+              />
+              Generate Answer Key & Marking Scheme
+            </label>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Extra Instructions for Gemini AI (Optional)
+            </label>
+            <textarea
+              rows={2}
+              value={config.customInstructions}
+              onChange={(e) =>
+                onChange({ ...config, customInstructions: e.target.value })
+              }
+              placeholder="e.g. Focus on past 5 years Lahore Board important questions, include 2 numericals..."
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+        </div>
+      )
     }
-    className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition"
-  >
-    <div className="flex items-center gap-2">
-      <FileText className="h-4 w-4 text-emerald-600" />
-      <span className="text-sm font-semibold text-slate-800">
-        3. Header, School Name & Options
-      </span>
-    </div>
-    {openSection === "header" ? (
-      <ChevronUp className="h-4 w-4 text-slate-400" />
-    ) : (
-      <ChevronDown className="h-4 w-4 text-slate-400" />
-    )}
-  </button>
-
-{
-  openSection === "header" && (
-    <div className="px-4 pb-5 pt-1 space-y-3">
-      <div>
-        <label className="block text-xs font-semibold text-slate-600 mb-1">
-          School / Academy Name
-        </label>
-        <input
-          type="text"
-          value={config.institutionName}
-          onChange={(e) =>
-            onChange({ ...config, institutionName: e.target.value })
-          }
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <label className="block text-xs font-semibold text-slate-600 mb-1">
-          Subtitle / Campus / Series
-        </label>
-        <input
-          type="text"
-          value={config.institutionSubtitle}
-          onChange={(e) =>
-            onChange({ ...config, institutionSubtitle: e.target.value })
-          }
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">
-            Time Allowed
-          </label>
-          <input
-            type="text"
-            value={config.timeAllowed}
-            onChange={(e) =>
-              onChange({ ...config, timeAllowed: e.target.value })
-            }
-            className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">
-            Test Date
-          </label>
-          <input
-            type="date"
-            value={config.date}
-            onChange={(e) =>
-              onChange({ ...config, date: e.target.value })
-            }
-            className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-xs font-semibold text-slate-600 mb-1">
-          Watermark Text (Optional)
-        </label>
-        <input
-          type="text"
-          value={config.watermarkText}
-          onChange={(e) =>
-            onChange({ ...config, watermarkText: e.target.value })
-          }
-          placeholder="e.g. LAHORE ACADEMY"
-          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
-        />
-      </div>
-
-      <div className="space-y-2 pt-1">
-        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={config.showStudentFields}
-            onChange={(e) =>
-              onChange({
-                ...config,
-                showStudentFields: e.target.checked,
-              })
-            }
-            className="h-4 w-4 rounded accent-emerald-600"
-          />
-          Show Student Name / Roll No. / Section bar
-        </label>
-        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={config.includeAnswerKey}
-            onChange={(e) =>
-              onChange({
-                ...config,
-                includeAnswerKey: e.target.checked,
-              })
-            }
-            className="h-4 w-4 rounded accent-emerald-600"
-          />
-          Generate Answer Key & Marking Scheme
-        </label>
-      </div>
-
-      <div>
-        <label className="block text-xs font-semibold text-slate-600 mb-1">
-          Extra Instructions for Gemini AI (Optional)
-        </label>
-        <textarea
-          rows={2}
-          value={config.customInstructions}
-          onChange={(e) =>
-            onChange({ ...config, customInstructions: e.target.value })
-          }
-          placeholder="e.g. Focus on past 5 years Lahore Board important questions, include 2 numericals..."
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
-        />
-      </div>
-    </div>
-  )
-}
   </div >
       </div >
 
-  {/* Sticky Generate CTA */ }
-  < div className = "shrink-0 border-t border-slate-200 bg-white p-4" >
-    <button
-      type="button"
-      onClick={onGenerate}
-      disabled={isGenerating || marks.totalMarks === 0}
-      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition"
-    >
-      {isGenerating ? (
-        <>
-          <Loader2 className="h-4.5 w-4.5 animate-spin" />
-          Generating Paper with Gemini...
-        </>
-      ) : (
-        <>
-          <Sparkles className="h-4.5 w-4.5" />
-          Generate Test Paper ({marks.totalMarks} Marks)
-        </>
-      )}
-    </button>
+    {/* Sticky Generate CTA */ }
+    < div className = "shrink-0 border-t border-slate-200 bg-white p-4" >
+      <button
+        type="button"
+        onClick={onGenerate}
+        disabled={isGenerating || marks.totalMarks === 0}
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition"
+      >
+        {isGenerating ? (
+          <>
+            <Loader2 className="h-4.5 w-4.5 animate-spin" />
+            Generating Paper with Gemini...
+          </>
+        ) : (
+          <>
+            <Sparkles className="h-4.5 w-4.5" />
+            Generate Test Paper ({marks.totalMarks} Marks)
+          </>
+        )}
+      </button>
       </div >
     </aside >
   );
