@@ -83,9 +83,11 @@ export async function POST(req: NextRequest) {
         : `Generate 1 brand-new single-part Long Question (${config.long.marksPerQuestion} marks). Leave partBEn and partBUr empty.`;
     }
 
+    const newSyllabusRule = `MANDATORY NEW SYLLABUS ONLY: Strictly use the NEW revised 2025–2026 PECTAA / PCTB (National Curriculum of Pakistan / SNC) textbook for ${config.board} ${config.className} ${config.subject}. NEVER pull questions from pre-2025 outdated textbooks or removed chapters.`;
+
     const smartSyllabusRule = config.smartSyllabus
-      ? `MANDATORY SMART SYLLABUS (Punjab Govt / PECTAA ALP): Follow the latest official ${config.board} Smart Syllabus / Accelerated Learning Program (ALP). Ask ONLY from included Smart Syllabus topics and retained exercises; DO NOT pick any omitted/excluded topic or deleted exercise question.`
-      : "Full textbook syllabus applies.";
+      ? `${newSyllabusRule}\nMANDATORY SMART SYLLABUS (Punjab Govt / PECTAA ALP): Follow the latest official ${config.board} Smart Syllabus / Accelerated Learning Program (ALP). Ask ONLY from included Smart Syllabus topics and retained exercises; DO NOT pick any omitted/excluded topic or deleted exercise question.`
+      : `${newSyllabusRule}\nFull new-edition textbook syllabus applies.`;
 
     const excludedRule = config.excludedTopics?.trim()
       ? `\nSTRICTLY EXCLUDE these topics/questions: ${config.excludedTopics.trim()}`

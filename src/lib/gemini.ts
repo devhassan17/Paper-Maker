@@ -86,13 +86,17 @@ export function buildGeneratePaperPrompt(config: PaperConfig): string {
     ? `\nAdditional / Custom Topics Focus: ${config.customTopics.trim()}`
     : "";
 
+  const newSyllabusMandate = `MANDATORY NEW SYLLABUS POLICY (2025–2026 PECTAA / PCTB — NATIONAL CURRICULUM OF PAKISTAN / SNC):
+   - You MUST generate questions STRICTLY AND EXCLUSIVELY from the NEW revised 2025–2026 PECTAA / PCTB textbooks (National Curriculum of Pakistan / SNC edition) for ${config.board} ${config.className} ${config.subject}.
+   - NEVER use outdated pre-2025 textbook chapters, old removed lessons, or old syllabi (for example: use the new Python/AI/OOP Computer Science books instead of old C/MS Access; use the new 9th/10th/11th/12th Physics, Chemistry, Biology, Math, English, and Urdu chapters listed in the Syllabus Scope above).`;
+
   const smartSyllabusInstruction = config.smartSyllabus
-    ? `SMART SYLLABUS (MANDATORY — PUNJAB GOVT / PECTAA ALP):
-   - You MUST strictly follow the latest official Punjab Government / PECTAA (formerly PCTB) Smart Syllabus (Accelerated Learning Program - ALP) for ${config.board} ${config.className} ${config.subject}.
-   - Generate questions ONLY from the INCLUDED Smart Syllabus / ALP topics, retained textbook sections, and included exercise questions.
-   - STRICTLY AVOID all omitted, excluded, or deleted topics, sub-topics, and excluded exercise questions from the reduced Smart Syllabus.
+    ? `${newSyllabusMandate}
+   SMART SYLLABUS (MANDATORY — PUNJAB GOVT / PECTAA ALP):
+   - On top of the new 2025–2026 textbook, strictly follow the latest official Punjab Government / PECTAA Smart Syllabus (Accelerated Learning Program - ALP) for ${config.board} ${config.className} ${config.subject}.
+   - Generate questions ONLY from INCLUDED Smart Syllabus / ALP topics, retained textbook sections, and included exercise questions; STRICTLY AVOID omitted/deleted topics and excluded exercise questions.
    - Align with the official PECTAA SLO-based paper policy (approx. 50% Knowledge, 35% Conceptual Understanding, 15% Application/Problem-Solving).`
-    : `Syllabus Mode: Full Textbook Syllabus (all topics and exercises from the selected chapters are allowed).`;
+    : `${newSyllabusMandate}\n   Syllabus Mode: Full New 2025–2026 Textbook Syllabus (all topics and exercises from the selected new-edition chapters are allowed).`;
 
   const excludedTopicsInstruction = config.excludedTopics?.trim()
     ? `\n- STRICTLY EXCLUDE these topics / questions (do NOT ask anything from them): ${config.excludedTopics.trim()}`
@@ -125,12 +129,12 @@ export function buildGeneratePaperPrompt(config: PaperConfig): string {
       : [];
 
   const bookBInstruction = isEnglishOrUrdu
-        ? activeBookBItems.length > 0
-          ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
+    ? activeBookBItems.length > 0
+      ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
    - You MUST generate a dedicated entry in the "bookBSections" array for EVERY SINGLE selected Book B component listed below (in the exact same order!).
    - Do NOT skip any selected Book B component.`
-          : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
-        : "";
+      : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
+    : "";
 
   const bookBSpec =
     activeBookBItems.length > 0
