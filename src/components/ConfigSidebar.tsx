@@ -422,9 +422,20 @@ export function ConfigSidebar({
                     <input
                       type="checkbox"
                       checked={config.smartSyllabus}
-                      onChange={(e) =>
-                        onChange({ ...config, smartSyllabus: e.target.checked })
-                      }
+                      onChange={(e) => {
+                        const enabled = e.target.checked;
+                        const excluded =
+                          selectedSubjectObj?.alpExcludedChapters ?? [];
+                        onChange({
+                          ...config,
+                          smartSyllabus: enabled,
+                          selectedChapters: enabled
+                            ? config.selectedChapters.filter(
+                                (c) => !excluded.includes(c)
+                              )
+                            : config.selectedChapters,
+                        });
+                      }}
                       className="mt-0.5 h-4 w-4 rounded accent-emerald-600"
                     />
                     <div>
@@ -432,9 +443,9 @@ export function ConfigSidebar({
                         Punjab Govt Smart Syllabus (ALP / PECTAA)
                       </span>
                       <span className="block text-[11px] leading-snug text-slate-600 mt-0.5">
-                        Tells Gemini on every paper to include only Smart
-                        Syllabus (ALP) topics &amp; SLOs and skip omitted
-                        portions.
+                        {selectedSubjectObj?.alpNotes
+                          ? selectedSubjectObj.alpNotes
+                          : "Tells Gemini on every paper to include only Smart Syllabus (ALP) topics & SLOs and skip omitted portions."}
                       </span>
                     </div>
                   </label>
@@ -589,28 +600,39 @@ export function ConfigSidebar({
                     <div className="flex items-center gap-2 text-[11px]">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const excluded = config.smartSyllabus
+                            ? selectedSubjectObj.alpExcludedChapters ?? []
+                            : [];
                           onChange({
                             ...config,
-                            selectedChapters: [...selectedSubjectObj.chapters],
-                          })
-                        }
+                            selectedChapters: selectedSubjectObj.chapters.filter(
+                              (c) => !excluded.includes(c)
+                            ),
+                          });
+                        }}
                         className="font-semibold text-emerald-700 hover:underline"
                       >
-                        Full Book
+                        {config.smartSyllabus ? "Full ALP" : "Full Book"}
                       </button>
                       <span className="text-slate-300">|</span>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const excluded = config.smartSyllabus
+                            ? selectedSubjectObj.alpExcludedChapters ?? []
+                            : [];
+                          const active = selectedSubjectObj.chapters.filter(
+                            (c) => !excluded.includes(c)
+                          );
                           onChange({
                             ...config,
-                            selectedChapters: selectedSubjectObj.chapters.slice(
+                            selectedChapters: active.slice(
                               0,
-                              Math.ceil(selectedSubjectObj.chapters.length / 2)
+                              Math.ceil(active.length / 2)
                             ),
-                          })
-                        }
+                          });
+                        }}
                         className="font-semibold text-emerald-700 hover:underline"
                       >
                         1st Half
@@ -629,30 +651,54 @@ export function ConfigSidebar({
                   </div>
                   <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/50 p-2 space-y-1">
                     {selectedSubjectObj.chapters.map((ch) => {
-                      const checked = config.selectedChapters.includes(ch);
+                      const isAlpExcluded =
+                        config.smartSyllabus &&
+                        (selectedSubjectObj.alpExcludedChapters ?? []).includes(
+                          ch
+                        );
+                      const checked =
+                        !isAlpExcluded && config.selectedChapters.includes(ch);
                       return (
                         <label
                           key={ch}
-                          className={`relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition ${checked
-                            ? "bg-emerald-50 text-emerald-950 font-medium"
-                            : "text-slate-700 hover:bg-white"
-                            }`}
+                          className={
+                            isAlpExcluded
+                              ? "relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-400 bg-rose-50/40 cursor-not-allowed opacity-75"
+                              : checked
+                                ? "relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition bg-emerald-50 text-emerald-950 font-medium"
+                                : "relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition text-slate-700 hover:bg-white"
+                          }
                         >
                           <input
                             type="checkbox"
                             checked={checked}
-                            onChange={() => toggleChapter(ch)}
+                            disabled={isAlpExcluded}
+                            onChange={() => !isAlpExcluded && toggleChapter(ch)}
                             className="sr-only"
                           />
                           <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked
-                              ? "border-emerald-600 bg-emerald-600 text-white"
-                              : "border-slate-300 bg-white"
-                              }`}
+                            className={
+                              checked
+                                ? "flex h-4 w-4 shrink-0 items-center justify-center rounded border border-emerald-600 bg-emerald-600 text-white"
+                                : "flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-300 bg-white"
+                            }
                           >
                             {checked && <Check className="h-3 w-3" />}
                           </span>
-                          <span className="leading-snug">{ch}</span>
+                          <span
+                            className={
+                              isAlpExcluded
+                                ? "leading-snug flex-1 line-through"
+                                : "leading-snug flex-1"
+                            }
+                          >
+                            {ch}
+                          </span>
+                          {isAlpExcluded && (
+                            <span className="shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-700">
+                              ALP Excluded
+                            </span>
+                          )}
                         </label>
                       );
                     })}

@@ -29,6 +29,8 @@ export interface SubjectData {
   urduName: string;
   defaultMedium?: "english" | "urdu" | "bilingual";
   chapters: string[];
+  alpExcludedChapters?: string[];
+  alpNotes?: string;
   bookBLabel?: string;
   bookBTopics?: string[];
 }
@@ -95,6 +97,8 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Ch 8: Magnetism",
           "Ch 9: Nature of Science",
         ],
+        alpNotes:
+          "All 9 chapters active; skip PECTAA ALP omitted sub-topics and excluded exercise numericals/questions.",
       },
       {
         name: "Chemistry",
@@ -114,6 +118,12 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Ch 12: Empirical Data Analysis",
           "Ch 13: Laboratory and Practical Skills",
         ],
+        alpExcludedChapters: [
+          "Ch 12: Empirical Data Analysis",
+          "Ch 13: Laboratory and Practical Skills",
+        ],
+        alpNotes:
+          "Ch 12 & Ch 13 are fully excluded under PECTAA Smart Syllabus (ALP); also skip omitted exercises across Ch 1–11.",
       },
       {
         name: "Biology",
@@ -131,6 +141,9 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Ch 10: Reproduction in Plants",
           "Ch 11: Biostatistics",
         ],
+        alpExcludedChapters: ["Ch 11: Biostatistics"],
+        alpNotes:
+          "Ch 11 (Biostatistics) is fully excluded under PECTAA ALP; skip omitted sub-topics & deleted exercises across Ch 1–10.",
       },
       {
         name: "Mathematics",
@@ -150,6 +163,9 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 12: Information Handling",
           "Unit 13: Probability",
         ],
+        alpExcludedChapters: ["Unit 8: Logic"],
+        alpNotes:
+          "Unit 8 (Logic) and selected exercise subsets are excluded under PECTAA Smart Syllabus (ALP).",
       },
       {
         name: "Computer Science",
@@ -186,6 +202,13 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 10: The Silent Predator and the Majestic Prey",
           "Unit 11: The Dear Departed (One-Act Play)",
         ],
+        alpExcludedChapters: [
+          "Unit 5: Women Empowerment through Entrepreneurship",
+          "Unit 8: The Impact of Globalisation on Culture and Economy",
+          "Unit 10: The Silent Predator and the Majestic Prey",
+        ],
+        alpNotes:
+          "Units 5, 8, and 10 are fully excluded under PECTAA Smart Syllabus (ALP).",
         bookBLabel: "English B (BISE Lahore Grammar & Composition)",
         bookBTopics: [
           "Letters (PTB English Grammar & Composition)",
@@ -221,6 +244,13 @@ export const CURRICULUM: ClassCurriculum[] = [
           "سبق 18: لاری میں پروئے ہوئے منظر (رضا علی عابدی)",
           "سبق 19: بھیڑیا",
         ],
+        alpExcludedChapters: [
+          "نظم 6: کرکٹ اور مشاعرہ (دلاور فگار)",
+          "سبق 17: ابتدائی حساب (ابنِ انشا)",
+          "سبق 19: بھیڑیا",
+        ],
+        alpNotes:
+          "کرکٹ اور مشاعرہ، ابتدائی حساب، بھیڑیا اور خواجہ حیدر علی آتش کی غزل سمارٹ سلیبس (ALP) سے خارج ہیں۔",
         bookBLabel: "Urdu B (اردو قواعد و انشاء — BISE Lahore)",
         bookBTopics: [
           "خطوط نویسی (Letters)",
@@ -299,6 +329,8 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Ch 20: Atomic and Nuclear Physics",
           "Ch 21: Space and Environment",
         ],
+        alpNotes:
+          "All chapters active under PECTAA Nov 2026 ALP; skip omitted sub-topics, 8 excluded practicals, and deleted exercises.",
       },
       {
         name: "Chemistry",
@@ -318,6 +350,8 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Ch 25: Biochemistry",
           "Ch 26: Polymers and Environmental Chemistry",
         ],
+        alpNotes:
+          "Follow PECTAA Nov 2026 ALP reductions: skip excluded electrolysis sub-topics and omitted review exercises.",
       },
       {
         name: "Biology",
@@ -334,6 +368,8 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Ch 9: Diseases and Immunity",
           "Ch 10: Evolution",
         ],
+        alpNotes:
+          "Under PECTAA Nov 2026 ALP, skip inquisitive/extension boxes and omitted disorder details.",
       },
       {
         name: "Mathematics",
@@ -352,6 +388,8 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 11: Information Handling",
           "Unit 12: Probability",
         ],
+        alpNotes:
+          "Under PECTAA Nov 2026 ALP, skip ~27 omitted sub-topics, complex derivations, and excluded exercise questions.",
       },
       {
         name: "Computer Science",
@@ -366,6 +404,11 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 7: Applications of Artificial Intelligence (AI)",
           "Unit 8: Digital Entrepreneurship",
         ],
+        alpExcludedChapters: [
+          "Unit 2: System Recovery and Advanced Maintenance",
+        ],
+        alpNotes:
+          "Unit 2 is fully excluded under the revised PECTAA Nov 2026 Smart Syllabus (ALP).",
       },
       {
         name: "English",
@@ -383,6 +426,13 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 9: The Road Not Taken (Poem)",
           "Unit 10: The Three Questions",
         ],
+        alpExcludedChapters: [
+          "Unit 4: The Earth: Act Now for Tomorrow",
+          "Unit 7: Time (Poem)",
+          "Unit 10: The Three Questions",
+        ],
+        alpNotes:
+          "Units 4, 7, and 10 are fully excluded under PECTAA Smart Syllabus (ALP).",
         bookBLabel: "English B (BISE Lahore Grammar & Composition)",
         bookBTopics: [
           "Essays (PTB 10th Class Essays)",
@@ -514,6 +564,12 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Ch 15: Basic Separation Techniques",
           "Ch 16: Lab Safety and Practical Skills",
         ],
+        alpExcludedChapters: [
+          "Ch 15: Basic Separation Techniques",
+          "Ch 16: Lab Safety and Practical Skills",
+        ],
+        alpNotes:
+          "Ch 15 & Ch 16 are fully excluded under PECTAA Smart Syllabus (ALP).",
       },
       {
         name: "Biology",
@@ -552,6 +608,11 @@ export const CURRICULUM: ClassCurriculum[] = [
           "Unit 13: Differentiation",
           "Unit 14: Vectors in Space",
         ],
+        alpExcludedChapters: [
+          "Unit 8: Mathematical Inductions and Binomial Theorem",
+        ],
+        alpNotes:
+          "Unit 8 (Mathematical Inductions & Binomial Theorem) and selected exercises are excluded under PECTAA ALP.",
       },
       {
         name: "Computer Science",

@@ -1,5 +1,15 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { CURRICULUM } from "@/data/curriculum";
 import { PaperConfig } from "@/types/paper";
+
+export function getSubjectAlpDetails(className: string, subjectName: string) {
+  const cls = CURRICULUM.find((c) => c.label === className);
+  const subj = cls?.subjects.find((s) => s.name === subjectName);
+  return {
+    excludedChapters: subj?.alpExcludedChapters ?? [],
+    notes: subj?.alpNotes ?? "",
+  };
+}
 
 export function createGeminiClient(requestApiKey?: string | null) {
   const apiKey = (requestApiKey?.trim() || process.env.GEMINI_API_KEY || "").trim();
@@ -90,11 +100,21 @@ export function buildGeneratePaperPrompt(config: PaperConfig): string {
    - You MUST generate questions STRICTLY AND EXCLUSIVELY from the NEW revised 2025–2026 PECTAA / PCTB textbooks (National Curriculum of Pakistan / SNC edition) for ${config.board} ${config.className} ${config.subject}.
    - NEVER use outdated pre-2025 textbook chapters, old removed lessons, or old syllabi (for example: use the new Python/AI/OOP Computer Science books instead of old C/MS Access; use the new 9th/10th/11th/12th Physics, Chemistry, Biology, Math, English, and Urdu chapters listed in the Syllabus Scope above).`;
 
+  const alpDetails = getSubjectAlpDetails(config.className, config.subject);
+  const alpSpecificRules = [
+    alpDetails.excludedChapters.length > 0
+      ? `   - OFFICIALLY EXCLUDED CHAPTERS/UNITS (DO NOT ASK ANYTHING FROM THESE): ${alpDetails.excludedChapters.join("; ")}.`
+      : "",
+    alpDetails.notes ? `   - OFFICIAL PECTAA ALP GUIDELINE: ${alpDetails.notes}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
   const smartSyllabusInstruction = config.smartSyllabus
     ? `${newSyllabusMandate}
    SMART SYLLABUS (MANDATORY — PUNJAB GOVT / PECTAA ALP):
    - On top of the new 2025–2026 textbook, strictly follow the latest official Punjab Government / PECTAA Smart Syllabus (Accelerated Learning Program - ALP) for ${config.board} ${config.className} ${config.subject}.
-   - Generate questions ONLY from INCLUDED Smart Syllabus / ALP topics, retained textbook sections, and included exercise questions; STRICTLY AVOID omitted/deleted topics and excluded exercise questions.
+${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY from INCLUDED Smart Syllabus / ALP topics, retained textbook sections, and included exercise questions; STRICTLY AVOID omitted/deleted topics and excluded exercise questions.
    - Align with the official PECTAA SLO-based paper policy (approx. 50% Knowledge, 35% Conceptual Understanding, 15% Application/Problem-Solving).`
     : `${newSyllabusMandate}\n   Syllabus Mode: Full New 2025–2026 Textbook Syllabus (all topics and exercises from the selected new-edition chapters are allowed).`;
 

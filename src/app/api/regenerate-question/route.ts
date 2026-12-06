@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createGeminiClient,
   generateStructuredWithFallback,
+  getSubjectAlpDetails,
   SINGLE_BOOK_B_SCHEMA,
   SINGLE_LONG_SCHEMA,
   SINGLE_MCQ_SCHEMA,
@@ -85,8 +86,15 @@ export async function POST(req: NextRequest) {
 
     const newSyllabusRule = `MANDATORY NEW SYLLABUS ONLY: Strictly use the NEW revised 2025–2026 PECTAA / PCTB (National Curriculum of Pakistan / SNC) textbook for ${config.board} ${config.className} ${config.subject}. NEVER pull questions from pre-2025 outdated textbooks or removed chapters.`;
 
+    const alpDetails = getSubjectAlpDetails(config.className, config.subject);
+    const alpExtra =
+      config.smartSyllabus &&
+      (alpDetails.excludedChapters.length > 0 || alpDetails.notes)
+        ? `\nOFFICIALLY EXCLUDED UNDER PECTAA ALP: ${alpDetails.excludedChapters.join("; ")}${alpDetails.notes ? ` | ${alpDetails.notes}` : ""}`
+        : "";
+
     const smartSyllabusRule = config.smartSyllabus
-      ? `${newSyllabusRule}\nMANDATORY SMART SYLLABUS (Punjab Govt / PECTAA ALP): Follow the latest official ${config.board} Smart Syllabus / Accelerated Learning Program (ALP). Ask ONLY from included Smart Syllabus topics and retained exercises; DO NOT pick any omitted/excluded topic or deleted exercise question.`
+      ? `${newSyllabusRule}\nMANDATORY SMART SYLLABUS (Punjab Govt / PECTAA ALP): Follow the latest official ${config.board} Smart Syllabus / Accelerated Learning Program (ALP). Ask ONLY from included Smart Syllabus topics and retained exercises; DO NOT pick any omitted/excluded topic or deleted exercise question.${alpExtra}`
       : `${newSyllabusRule}\nFull new-edition textbook syllabus applies.`;
 
     const excludedRule = config.excludedTopics?.trim()
