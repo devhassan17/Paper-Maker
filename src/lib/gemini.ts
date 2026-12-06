@@ -98,23 +98,53 @@ export function buildGeneratePaperPrompt(config: PaperConfig): string {
     ? `\n- STRICTLY EXCLUDE these topics / questions (do NOT ask anything from them): ${config.excludedTopics.trim()}`
     : "";
 
-  const isEnglishOrUrdu =
-    /english|urdu/i.test(config.subject);
+  const isEnglishOrUrdu = /english|urdu/i.test(config.subject);
+  const isUrduSubject = /urdu/i.test(config.subject);
+
+  const activeBookBItems =
+    isEnglishOrUrdu && config.includeBookB
+      ? config.bookBItems && config.bookBItems.length > 0
+        ? config.bookBItems
+        : (config.selectedBookBTopics ?? []).map((topic) => ({
+          topic,
+          count: /comprehension|تفہیم|voice|narration|pair|idiom|tense|verb|translation|واحد|مذکر|متضاد|محاورات|جملوں|قواعد/i.test(
+            topic
+          )
+            ? 5
+            : /essay|مضمون/i.test(topic)
+              ? 3
+              : 1,
+          marks: /essay|مضمون/i.test(topic)
+            ? 15
+            : /comprehension|تفہیم/i.test(topic)
+              ? 10
+              : /letter|application|خطوط|درخواست/i.test(topic)
+                ? 8
+                : 5,
+        }))
+      : [];
 
   const bookBInstruction = isEnglishOrUrdu
-    ? config.includeBookB
-      ? `\n- BOOK B (OPTIONAL GRAMMAR & COMPOSITION — INCLUDED):
-   - You MUST also include authentic questions from the official ${config.board} / PCTB ${/urdu/i.test(config.subject)
-        ? "Urdu B (اردو قواعد و انشاء)"
-        : "English B (English Grammar & Composition)"
-      } book for ${config.className}.
-   - Specifically include these selected Book B items: ${config.selectedBookBTopics?.length
-        ? config.selectedBookBTopics.join("; ")
-        : "Grammar MCQs, Voice/Narration or Qawaid, Letters/Applications/Stories/Essays/Dialogues/Comprehension as per BISE Lahore pattern"
-      }.
-   - Place grammar/verb/spelling/qawaid items naturally in MCQs & Short Questions, and composition items (Letters, Applications, Stories, Essays, Dialogues, Comprehension Passages, Translation Paragraphs) in Long Questions matching the official BISE Lahore exam format.`
-      : `\n- BOOK B STATUS: EXCLUDED. Do NOT include English B / Urdu B composition (essays, letters, stories, dialogues, unseen comprehension) unless explicitly listed in Custom Topics. Keep all questions strictly from Textbook (Book A) chapters.`
-    : "";
+        ? activeBookBItems.length > 0
+          ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
+   - You MUST generate a dedicated entry in the "bookBSections" array for EVERY SINGLE selected Book B component listed below (in the exact same order!).
+   - Do NOT skip any selected Book B component.`
+          : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
+        : "";
+
+  const bookBSpec =
+    activeBookBItems.length > 0
+      ? activeBookBItems
+        .map((item, idx) => {
+          const isComp = /comprehension|تفہیم/i.test(item.topic);
+          const isUrduComp = isUrduSubject && isComp;
+          if (isComp) {
+            return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Put a complete, authentic PCTB ${isUrduComp ? "Urdu" : "English"} comprehension passage (80–120 words) inside "passageText", AND generate EXACTLY ${item.count} comprehension questions in "items[]" with their answers in answerKeyEn/answerKeyUr.`;
+          }
+          return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Generate EXACTLY ${item.count} authentic ${config.board} PCTB ${isUrduSubject ? "Urdu B (قواعد و انشاء)" : "English B (Grammar & Composition)"} item(s)/prompt(s)/sentence(s) inside "items[]", with an authentic board-style instruction in instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave "passageText" empty "".`;
+        })
+        .join("\n")
+      : "  - None (return empty array [] for bookBSections).";
 
   const sourceInstruction =
     config.questionSource === "exercise"
@@ -191,7 +221,10 @@ ${shortBlocksSpec || "  - None (return empty array [])"}
 4. Subjective Part-II (Long / Detailed Questions):
    ${longSpec}
 
-5. Answer Key & Accuracy:
+5. Book B — Grammar & Composition (English B / Urdu B Dedicated Sections — MUST POPULATE "bookBSections"):
+${bookBSpec}
+
+6. Answer Key & Accuracy:
    ${answerKeyInstruction}
    - Ensure NO duplicate questions across MCQs, Short Questions, and Long Questions.
    - Spread questions evenly across the selected chapters and include the exact chapter short label (e.g. "Ch 1", "Unit 2") in each question's "chapter" field.
@@ -296,8 +329,34 @@ export const PAPER_RESPONSE_SCHEMA = {
         required: ["partAEn", "partAUr", "chapter", "source"],
       },
     },
+    bookBSections: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          topic: { type: Type.STRING },
+          instructionEn: { type: Type.STRING },
+          instructionUr: { type: Type.STRING },
+          passageText: { type: Type.STRING },
+          items: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                textEn: { type: Type.STRING },
+                textUr: { type: Type.STRING },
+                answerKeyEn: { type: Type.STRING },
+                answerKeyUr: { type: Type.STRING },
+              },
+              required: ["textEn", "textUr"],
+            },
+          },
+        },
+        required: ["topic", "instructionEn", "instructionUr", "items"],
+      },
+    },
   },
-  required: ["mcqs", "shortSections", "longQuestions"],
+  required: ["mcqs", "shortSections", "longQuestions", "bookBSections"],
 };
 
 export const SINGLE_MCQ_SCHEMA = {
@@ -361,5 +420,29 @@ export const SINGLE_TRANSLATION_SCHEMA = {
     source: { type: Type.STRING, enum: ["exercise", "in-chapter"] },
   },
   required: ["paragraphEn", "urduTranslation", "chapter", "source"],
+};
+
+export const SINGLE_BOOK_B_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    topic: { type: Type.STRING },
+    instructionEn: { type: Type.STRING },
+    instructionUr: { type: Type.STRING },
+    passageText: { type: Type.STRING },
+    items: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          textEn: { type: Type.STRING },
+          textUr: { type: Type.STRING },
+          answerKeyEn: { type: Type.STRING },
+          answerKeyUr: { type: Type.STRING },
+        },
+        required: ["textEn", "textUr"],
+      },
+    },
+  },
+  required: ["topic", "instructionEn", "instructionUr", "items"],
 };
 

@@ -137,6 +137,7 @@ export function PaperMakerApp() {
         excludedTopics: next.excludedTopics,
         includeBookB: next.includeBookB,
         selectedBookBTopics: next.selectedBookBTopics,
+        bookBItems: next.bookBItems,
       },
     }));
   };
@@ -192,7 +193,7 @@ export function PaperMakerApp() {
   };
 
   const handleRegenerateQuestion = async (
-    kind: "mcq" | "short" | "long" | "translation",
+    kind: "mcq" | "short" | "long" | "translation" | "bookB",
     id: string,
     sectionId?: string
   ) => {
@@ -207,7 +208,15 @@ export function PaperMakerApp() {
         ),
         ...(paper.translationSection?.passages.map((p) => p.paragraphEn) ?? []),
         ...paper.longSection.questions.map((l) => l.partAEn || l.partAUr),
+        ...(paper.bookBSections?.flatMap((b) =>
+          b.items.map((it) => it.textEn || it.textUr)
+        ) ?? []),
       ].filter(Boolean);
+
+      const targetBookB =
+        kind === "bookB"
+          ? paper.bookBSections?.find((b) => b.id === id)
+          : undefined;
 
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -223,6 +232,13 @@ export function PaperMakerApp() {
           kind,
           config: paper.config,
           existingQuestions,
+          bookBItem: targetBookB
+            ? {
+              topic: targetBookB.topic,
+              count: Math.max(1, targetBookB.items.length),
+              marks: targetBookB.marks,
+            }
+            : undefined,
         }),
       });
 
@@ -316,6 +332,40 @@ export function PaperMakerApp() {
             }
             : prev
         );
+      } else if (kind === "bookB") {
+        setPaper((prev) => ({
+          ...prev,
+          bookBSections: (prev.bookBSections ?? []).map((sec) =>
+            sec.id === id
+              ? {
+                ...sec,
+                topic: q.topic ?? sec.topic,
+                instructionEn: q.instructionEn ?? sec.instructionEn,
+                instructionUr: q.instructionUr ?? sec.instructionUr,
+                passageText: q.passageText ?? "",
+                items: Array.isArray(q.items)
+                  ? q.items.map(
+                    (
+                      it: {
+                        textEn?: string;
+                        textUr?: string;
+                        answerKeyEn?: string;
+                        answerKeyUr?: string;
+                      },
+                      idx: number
+                    ) => ({
+                      id: `bookb-regen-${Date.now()}-${idx}`,
+                      textEn: it.textEn ?? "",
+                      textUr: it.textUr ?? "",
+                      answerKeyEn: it.answerKeyEn ?? "",
+                      answerKeyUr: it.answerKeyUr ?? "",
+                    })
+                  )
+                  : sec.items,
+              }
+              : sec
+          ),
+        }));
       } else if (kind === "long") {
         setPaper((prev) => ({
           ...prev,
@@ -676,187 +726,187 @@ export function PaperMakerApp() {
             </div>
 
             <div className="flex items-center gap-2">
-                  < div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              < div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowAnswerKey(false)}
                   className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${!showAnswerKey
-                      ? "bg-slate-900 text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
                     }`}
-                      >
-                Question Paper
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAnswerKey(true)}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${showAnswerKey
+                >
+                  Question Paper
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAnswerKey(true)}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${showAnswerKey
                     ? "bg-emerald-700 text-white shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
-                  }`}
-              >
-                {showAnswerKey ? (
-                  <Eye className="h-3 w-3" />
-                ) : (
-                  <EyeOff className="h-3 w-3" />
-                )}
-                Answer Key
-              </button>
-            </div>
-
-            {!showAnswerKey && (
-              <button
-                type="button"
-                onClick={() => setShowSourceTags((s) => !s)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${showSourceTags
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  }`}
-              >
-                <Tag className="h-3 w-3" />
-                {showSourceTags ? "Tags: Visible" : "Tags: Hidden"}
-              </button>
-            )}
-          </div>
-      </div>
-
-      {/* Loading Overlay while Generating */}
-      {isGenerating ? (
-        <div className="no-print mx-auto max-w-[210mm] min-h-[600px] rounded-2xl border border-slate-200 bg-white p-10 flex flex-col items-center justify-center text-center shadow-lg">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 mb-4">
-            <Loader2 className="h-8 w-8 animate-spin" />
-          </div>
-          <h2 className="text-lg font-bold text-slate-900">
-            Crafting Your {config.board} Exam Paper...
-          </h2>
-          <p className="mt-1.5 max-w-md text-xs sm:text-sm text-slate-500">
-            Gemini AI is selecting authentic{" "}
-            {config.questionSource === "exercise"
-              ? "textbook exercise"
-              : config.questionSource === "in-chapter"
-                ? "in-chapter conceptual"
-                : "exercise & in-chapter"}{" "}
-            questions for{" "}
-            <strong className="text-slate-700">
-              {config.className} {config.subject}
-            </strong>{" "}
-            in{" "}
-            <strong className="text-slate-700">{config.medium}</strong>{" "}
-            medium.
-          </p>
-          <div className="mt-5 flex items-center gap-2 text-xs text-emerald-700 font-medium">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-            Usually takes 6–15 seconds
-          </div>
-        </div>
-      ) : (
-        <ExamPaperPreview
-          paper={paper}
-          onUpdatePaper={setPaper}
-          onRegenerateQuestion={handleRegenerateQuestion}
-          regeneratingId={regeneratingId}
-          showSourceTags={showSourceTags}
-          showAnswerKey={showAnswerKey}
-          paperRef={paperRef}
-          answerKeyRef={answerKeyRef}
-        />
-      )}
-    </main>
-            </div >
-
-    {/* API KEY & MODEL MODAL */ }
-  {
-    showApiModal && (
-      <ApiKeyModal
-        isOpen={showApiModal}
-        onClose={() => setShowApiModal(false)}
-        apiKey={apiKey}
-        onSaveApiKey={handleSaveApiKey}
-        model={config.model}
-        onChangeModel={(model) => handleConfigChange({ ...config, model })}
-        serverKeyConfigured={serverKeyConfigured}
-      />
-    )
-  }
-
-  {/* SAVED PAPERS HISTORY DRAWER */ }
-  {
-    showHistoryDrawer && (
-      <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs no-print">
-        <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-            <div className="flex items-center gap-2">
-              <History className="h-4.5 w-4.5 text-emerald-600" />
-              <h2 className="text-sm font-bold text-slate-900">
-                Saved Test Papers ({savedPapers.length})
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowHistoryDrawer(false)}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-            {savedPapers.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-500">
-                <p className="font-semibold text-slate-700 mb-1">
-                  No saved papers yet
-                </p>
-                Click the Save button in the top bar to keep any generated
-                test paper for quick re-printing later.
-              </div>
-            ) : (
-              savedPapers.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="rounded-xl border border-slate-200 p-3 hover:border-emerald-400 transition bg-slate-50/50"
+                    }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaper(sp);
-                        setConfig(sp.config);
-                        setIsSample(false);
-                        setShowHistoryDrawer(false);
-                        setMobileTab("preview");
-                        showToast("Loaded saved paper!");
-                      }}
-                      className="text-left flex-1"
-                    >
-                      <p className="text-xs font-bold text-slate-900">
-                        {sp.config.className} — {sp.config.subject}
-                      </p>
-                      <p className="text-[11px] text-slate-600 mt-0.5">
-                        {sp.config.board} • {sp.totalMarks} Marks •{" "}
-                        {sp.config.medium}
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-1">
-                        Saved {new Date(sp.createdAt).toLocaleString()}
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSaved(sp.id)}
-                      className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                      title="Delete saved paper"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
+                  {showAnswerKey ? (
+                    <Eye className="h-3 w-3" />
+                  ) : (
+                    <EyeOff className="h-3 w-3" />
+                  )}
+                  Answer Key
+                </button>
+              </div>
+
+              {!showAnswerKey && (
+                <button
+                  type="button"
+                  onClick={() => setShowSourceTags((s) => !s)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${showSourceTags
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    }`}
+                >
+                  <Tag className="h-3 w-3" />
+                  {showSourceTags ? "Tags: Visible" : "Tags: Hidden"}
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </div>
-    )
-  }
-          </div >
-          );
+
+          {/* Loading Overlay while Generating */}
+          {isGenerating ? (
+            <div className="no-print mx-auto max-w-[210mm] min-h-[600px] rounded-2xl border border-slate-200 bg-white p-10 flex flex-col items-center justify-center text-center shadow-lg">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 mb-4">
+                <Loader2 className="h-8 w-8 animate-spin" />
+              </div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Crafting Your {config.board} Exam Paper...
+              </h2>
+              <p className="mt-1.5 max-w-md text-xs sm:text-sm text-slate-500">
+                Gemini AI is selecting authentic{" "}
+                {config.questionSource === "exercise"
+                  ? "textbook exercise"
+                  : config.questionSource === "in-chapter"
+                    ? "in-chapter conceptual"
+                    : "exercise & in-chapter"}{" "}
+                questions for{" "}
+                <strong className="text-slate-700">
+                  {config.className} {config.subject}
+                </strong>{" "}
+                in{" "}
+                <strong className="text-slate-700">{config.medium}</strong>{" "}
+                medium.
+              </p>
+              <div className="mt-5 flex items-center gap-2 text-xs text-emerald-700 font-medium">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+                Usually takes 6–15 seconds
+              </div>
+            </div>
+          ) : (
+            <ExamPaperPreview
+              paper={paper}
+              onUpdatePaper={setPaper}
+              onRegenerateQuestion={handleRegenerateQuestion}
+              regeneratingId={regeneratingId}
+              showSourceTags={showSourceTags}
+              showAnswerKey={showAnswerKey}
+              paperRef={paperRef}
+              answerKeyRef={answerKeyRef}
+            />
+          )}
+        </main>
+      </div >
+
+      {/* API KEY & MODEL MODAL */}
+      {
+        showApiModal && (
+          <ApiKeyModal
+            isOpen={showApiModal}
+            onClose={() => setShowApiModal(false)}
+            apiKey={apiKey}
+            onSaveApiKey={handleSaveApiKey}
+            model={config.model}
+            onChangeModel={(model) => handleConfigChange({ ...config, model })}
+            serverKeyConfigured={serverKeyConfigured}
+          />
+        )
+      }
+
+      {/* SAVED PAPERS HISTORY DRAWER */}
+      {
+        showHistoryDrawer && (
+          <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs no-print">
+            <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <History className="h-4.5 w-4.5 text-emerald-600" />
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Saved Test Papers ({savedPapers.length})
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryDrawer(false)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+                {savedPapers.length === 0 ? (
+                  <div className="py-12 text-center text-xs text-slate-500">
+                    <p className="font-semibold text-slate-700 mb-1">
+                      No saved papers yet
+                    </p>
+                    Click the Save button in the top bar to keep any generated
+                    test paper for quick re-printing later.
+                  </div>
+                ) : (
+                  savedPapers.map((sp) => (
+                    <div
+                      key={sp.id}
+                      className="rounded-xl border border-slate-200 p-3 hover:border-emerald-400 transition bg-slate-50/50"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaper(sp);
+                            setConfig(sp.config);
+                            setIsSample(false);
+                            setShowHistoryDrawer(false);
+                            setMobileTab("preview");
+                            showToast("Loaded saved paper!");
+                          }}
+                          className="text-left flex-1"
+                        >
+                          <p className="text-xs font-bold text-slate-900">
+                            {sp.config.className} — {sp.config.subject}
+                          </p>
+                          <p className="text-[11px] text-slate-600 mt-0.5">
+                            {sp.config.board} • {sp.totalMarks} Marks •{" "}
+                            {sp.config.medium}
+                          </p>
+                          <p className="text-[10px] text-slate-400 mt-1">
+                            Saved {new Date(sp.createdAt).toLocaleString()}
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSaved(sp.id)}
+                          className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          title="Delete saved paper"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      }
+    </div >
+  );
 }
 

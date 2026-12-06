@@ -1,4 +1,28 @@
-import { PaperConfig } from "@/types/paper";
+import { BookBTopicConfig, PaperConfig } from "@/types/paper";
+
+export function getDefaultBookBConfig(topic: string): BookBTopicConfig {
+  const t = topic.toLowerCase();
+  if (/essay|مضمون/.test(t)) {
+    return { topic, count: 3, marks: 15 };
+  }
+  if (/comprehension|تفہیم/.test(t)) {
+    return { topic, count: 5, marks: 10 };
+  }
+  if (/letter|application|خطوط|درخواست/.test(t)) {
+    return { topic, count: 1, marks: 8 };
+  }
+  if (/story|stories|dialogue|کہانی|مکالمہ|summary|summaries|خلاصہ/.test(t)) {
+    return { topic, count: 1, marks: 5 };
+  }
+  if (
+    /voice|narration|direct|indirect|pair of words|idiom|tense|verb|translation|واحد|مذکر|متضاد|محاورات|جملوں|قواعد/.test(
+      t
+    )
+  ) {
+    return { topic, count: 5, marks: 5 };
+  }
+  return { topic, count: 2, marks: 5 };
+}
 
 export interface SubjectData {
   name: string;
@@ -870,6 +894,7 @@ export const DEFAULT_PAPER_CONFIG: PaperConfig = {
   customTopics: "",
   includeBookB: false,
   selectedBookBTopics: [],
+  bookBItems: [],
   smartSyllabus: true,
   excludedTopics: "",
   medium: "bilingual",

@@ -34,6 +34,12 @@ export interface TranslationConfig {
   marksPerPassage: number;
 }
 
+export interface BookBTopicConfig {
+  topic: string;
+  count: number;
+  marks: number;
+}
+
 export interface PaperConfig {
   board: string;
   className: string;
@@ -42,6 +48,7 @@ export interface PaperConfig {
   customTopics: string;
   includeBookB: boolean;
   selectedBookBTopics: string[];
+  bookBItems?: BookBTopicConfig[];
   smartSyllabus: boolean;
   excludedTopics: string;
   medium: Medium;
@@ -141,6 +148,25 @@ export interface TranslationSection {
   passages: TranslationPassage[];
 }
 
+export interface BookBQuestionItem {
+  id: string;
+  textEn: string;
+  textUr: string;
+  answerKeyEn?: string;
+  answerKeyUr?: string;
+}
+
+export interface BookBSection {
+  id: string;
+  questionNumber: number;
+  topic: string;
+  instructionEn: string;
+  instructionUr: string;
+  marks: number;
+  passageText?: string;
+  items: BookBQuestionItem[];
+}
+
 export interface GeneratedPaper {
   id: string;
   createdAt: string;
@@ -152,6 +178,7 @@ export interface GeneratedPaper {
   shortSections: ShortSection[];
   translationSection?: TranslationSection;
   longSection: LongSection;
+  bookBSections?: BookBSection[];
 }
 
 export function calculatePaperMarks(config: PaperConfig) {
@@ -167,12 +194,14 @@ export function calculatePaperMarks(config: PaperConfig) {
   );
 
   const isEnglish = /english/i.test(config.subject);
+  const isEnglishOrUrdu = /english|urdu/i.test(config.subject);
+
   const translationMarks =
     isEnglish && config.translation?.enabled
       ? Math.min(
-          config.translation.attemptPassages,
-          config.translation.totalPassages
-        ) * config.translation.marksPerPassage
+        config.translation.attemptPassages,
+        config.translation.totalPassages
+      ) * config.translation.marksPerPassage
       : 0;
 
   const longUnitMarks = config.long.hasSubParts
@@ -181,16 +210,26 @@ export function calculatePaperMarks(config: PaperConfig) {
 
   const longMarks = config.long.enabled
     ? Math.min(config.long.attemptQuestions, config.long.totalQuestions) *
-      longUnitMarks
+    longUnitMarks
     : 0;
+
+  const bookBMarks =
+    isEnglishOrUrdu && config.includeBookB
+      ? (config.bookBItems ?? []).reduce(
+        (sum, item) => sum + Math.max(0, item.marks || 0),
+        0
+      )
+      : 0;
 
   return {
     objectiveMarks,
     shortMarks,
     translationMarks,
     longMarks,
-    subjectiveMarks: shortMarks + translationMarks + longMarks,
-    totalMarks: objectiveMarks + shortMarks + translationMarks + longMarks,
+    bookBMarks,
+    subjectiveMarks: shortMarks + translationMarks + longMarks + bookBMarks,
+    totalMarks:
+      objectiveMarks + shortMarks + translationMarks + longMarks + bookBMarks,
   };
 }
 

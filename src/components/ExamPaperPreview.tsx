@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  BookBSection,
   GeneratedPaper,
   LongQuestion,
   McqQuestion,
@@ -56,7 +57,7 @@ interface ExamPaperPreviewProps {
   paper: GeneratedPaper;
   onUpdatePaper: (updated: GeneratedPaper) => void;
   onRegenerateQuestion: (
-    kind: "mcq" | "short" | "long" | "translation",
+    kind: "mcq" | "short" | "long" | "translation" | "bookB",
     id: string,
     sectionId?: string
   ) => Promise<void>;
@@ -93,6 +94,43 @@ export function ExamPaperPreview({
   const [draftLong, setDraftLong] = useState<LongQuestion | null>(null);
   const [draftTranslation, setDraftTranslation] =
     useState<TranslationPassage | null>(null);
+  const [draftBookB, setDraftBookB] = useState<BookBSection | null>(null);
+
+  const startEditBookB = (sec: BookBSection) => {
+    setEditingId(sec.id);
+    setDraftBookB({
+      ...sec,
+      items: sec.items.map((it) => ({ ...it })),
+    });
+    setDraftMcq(null);
+    setDraftShort(null);
+    setDraftLong(null);
+    setDraftTranslation(null);
+  };
+
+  const saveEditBookB = () => {
+    if (!draftBookB) return;
+    onUpdatePaper({
+      ...paper,
+      bookBSections: (paper.bookBSections ?? []).map((sec) =>
+        sec.id === draftBookB.id ? draftBookB : sec
+      ),
+    });
+    setEditingId(null);
+    setDraftBookB(null);
+  };
+
+  const deleteBookB = (id: string) => {
+    const nextSections = (paper.bookBSections ?? []).filter((s) => s.id !== id);
+    const removed = (paper.bookBSections ?? []).find((s) => s.id === id);
+    const removedMarks = removed?.marks ?? 0;
+    onUpdatePaper({
+      ...paper,
+      bookBSections: nextSections,
+      subjectiveMarks: Math.max(0, paper.subjectiveMarks - removedMarks),
+      totalMarks: Math.max(0, paper.totalMarks - removedMarks),
+    });
+  };
 
   const startEditTranslation = (p: TranslationPassage) => {
     setEditingId(p.id);
@@ -1491,6 +1529,284 @@ export function ExamPaperPreview({
               </section>
             )}
 
+          {/* ==================== BOOK B — GRAMMAR & COMPOSITION (ENGLISH B / URDU B) ==================== */}
+          {paper.bookBSections && paper.bookBSections.length > 0 && (
+            <section className="mb-6">
+              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
+                <div className="text-sm font-bold uppercase tracking-wide">
+                  {isUrduOnly ? (
+                    <span>حصہ گرامر و انشاء — اردو ب (Book B)</span>
+                  ) : isBilingual ? (
+                    <span>
+                      BOOK B — GRAMMAR &amp; COMPOSITION{" "}
+                      <span className="font-exam-ur font-bold ml-2 text-sm">
+                        (حصہ گرامر و انشاء)
+                      </span>
+                    </span>
+                  ) : (
+                    <span>BOOK B — GRAMMAR &amp; COMPOSITION</span>
+                  )}
+                </div>
+                <div className="text-xs sm:text-sm font-bold">
+                  {isUrduOnly
+                    ? `کل نمبر: ${paper.bookBSections.reduce((s, b) => s + b.marks, 0)}`
+                    : `Marks: ${paper.bookBSections.reduce((s, b) => s + b.marks, 0)}`}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {paper.bookBSections.map((sec) => {
+                  const isEditing =
+                    editingId === sec.id && draftBookB?.id === sec.id;
+                  const isBusy = regeneratingId === sec.id;
+
+                  if (isEditing && draftBookB) {
+                    return (
+                      <div
+                        key={sec.id}
+                        className="p-3 rounded-lg border border-indigo-300 bg-indigo-50/60 space-y-2.5 font-sans text-xs no-print"
+                        dir="ltr"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-indigo-900">
+                            Editing Q.{sec.questionNumber} — {sec.topic}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={saveEditBookB}
+                              className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-white font-semibold"
+                            >
+                              <Check className="h-3.5 w-3.5" /> Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingId(null);
+                                setDraftBookB(null);
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700"
+                            >
+                              <X className="h-3.5 w-3.5" /> Cancel
+                            </button>
+                          </div>
+                        </div>
+
+                        {!isUrduOnly && (
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-0.5">
+                              Instruction (English)
+                            </label>
+                            <input
+                              type="text"
+                              value={draftBookB.instructionEn}
+                              onChange={(e) =>
+                                setDraftBookB({
+                                  ...draftBookB,
+                                  instructionEn: e.target.value,
+                                })
+                              }
+                              className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+                            />
+                          </div>
+                        )}
+                        {!isEnglishOnly && (
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-0.5">
+                              Instruction (Urdu)
+                            </label>
+                            <input
+                              type="text"
+                              dir="rtl"
+                              value={draftBookB.instructionUr}
+                              onChange={(e) =>
+                                setDraftBookB({
+                                  ...draftBookB,
+                                  instructionUr: e.target.value,
+                                })
+                              }
+                              className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-exam-ur"
+                            />
+                          </div>
+                        )}
+
+                        {draftBookB.passageText !== undefined &&
+                          (draftBookB.passageText.length > 0 ||
+                            /comprehension|تفہیم/i.test(draftBookB.topic)) && (
+                            <div>
+                              <label className="block font-semibold text-slate-700 mb-0.5">
+                                Comprehension Passage
+                              </label>
+                              <textarea
+                                rows={4}
+                                dir={isUrduOnly ? "rtl" : "ltr"}
+                                value={draftBookB.passageText}
+                                onChange={(e) =>
+                                  setDraftBookB({
+                                    ...draftBookB,
+                                    passageText: e.target.value,
+                                  })
+                                }
+                                className={`w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 ${isUrduOnly ? "font-exam-ur" : ""}`}
+                              />
+                            </div>
+                          )}
+
+                        <div className="space-y-1.5">
+                          <span className="font-semibold text-slate-700">
+                            Items / Questions
+                          </span>
+                          {draftBookB.items.map((it, idx) => (
+                            <div
+                              key={it.id}
+                              className="rounded border border-slate-200 bg-white p-2 space-y-1"
+                            >
+                              {!isUrduOnly && (
+                                <input
+                                  type="text"
+                                  value={it.textEn}
+                                  onChange={(e) => {
+                                    const next = draftBookB.items.map(
+                                      (x, i) =>
+                                        i === idx
+                                          ? { ...x, textEn: e.target.value }
+                                          : x
+                                    );
+                                    setDraftBookB({
+                                      ...draftBookB,
+                                      items: next,
+                                    });
+                                  }}
+                                  className="w-full rounded border border-slate-200 px-2 py-1"
+                                />
+                              )}
+                              {!isEnglishOnly && (
+                                <input
+                                  type="text"
+                                  dir="rtl"
+                                  value={it.textUr}
+                                  onChange={(e) => {
+                                    const next = draftBookB.items.map(
+                                      (x, i) =>
+                                        i === idx
+                                          ? { ...x, textUr: e.target.value }
+                                          : x
+                                    );
+                                    setDraftBookB({
+                                      ...draftBookB,
+                                      items: next,
+                                    });
+                                  }}
+                                  className="w-full rounded border border-slate-200 px-2 py-1 font-exam-ur"
+                                />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={sec.id}
+                      className="group relative rounded border border-slate-200/90 p-3 avoid-break hover:border-slate-300 hover:bg-slate-50/50 transition"
+                    >
+                      {/* Hover Action Toolbar */}
+                      <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
+                        <button
+                          type="button"
+                          onClick={() => startEditBookB(sec)}
+                          title="Edit Book B section"
+                          className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-emerald-700"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onRegenerateQuestion("bookB", sec.id)
+                          }
+                          disabled={isBusy}
+                          title="Regenerate this Book B section with Gemini AI"
+                          className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-50"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteBookB(sec.id)}
+                          title="Remove Book B section"
+                          className="rounded p-1 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      {/* Section Header */}
+                      <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-slate-300 pb-1.5 mb-2">
+                        <div className="text-[14px] font-bold">
+                          {isUrduOnly ? (
+                            <span>
+                              سوال نمبر {sec.questionNumber}:{" "}
+                              {sec.instructionUr || sec.topic}
+                            </span>
+                          ) : (
+                            <span>
+                              Q.{sec.questionNumber}:{" "}
+                              {sec.instructionEn || sec.topic}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-bold shrink-0">
+                          ({sec.marks})
+                        </span>
+                      </div>
+
+                      {/* Optional Comprehension Passage */}
+                      {sec.passageText && (
+                        <div
+                          className={`mb-2.5 rounded border border-slate-300 bg-slate-50/60 px-3 py-2 text-[13.5px] leading-relaxed ${isUrduOnly
+                              ? "font-exam-ur text-right"
+                              : "text-justify"
+                            }`}
+                          dir={isUrduOnly ? "rtl" : "ltr"}
+                        >
+                          {sec.passageText}
+                        </div>
+                      )}
+
+                      {/* Items */}
+                      <div className="space-y-1.5 text-[14px]">
+                        {sec.items.map((it, idx) => {
+                          const content = isUrduOnly
+                            ? it.textUr || it.textEn
+                            : it.textEn || it.textUr;
+                          return (
+                            <div key={it.id} className="leading-relaxed">
+                              {sec.items.length > 1 && (
+                                <span
+                                  className={`font-bold ${isUrduOnly ? "ml-1.5" : "mr-1.5"}`}
+                                >
+                                  ({toRoman(idx)})
+                                </span>
+                              )}
+                              <span>{content}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Footer End Line */}
           <footer className="mt-8 pt-2 border-t border-black text-center text-[11px] font-semibold tracking-wider uppercase text-slate-700">
             {isUrduOnly ? "— ختم شد — (بیسٹ آف لک)" : "— BEST OF LUCK —"}
@@ -1652,6 +1968,44 @@ export function ExamPaperPreview({
                 })}
               </div>
             )}
+          {/* Book B — Grammar & Composition Answer Key */}
+          {paper.bookBSections && paper.bookBSections.length > 0 && (
+            <div className="mt-6 space-y-3">
+              <h3 className="text-sm font-bold border-b border-black pb-1">
+                {isUrduOnly
+                  ? "حصہ گرامر و انشاء (اردو ب) — جوابی کلید"
+                  : "Book B — Grammar & Composition Key"}
+              </h3>
+              {paper.bookBSections.map((sec) => (
+                <div key={sec.id} className="space-y-1">
+                  <p className="text-xs font-bold text-slate-800">
+                    Q.{sec.questionNumber}: {sec.topic} ({sec.marks} Marks)
+                  </p>
+                  {sec.items.map((it, idx) => {
+                    const ans = isUrduOnly
+                      ? it.answerKeyUr || it.answerKeyEn
+                      : it.answerKeyEn || it.answerKeyUr;
+                    return (
+                      <div
+                        key={it.id}
+                        className="text-xs leading-relaxed border-b border-dotted border-slate-200 pb-1"
+                      >
+                        {sec.items.length > 1 && (
+                          <span className="font-bold">({toRoman(idx)}) </span>
+                        )}
+                        <span>
+                          {ans ||
+                            (isUrduOnly
+                              ? "معیاری نصابی گرامر / انشاء کے مطابق جانچ کریں۔"
+                              : "Evaluate as per BISE Lahore marking rubric.")}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -2,26 +2,28 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createGeminiClient,
   generateStructuredWithFallback,
+  SINGLE_BOOK_B_SCHEMA,
   SINGLE_LONG_SCHEMA,
   SINGLE_MCQ_SCHEMA,
   SINGLE_SHORT_SCHEMA,
   SINGLE_TRANSLATION_SCHEMA,
 } from "@/lib/gemini";
-import { PaperConfig } from "@/types/paper";
+import { BookBTopicConfig, PaperConfig } from "@/types/paper";
 
 export const maxDuration = 30;
 
 interface RegenerateBody {
-  kind: "mcq" | "short" | "long" | "translation";
+  kind: "mcq" | "short" | "long" | "translation" | "bookB";
   config: PaperConfig;
   existingQuestions: string[];
   preferredSource?: "exercise" | "in-chapter" | "both";
+  bookBItem?: BookBTopicConfig;
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as RegenerateBody;
-    const { kind, config, existingQuestions = [], preferredSource } = body;
+    const { kind, config, existingQuestions = [], preferredSource, bookBItem } = body;
 
     const userKey = req.headers.get("x-gemini-api-key");
     const ai = createGeminiClient(userKey);
@@ -66,6 +68,14 @@ export async function POST(req: NextRequest) {
       schema = SINGLE_TRANSLATION_SCHEMA;
       taskDescription =
         "Generate 1 brand-new authentic English textbook paragraph (3-5 sentences from one of the selected chapters of PCTB English) for English-to-Urdu translation in 'paragraphEn', along with its accurate Pakistani Urdu translation in 'urduTranslation'.";
+    } else if (kind === "bookB") {
+      schema = SINGLE_BOOK_B_SCHEMA;
+      const topicName = bookBItem?.topic || "Grammar & Composition";
+      const count = bookBItem?.count || 1;
+      const isComp = /comprehension|تفہیم/i.test(topicName);
+      taskDescription = isComp
+        ? `Generate 1 brand-new authentic PCTB comprehension passage (80-120 words) in 'passageText' and EXACTLY ${count} comprehension questions in 'items[]' with answers for "${topicName}".`
+        : `Generate a brand-new Book B (${config.board}) "${topicName}" question block with EXACTLY ${count} authentic item(s) in 'items[]', clear instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave 'passageText' empty.`;
     } else {
       schema = SINGLE_LONG_SCHEMA;
       taskDescription = config.long.hasSubParts

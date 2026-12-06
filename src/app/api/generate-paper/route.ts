@@ -6,6 +6,7 @@ import {
   PAPER_RESPONSE_SCHEMA,
 } from "@/lib/gemini";
 import {
+  BookBSection,
   calculatePaperMarks,
   GeneratedPaper,
   LongQuestion,
@@ -61,6 +62,19 @@ interface RawTranslationPassage {
   source?: "exercise" | "in-chapter";
 }
 
+interface RawBookBSection {
+  topic?: string;
+  instructionEn?: string;
+  instructionUr?: string;
+  passageText?: string;
+  items?: Array<{
+    textEn?: string;
+    textUr?: string;
+    answerKeyEn?: string;
+    answerKeyUr?: string;
+  }>;
+}
+
 interface RawPaperResponse {
   mcqs?: RawMcq[];
   shortSections?: RawShortSection[];
@@ -70,6 +84,7 @@ interface RawPaperResponse {
   longSectionInstructionEn?: string;
   longSectionInstructionUr?: string;
   longQuestions?: RawLongQuestion[];
+  bookBSections?: RawBookBSection[];
 }
 
 function padFourOptions(arr?: string[]): [string, string, string, string] {
@@ -241,6 +256,45 @@ export async function POST(req: NextRequest) {
         }))
       : [];
 
+    const isEnglishOrUrdu = /english|urdu/i.test(config.subject);
+    const activeBookBItems =
+      isEnglishOrUrdu && config.includeBookB
+        ? config.bookBItems && config.bookBItems.length > 0
+          ? config.bookBItems
+          : (config.selectedBookBTopics ?? []).map((topic) => ({
+              topic,
+              count: 1,
+              marks: 5,
+            }))
+        : [];
+
+    const startBookBQNum = startLongQNum + longQuestions.length;
+    const bookBSections: BookBSection[] = activeBookBItems.map(
+      (itemCfg, bIdx) => {
+        const rawSec = parsed.bookBSections?.[bIdx];
+        return {
+          id: `bookb-${Date.now()}-${bIdx}`,
+          questionNumber: startBookBQNum + bIdx,
+          topic: rawSec?.topic?.trim() || itemCfg.topic,
+          instructionEn:
+            rawSec?.instructionEn?.trim() || `${itemCfg.topic}:`,
+          instructionUr:
+            rawSec?.instructionUr?.trim() || `${itemCfg.topic}:`,
+          marks: itemCfg.marks,
+          passageText: rawSec?.passageText?.trim() || "",
+          items: (rawSec?.items ?? [])
+            .slice(0, Math.max(1, itemCfg.count))
+            .map((it, iIdx) => ({
+              id: `bookb-item-${Date.now()}-${bIdx}-${iIdx}`,
+              textEn: it.textEn ?? "",
+              textUr: it.textUr ?? "",
+              answerKeyEn: it.answerKeyEn ?? "",
+              answerKeyUr: it.answerKeyUr ?? "",
+            })),
+        };
+      }
+    );
+
     const paper: GeneratedPaper = {
       id: `paper-${Date.now()}`,
       createdAt: new Date().toISOString(),
@@ -263,6 +317,7 @@ export async function POST(req: NextRequest) {
         marksPerQuestion: longUnitMarks,
         questions: longQuestions,
       },
+      bookBSections,
     };
 
     return NextResponse.json({ paper });
