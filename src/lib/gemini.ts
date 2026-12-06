@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { getBookBAlpDetails } from "@/data/bookBSyllabus";
 import { CURRICULUM } from "@/data/curriculum";
 import { BookBTopicConfig, PaperConfig } from "@/types/paper";
 
@@ -149,12 +150,12 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
       : [];
 
   const bookBInstruction = isEnglishOrUrdu
-        ? activeBookBItems.length > 0
-          ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
+    ? activeBookBItems.length > 0
+      ? `\n- BOOK B (${isUrduSubject ? "اردو قواعد و انشاء — Urdu B" : "BISE Lahore English B — Grammar & Composition"} — MANDATORY DEDICATED SECTIONS):
    - You MUST generate a dedicated entry in the "bookBSections" array for EVERY SINGLE selected Book B component listed below (in the exact same order!).
    - Do NOT skip any selected Book B component.`
-          : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
-        : "";
+      : `\n- BOOK B STATUS: EXCLUDED. Return an empty array [] for "bookBSections". Keep all questions strictly from Textbook (Book A) chapters.`
+    : "";
 
   const bookBSpec =
     activeBookBItems.length > 0
@@ -162,14 +163,22 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
         .map((item, idx) => {
           const isComp = /comprehension|تفہیم/i.test(item.topic);
           const isUrduComp = isUrduSubject && isComp;
+          const bookBAlp = config.smartSyllabus
+            ? getBookBAlpDetails(item.topic, config.className)
+            : null;
+          const alpExcludeNote =
+            bookBAlp && bookBAlp.excludedSubTopics.length > 0
+              ? ` DO NOT include ALP-excluded items: [${bookBAlp.excludedSubTopics.join("; ")}].`
+              : "";
+          const alpGuidance = bookBAlp?.alpNote ? ` (${bookBAlp.alpNote})` : "";
           const subScope =
             item.selectedSubTopics && item.selectedSubTopics.length > 0
               ? ` STRICTLY select/generate ONLY from these specific syllabus items chosen by the teacher: [${item.selectedSubTopics.join("; ")}].`
               : "";
           if (isComp) {
-            return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Put a complete, authentic PCTB ${isUrduComp ? "Urdu" : "English"} comprehension passage (80–120 words) inside "passageText", AND generate EXACTLY ${item.count} comprehension questions in "items[]" with their answers in answerKeyEn/answerKeyUr.${subScope}`;
+            return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Put a complete, authentic PCTB ${isUrduComp ? "Urdu" : "English"} comprehension passage (80–120 words) inside "passageText", AND generate EXACTLY ${item.count} comprehension questions in "items[]" with their answers in answerKeyEn/answerKeyUr.${subScope}${alpExcludeNote}${alpGuidance}`;
           }
-          return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Generate EXACTLY ${item.count} authentic ${config.board} PCTB ${isUrduSubject ? "Urdu B (قواعد و انشاء)" : "English B (Grammar & Composition)"} item(s)/prompt(s)/sentence(s) inside "items[]", with an authentic board-style instruction in instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave "passageText" empty "".${subScope}`;
+          return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Generate EXACTLY ${item.count} authentic ${config.board} PCTB ${isUrduSubject ? "Urdu B (قواعد و انشاء)" : "English B (Grammar & Composition)"} item(s)/prompt(s)/sentence(s) inside "items[]", with an authentic board-style instruction in instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave "passageText" empty "".${subScope}${alpExcludeNote}${alpGuidance}`;
         })
         .join("\n")
       : "  - None (return empty array [] for bookBSections).";

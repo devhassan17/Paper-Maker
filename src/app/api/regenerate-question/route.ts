@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getBookBAlpDetails } from "@/data/bookBSyllabus";
 import {
   createGeminiClient,
   generateStructuredWithFallback,
@@ -74,13 +75,20 @@ export async function POST(req: NextRequest) {
       const topicName = bookBItem?.topic || "Grammar & Composition";
       const count = bookBItem?.count || 1;
       const isComp = /comprehension|تفہیم/i.test(topicName);
+      const bookBAlp = config.smartSyllabus
+        ? getBookBAlpDetails(topicName, config.className)
+        : null;
+      const alpExclude =
+        bookBAlp && bookBAlp.excludedSubTopics.length > 0
+          ? ` DO NOT use ALP-excluded items: [${bookBAlp.excludedSubTopics.join("; ")}].`
+          : "";
       const subScope =
         bookBItem?.selectedSubTopics && bookBItem.selectedSubTopics.length > 0
           ? ` STRICTLY use ONLY these selected syllabus items: [${bookBItem.selectedSubTopics.join("; ")}].`
           : "";
       taskDescription = isComp
-        ? `Generate 1 brand-new authentic PCTB comprehension passage (80-120 words) in 'passageText' and EXACTLY ${count} comprehension questions in 'items[]' with answers for "${topicName}".${subScope}`
-        : `Generate a brand-new Book B (${config.board}) "${topicName}" question block with EXACTLY ${count} authentic item(s) in 'items[]', clear instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave 'passageText' empty.${subScope}`;
+        ? `Generate 1 brand-new authentic PCTB comprehension passage (80-120 words) in 'passageText' and EXACTLY ${count} comprehension questions in 'items[]' with answers for "${topicName}".${subScope}${alpExclude}`
+        : `Generate a brand-new Book B (${config.board}) "${topicName}" question block with EXACTLY ${count} authentic item(s) in 'items[]', clear instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave 'passageText' empty.${subScope}${alpExclude}`;
     } else {
       schema = SINGLE_LONG_SCHEMA;
       taskDescription = config.long.hasSubParts
@@ -93,7 +101,7 @@ export async function POST(req: NextRequest) {
     const alpDetails = getSubjectAlpDetails(config.className, config.subject);
     const alpExtra =
       config.smartSyllabus &&
-      (alpDetails.excludedChapters.length > 0 || alpDetails.notes)
+        (alpDetails.excludedChapters.length > 0 || alpDetails.notes)
         ? `\nOFFICIALLY EXCLUDED UNDER PECTAA ALP: ${alpDetails.excludedChapters.join("; ")}${alpDetails.notes ? ` | ${alpDetails.notes}` : ""}`
         : "";
 

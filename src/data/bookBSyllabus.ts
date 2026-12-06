@@ -292,3 +292,98 @@ export function getBookBSubTopics(topic: string, className = ""): string[] {
   return [];
 }
 
+export interface BookBAlpDetails {
+  excludedSubTopics: string[];
+  alpCoreSubTopics: string[];
+  alpNote: string;
+}
+
+export function getBookBAlpDetails(
+  topic: string,
+  className = ""
+): BookBAlpDetails {
+  const t = topic.toLowerCase();
+  const is10th = /10th/i.test(className);
+  const is9th = /9th/i.test(className);
+  const all = getBookBSubTopics(topic, className);
+
+  // 10th English Summaries: Unit 7 "Time" is officially excluded under PECTAA ALP
+  if (/summar/.test(t) && is10th) {
+    const excluded = ["Poem 2: Time"];
+    return {
+      excludedSubTopics: excluded,
+      alpCoreSubTopics: all.filter((s) => !excluded.includes(s)),
+      alpNote:
+        "PECTAA ALP: Unit 7 (Time) is excluded — no summary or stanza from 'Time'.",
+    };
+  }
+
+  // 9th English Summaries
+  if (/summar/.test(t) && is9th) {
+    return {
+      excludedSubTopics: [],
+      alpCoreSubTopics: all,
+      alpNote:
+        "PECTAA ALP: Both active textbook poems (Daffodils & If) are included.",
+    };
+  }
+
+  // Letters (9th PTB)
+  if (/letter|application/.test(t) && !/خطوط|درخواست/.test(topic)) {
+    return {
+      excludedSubTopics: [],
+      alpCoreSubTopics: all.slice(0, 10),
+      alpNote:
+        "PECTAA ALP: PTB Letters/Applications remain active; 'ALP Core' selects the top 10 BISE Lahore priority items.",
+    };
+  }
+
+  // Comprehension Passages
+  if (/comprehension/.test(t)) {
+    return {
+      excludedSubTopics: [],
+      alpCoreSubTopics: all.slice(0, 10),
+      alpNote:
+        "PECTAA ALP: PTB Solved Passages 1–10 & practice exercises remain active under SLO reading comprehension.",
+    };
+  }
+
+  // Active & Passive Voice / Tenses / Direct & Indirect
+  if (/voice|tense|verb|direct|indirect|narration/.test(t)) {
+    return {
+      excludedSubTopics: [],
+      alpCoreSubTopics: all,
+      alpNote:
+        "PECTAA ALP: Core functional grammar & SLO-based sentence transformation rules remain fully active.",
+    };
+  }
+
+  // Stories / Dialogues / Essays
+  if (/stor|dialogue|essay|paragraph/.test(t)) {
+    return {
+      excludedSubTopics: [],
+      alpCoreSubTopics: all.slice(0, Math.min(8, all.length)),
+      alpNote:
+        "PECTAA ALP: Standard PTB composition topics remain active as per BISE Lahore pairing scheme.",
+    };
+  }
+
+  // Urdu B (اردو قواعد و انشاء)
+  if (/خطوط|درخواست|کہانی|مکالمہ|مضمون|تفہیم|واحد|مذکر|متضاد|محاورات|قواعد|خلاصہ|تشریح/.test(topic)) {
+    return {
+      excludedSubTopics: [],
+      alpCoreSubTopics: all.slice(0, Math.min(7, all.length)),
+      alpNote: is9th
+        ? "PECTAA ALP: قواعد و انشاء شاملِ نصاب ہے (خارج شدہ 4 اسباق: ابتدائی حساب، بھیڑیا، کرکٹ اور مشاعرہ، اور آتش کی غزل سے خلاصہ/تشریح نہیں آئے گی)۔"
+        : "PECTAA ALP: اردو قواعد و انشاء کے تمام بنیادی موضوعات بورڈ پیئرنگ سکیم کے مطابق شامل ہیں۔",
+    };
+  }
+
+  return {
+    excludedSubTopics: [],
+    alpCoreSubTopics: all,
+    alpNote:
+      "PECTAA ALP: Follow official BISE Lahore Smart Syllabus & SLO exam pattern.",
+  };
+}
+
