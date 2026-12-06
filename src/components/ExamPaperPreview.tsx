@@ -64,6 +64,7 @@ interface ExamPaperPreviewProps {
   regeneratingId: string | null;
   showSourceTags: boolean;
   showAnswerKey: boolean;
+  compactMode?: boolean;
   paperRef: React.RefObject<HTMLDivElement | null>;
   answerKeyRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -75,6 +76,7 @@ export function ExamPaperPreview({
   regeneratingId,
   showSourceTags,
   showAnswerKey,
+  compactMode = true,
   paperRef,
   answerKeyRef,
 }: ExamPaperPreviewProps) {
@@ -402,7 +404,7 @@ export function ExamPaperPreview({
         <div
           ref={paperRef}
           className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
-            }`}
+            } ${compactMode ? "exam-compact" : ""}`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
           {/* Optional Watermark */}
@@ -526,7 +528,7 @@ export function ExamPaperPreview({
           {/* ==================== OBJECTIVE PART (MCQs) ==================== */}
           {paper.mcqs.length > 0 && (
             <section className="mb-6">
-              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
+              <div className="compact-sec-bar flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
                 <div className="text-sm font-bold uppercase tracking-wide">
                   {isUrduOnly ? (
                     <span>حصہ معروضی (Objective Type)</span>
@@ -695,7 +697,7 @@ export function ExamPaperPreview({
                   return (
                     <div
                       key={q.id}
-                      className="group relative px-3 py-2 avoid-break hover:bg-slate-50/70 transition"
+                      className="compact-mcq-row group relative px-3 py-2 avoid-break hover:bg-slate-50/70 transition"
                     >
                       {/* Hover Action Toolbar */}
                       <div className="no-print opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute right-2 top-1.5 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-0.5 shadow-sm font-sans">
@@ -732,14 +734,14 @@ export function ExamPaperPreview({
 
                       {/* Question Stem */}
                       {isBilingual ? (
-                        <div className="grid grid-cols-12 gap-3 items-baseline text-[13.5px]">
+                        <div className="compact-text grid grid-cols-12 gap-2.5 items-baseline text-[13.5px]">
                           <div className="col-span-6 text-left">
                             <span className="font-bold mr-1.5">{idx + 1}.</span>
                             <span>{q.textEn}</span>
                             {renderSourceBadge(q.source, q.chapter)}
                           </div>
                           <div
-                            className="col-span-6 text-right font-exam-ur text-[13.5px]"
+                            className="compact-text-ur col-span-6 text-right font-exam-ur text-[13.5px]"
                             dir="rtl"
                           >
                             <span className="font-bold ml-1.5">{idx + 1}۔</span>
@@ -747,13 +749,13 @@ export function ExamPaperPreview({
                           </div>
                         </div>
                       ) : isUrduOnly ? (
-                        <div className="text-[14px] text-right" dir="rtl">
+                        <div className="compact-text-ur text-[14px] text-right" dir="rtl">
                           <span className="font-bold ml-1.5">{idx + 1}۔</span>
                           <span>{q.textUr}</span>
                           {renderSourceBadge(q.source, q.chapter)}
                         </div>
                       ) : (
-                        <div className="text-[14px]">
+                        <div className="compact-text text-[14px]">
                           <span className="font-bold mr-1.5">{idx + 1}.</span>
                           <span>{q.textEn}</span>
                           {renderSourceBadge(q.source, q.chapter)}
@@ -761,7 +763,7 @@ export function ExamPaperPreview({
                       )}
 
                       {/* 4 Options Row */}
-                      <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 text-[13px]">
+                      <div className="compact-options mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 text-[13px]">
                         {OPTION_LETTERS.map((letter, oIdx) => {
                           const enOpt = q.optionsEn[oIdx];
                           const urOpt = q.optionsUr[oIdx];
@@ -820,7 +822,7 @@ export function ExamPaperPreview({
           {/* ==================== SUBJECTIVE PART-I (SHORT QUESTIONS) ==================== */}
           {paper.shortSections.length > 0 && (
             <section className="mb-6">
-              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
+              <div className="compact-sec-bar flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
                 <div className="text-sm font-bold uppercase tracking-wide">
                   {isUrduOnly ? (
                     <span>حصہ انشائیہ — مختصر سوالات (Subjective Part-I)</span>
@@ -878,8 +880,14 @@ export function ExamPaperPreview({
                         </span>
                       </div>
 
-                      {/* Short Questions List */}
-                      <div className="space-y-1.5">
+                      {/* Short Questions List — 2-column grid in Compact single-medium mode to cut space in half! */}
+                      <div
+                        className={
+                          compactMode && !isBilingual
+                            ? "compact-sq-grid"
+                            : "space-y-1"
+                        }
+                      >
                         {sec.questions.map((q, qIdx) => {
                           const isEditing =
                             editingId === q.id && draftShort?.q.id === q.id;
@@ -1532,7 +1540,7 @@ export function ExamPaperPreview({
           {/* ==================== BOOK B — GRAMMAR & COMPOSITION (ENGLISH B / URDU B) ==================== */}
           {paper.bookBSections && paper.bookBSections.length > 0 && (
             <section className="mb-6">
-              <div className="flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
+              <div className="compact-sec-bar flex items-center justify-between border-y-2 border-black bg-slate-100/80 px-3 py-1.5 mb-3">
                 <div className="text-sm font-bold uppercase tracking-wide">
                   {isUrduOnly ? (
                     <span>حصہ گرامر و انشاء — اردو ب (Book B)</span>
@@ -1771,8 +1779,8 @@ export function ExamPaperPreview({
                       {sec.passageText && (
                         <div
                           className={`mb-2.5 rounded border border-slate-300 bg-slate-50/60 px-3 py-2 text-[13.5px] leading-relaxed ${isUrduOnly
-                              ? "font-exam-ur text-right"
-                              : "text-justify"
+                            ? "font-exam-ur text-right"
+                            : "text-justify"
                             }`}
                           dir={isUrduOnly ? "rtl" : "ltr"}
                         >
@@ -1819,7 +1827,7 @@ export function ExamPaperPreview({
         <div
           ref={answerKeyRef}
           className={`exam-paper-sheet mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-7 py-8 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
-            }`}
+            } ${compactMode ? "exam-compact" : ""}`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
           <div className="border-2 border-black p-3 mb-5 text-center">

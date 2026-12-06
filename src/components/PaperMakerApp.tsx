@@ -15,7 +15,9 @@ import {
   Loader2,
   Printer,
   Save,
+  Scissors,
   Sliders,
+  Minimize2,
   Tag,
   Trash2,
   X,
@@ -50,6 +52,8 @@ export function PaperMakerApp() {
 
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [showSourceTags, setShowSourceTags] = useState(false);
+  const [compactMode, setCompactMode] = useState(true);
+  const [twoPerPage, setTwoPerPage] = useState(false);
   const [mobileTab, setMobileTab] = useState<"builder" | "preview">("builder");
 
   const [savedPapers, setSavedPapers] = useState<GeneratedPaper[]>([]);
@@ -430,12 +434,18 @@ export function PaperMakerApp() {
 
       // Always export ONLY the Question Paper (Answer Key downloads separately)
       await downloadExamPaperPdf({
-        filename: `${slug}_Paper.pdf`,
+        filename: twoPerPage ? `${slug}_2on1_A4.pdf` : `${slug}_Paper.pdf`,
         paperElement: paperRef.current,
         answerKeyElement: null,
+        compact: compactMode,
+        twoPerPage,
       });
 
-      showToast("Question Paper PDF (A4) downloaded!");
+      showToast(
+        twoPerPage
+          ? "2-on-1 A4 Paper PDF downloaded (cut along center line)!"
+          : "Compact A4 Question Paper PDF downloaded!"
+      );
     } catch (err: unknown) {
       setErrorMsg(
         err instanceof Error
@@ -470,6 +480,7 @@ export function PaperMakerApp() {
         filename: `${slug}_AnswerKey.pdf`,
         paperElement: answerKeyRef.current,
         answerKeyElement: null,
+        compact: compactMode,
       });
 
       showToast("Answer Key PDF (A4) downloaded separately!");
@@ -728,25 +739,27 @@ export function PaperMakerApp() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              < div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowAnswerKey(false)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${!showAnswerKey
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                    }`}
+                  className={
+                    !showAnswerKey
+                      ? "rounded-md px-2.5 py-1 text-xs font-semibold transition bg-slate-900 text-white shadow-2xs"
+                      : "rounded-md px-2.5 py-1 text-xs font-semibold transition text-slate-600 hover:text-slate-900"
+                  }
                 >
                   Question Paper
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAnswerKey(true)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${showAnswerKey
-                    ? "bg-emerald-700 text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                    }`}
+                  className={
+                    showAnswerKey
+                      ? "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition bg-emerald-700 text-white shadow-2xs"
+                      : "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition text-slate-600 hover:text-slate-900"
+                  }
                 >
                   {showAnswerKey ? (
                     <Eye className="h-3 w-3" />
@@ -758,17 +771,52 @@ export function PaperMakerApp() {
               </div>
 
               {!showAnswerKey && (
-                <button
-                  type="button"
-                  onClick={() => setShowSourceTags((s) => !s)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${showSourceTags
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                    }`}
-                >
-                  <Tag className="h-3 w-3" />
-                  {showSourceTags ? "Tags: Visible" : "Tags: Hidden"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCompactMode((c) => !c)}
+                    title="Minimize spacing & margins to fit maximum questions per A4 page (saves printing cost)"
+                    className={
+                      compactMode
+                        ? "inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition"
+                        : "inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+                    }
+                  >
+                    <Minimize2 className="h-3 w-3" />
+                    {compactMode ? "Paper Saver: ON" : "Spacious"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !twoPerPage;
+                      setTwoPerPage(next);
+                      if (next) setCompactMode(true);
+                    }}
+                    title="Put 2 copies of this test on 1 A4 sheet with a center cut line (50% less paper for chapter tests)"
+                    className={
+                      twoPerPage
+                        ? "inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 transition"
+                        : "inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+                    }
+                  >
+                    <Scissors className="h-3 w-3" />
+                    {twoPerPage ? "2 Copies / A4: ON" : "2 Copies / A4"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSourceTags((s) => !s)}
+                    className={
+                      showSourceTags
+                        ? "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition border-emerald-300 bg-emerald-50 text-emerald-800"
+                        : "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    }
+                  >
+                    <Tag className="h-3 w-3" />
+                    {showSourceTags ? "Tags: ON" : "Tags"}
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -810,6 +858,7 @@ export function PaperMakerApp() {
               regeneratingId={regeneratingId}
               showSourceTags={showSourceTags}
               showAnswerKey={showAnswerKey}
+              compactMode={compactMode}
               paperRef={paperRef}
               answerKeyRef={answerKeyRef}
             />

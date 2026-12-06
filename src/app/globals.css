@@ -16,9 +16,127 @@ body {
 
 .font-exam-ur {
   font-family: var(--font-urdu), "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", serif;
-  line-height: 2.25;
+  line-height: 2.15;
   direction: rtl;
   unicode-bidi: isolate;
+}
+
+/* Ultra-Compact Paper-Saver Mode (minimizes page count & printing cost) */
+.exam-compact {
+  padding: 16px 20px !important;
+  min-height: auto !important;
+}
+
+.exam-compact .font-exam-ur,
+.exam-compact.font-exam-ur {
+  line-height: 1.82 !important;
+}
+
+.exam-compact header {
+  padding: 6px 10px !important;
+  margin-bottom: 10px !important;
+}
+
+.exam-compact header h1 {
+  font-size: 16px !important;
+  line-height: 1.2 !important;
+}
+
+.exam-compact section {
+  margin-bottom: 10px !important;
+}
+
+.exam-compact footer {
+  margin-top: 12px !important;
+  padding-top: 4px !important;
+}
+
+.exam-compact .compact-sec-bar {
+  padding: 2px 8px !important;
+  margin-bottom: 6px !important;
+  font-size: 11.5px !important;
+}
+
+.exam-compact .compact-mcq-row {
+  padding: 3px 8px !important;
+}
+
+.exam-compact .compact-text {
+  font-size: 12px !important;
+  line-height: 1.38 !important;
+}
+
+.exam-compact .compact-text-ur {
+  font-size: 12px !important;
+  line-height: 1.8 !important;
+}
+
+.exam-compact .compact-options {
+  margin-top: 2px !important;
+  font-size: 11.5px !important;
+  row-gap: 1px !important;
+}
+
+.exam-compact .compact-sq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  row-gap: 2px;
+}
+
+.exam-compact .compact-sq-item,
+.exam-compact .avoid-break {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+.exam-compact .space-y-5 > :not(:first-child),
+.exam-compact .space-y-4 > :not(:first-child) {
+  margin-top: 6px !important;
+}
+
+.exam-compact .space-y-3 > :not(:first-child),
+.exam-compact .space-y-2 > :not(:first-child),
+.exam-compact .space-y-1\.5 > :not(:first-child) {
+  margin-top: 3px !important;
+}
+
+.exam-compact .text-\[14px\],
+.exam-compact .text-\[13\.5px\] {
+  font-size: 12px !important;
+  line-height: 1.38 !important;
+}
+
+.exam-compact .text-\[13px\] {
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+}
+
+.exam-compact .font-exam-ur.text-\[14px\],
+.exam-compact .font-exam-ur.text-\[13\.5px\],
+.exam-compact .font-exam-ur.text-\[13px\] {
+  font-size: 11.5px !important;
+  line-height: 1.78 !important;
+}
+
+.exam-compact .mb-6,
+.exam-compact .mb-5,
+.exam-compact .mb-4,
+.exam-compact .mb-3 {
+  margin-bottom: 6px !important;
+}
+
+.exam-compact .p-3,
+.exam-compact .p-2\.5 {
+  padding: 5px 8px !important;
+}
+
+.exam-compact .compact-card {
+  padding: 5px 8px !important;
+}
+
+.exam-compact .compact-stack {
+  gap: 5px !important;
 }
 
 /* Custom subtle scrollbars */
@@ -41,7 +159,7 @@ body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 11mm 12mm;
+    margin: 6mm 6mm;
   }
 
   html,
