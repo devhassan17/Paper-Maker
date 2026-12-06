@@ -96,7 +96,7 @@ export function VerificationGate({ children }: VerificationGateProps) {
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 mb-2">
             <Lock className="h-3 w-3" />
-            Only For Ayesha ❤️
+            Only For Ayesha Hassan ❤️
           </div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             Quick Verification
