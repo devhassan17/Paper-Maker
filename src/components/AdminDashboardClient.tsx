@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { GEMINI_MODELS } from "@/data/curriculum";
+import { getPaidPlans, getPlanByTier } from "@/lib/plans";
 import {
   ActivityLog,
   AdminStats,
@@ -37,6 +38,7 @@ import {
   PaymentMethod,
   PaymentRecord,
   PayoutRecord,
+  PlanTier,
   PublicUser,
   SubscriptionStatus,
   UserRole,
@@ -86,6 +88,7 @@ export function AdminDashboardClient() {
   const [newURefCode, setNewURefCode] = useState("");
   const [newURole, setNewURole] = useState<UserRole>("teacher");
   const [newUStatus, setNewUStatus] = useState<SubscriptionStatus>("trial");
+  const [newUPlanTier, setNewUPlanTier] = useState<PlanTier>("free");
 
   // Edit User Modal
   const [editingUser, setEditingUser] = useState<PublicUser | null>(null);
@@ -98,8 +101,10 @@ export function AdminDashboardClient() {
     role: "teacher" as UserRole,
     referralCode: "",
     subscriptionStatus: "trial" as SubscriptionStatus,
+    planTier: "free" as PlanTier,
     subscriptionEndsAt: "",
     trialLimitOverride: "",
+    dailyLimitOverride: "",
     referralBalance: "0",
     totalReferralEarned: "0",
     notes: "",
@@ -109,6 +114,8 @@ export function AdminDashboardClient() {
   // Manual Payment Modal
   const [showManualPay, setShowManualPay] = useState(false);
   const [manualUserId, setManualUserId] = useState("");
+  const [manualPlanTier, setManualPlanTier] =
+    useState<PlanTier>("teacher_basic");
   const [manualAmount, setManualAmount] = useState("1500");
   const [manualDays, setManualDays] = useState("30");
   const [manualMethod, setManualMethod] =
@@ -207,11 +214,14 @@ export function AdminDashboardClient() {
       role: u.role,
       referralCode: u.referralCode,
       subscriptionStatus: u.subscriptionStatus,
+      planTier: u.planTier || "free",
       subscriptionEndsAt: u.subscriptionEndsAt
         ? u.subscriptionEndsAt.slice(0, 10)
         : "",
       trialLimitOverride:
         u.trialLimitOverride !== null ? String(u.trialLimitOverride) : "",
+      dailyLimitOverride:
+        u.dailyLimitOverride !== null ? String(u.dailyLimitOverride) : "",
       referralBalance: String(u.referralBalance),
       totalReferralEarned: String(u.totalReferralEarned),
       notes: u.notes,
@@ -238,6 +248,7 @@ export function AdminDashboardClient() {
           role: editForm.role,
           referralCode: editForm.referralCode,
           subscriptionStatus: editForm.subscriptionStatus,
+          planTier: editForm.planTier,
           subscriptionEndsAt: editForm.subscriptionEndsAt
             ? new Date(`${editForm.subscriptionEndsAt}T23:59:59.000Z`).toISOString()
             : null,
@@ -245,6 +256,10 @@ export function AdminDashboardClient() {
             editForm.trialLimitOverride.trim() === ""
               ? null
               : Number(editForm.trialLimitOverride),
+          dailyLimitOverride:
+            editForm.dailyLimitOverride.trim() === ""
+              ? null
+              : Number(editForm.dailyLimitOverride),
           referralBalance: Number(editForm.referralBalance),
           totalReferralEarned: Number(editForm.totalReferralEarned),
           notes: editForm.notes,
@@ -335,6 +350,7 @@ export function AdminDashboardClient() {
           referralCodeUsed: newURefCode,
           role: newURole,
           subscriptionStatus: newUStatus,
+          planTier: newUPlanTier,
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -399,6 +415,7 @@ export function AdminDashboardClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           targetUserId: manualUserId,
+          planTier: manualPlanTier,
           amountPkr: Number(manualAmount),
           days: Number(manualDays),
           method: manualMethod,
@@ -589,7 +606,15 @@ export function AdminDashboardClient() {
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
             <Link
-              href="/"
+              href="/admin/logs"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 transition"
+              title="Open Complete Logs: Who Logged In & Every Generated Paper"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Complete Logs</span>
+            </Link>
+            <Link
+              href="/studio"
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -914,9 +939,9 @@ export function AdminDashboardClient() {
                           }
                         >
                           {u.role === "admin"
-                            ? "Unlimited"
+                            ? "Main Admin"
                             : u.effectiveStatus === "active"
-                              ? `Active (${u.daysLeft}d)`
+                              ? `${u.planLabel} (${u.daysLeft}d)`
                               : u.effectiveStatus === "trial"
                                 ? `Trial (${u.trialRemaining}/${u.trialLimit})`
                                 : u.effectiveStatus}
@@ -938,8 +963,15 @@ export function AdminDashboardClient() {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-bold text-slate-800">
-                        {u.papersGenerated}
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-slate-800">
+                          {u.papersGenerated} total
+                        </div>
+                        {u.role !== "admin" && u.effectiveStatus === "active" && (
+                          <div className="text-[10px] text-emerald-700 font-semibold">
+                            Today: {u.papersToday}/{u.dailyLimit}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-bold text-slate-900">
@@ -1081,7 +1113,10 @@ export function AdminDashboardClient() {
                           <div className="font-extrabold text-slate-900">
                             Rs. {p.amountPkr.toLocaleString()}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] font-semibold text-indigo-700">
+                            {getPlanByTier(p.planTier, settingsForm).name}
+                          </div>
+                          <div className="text-[10px] text-slate-500">
                             {p.method}
                           </div>
                         </td>
@@ -1338,13 +1373,13 @@ export function AdminDashboardClient() {
             {/* Pricing & Referral Rules */}
             <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
               <h2 className="text-sm font-bold text-slate-900">
-                Pricing, Subscription &amp; Referral Commission
+                All 5 Plans Pricing, Daily Limits &amp; Referral Commission
               </h2>
 
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Account Price (Rs.)
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Individual Teacher Price (Rs.)
                   </label>
                   <input
                     type="number"
@@ -1360,7 +1395,130 @@ export function AdminDashboardClient() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Individual Daily Limit (Papers/Day)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={settingsForm.teacherBasicDailyLimit}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        teacherBasicDailyLimit: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Teacher Premium Price (Rs.)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={settingsForm.teacherProPricePkr}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        teacherProPricePkr: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Teacher Premium Limit (Papers/Day)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={settingsForm.teacherProDailyLimit}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        teacherProDailyLimit: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-indigo-800 mb-1">
+                    Academy / School Price (Rs.)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={settingsForm.academyStandardPricePkr}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        academyStandardPricePkr: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-indigo-800 mb-1">
+                    Academy Daily Limit (Papers/Day)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={settingsForm.academyStandardDailyLimit}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        academyStandardDailyLimit: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-indigo-800 mb-1">
+                    Academy Pro Price (Rs.)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={settingsForm.academyEnterprisePricePkr}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        academyEnterprisePricePkr: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-indigo-800 mb-1">
+                    Academy Pro Limit (Papers/Day)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={settingsForm.academyEnterpriseDailyLimit}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        academyEnterpriseDailyLimit: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Subscription Duration (Days)
                   </label>
                   <input
@@ -1377,7 +1535,7 @@ export function AdminDashboardClient() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Referral Commission (%)
                   </label>
                   <input
@@ -1394,9 +1552,9 @@ export function AdminDashboardClient() {
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Free Trial AI Papers
+                <div className="col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Free Signup Trial Papers (Default: 3)
                   </label>
                   <input
                     type="number"
@@ -1477,7 +1635,29 @@ export function AdminDashboardClient() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Main Admin Credentials
                 </h3>
-                <div className="grid grid-cols-2 gap-3">
+                <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Plan Tier *
+              </label>
+              <select
+                value={manualPlanTier}
+                onChange={(e) => {
+                  const nextTier = e.target.value as PlanTier;
+                  setManualPlanTier(nextTier);
+                  const pl = getPlanByTier(nextTier, settingsForm);
+                  setManualAmount(String(pl.pricePkr));
+                }}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+              >
+                {getPaidPlans(settingsForm).map((pl) => (
+                  <option key={pl.tier} value={pl.tier}>
+                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Admin Username
@@ -1511,7 +1691,29 @@ export function AdminDashboardClient() {
                 Payment Receiving Accounts (Shown to Teachers)
               </h2>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Plan Tier *
+              </label>
+              <select
+                value={manualPlanTier}
+                onChange={(e) => {
+                  const nextTier = e.target.value as PlanTier;
+                  setManualPlanTier(nextTier);
+                  const pl = getPlanByTier(nextTier, settingsForm);
+                  setManualAmount(String(pl.pricePkr));
+                }}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+              >
+                {getPaidPlans(settingsForm).map((pl) => (
+                  <option key={pl.tier} value={pl.tier}>
+                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     JazzCash Account Title
@@ -1546,7 +1748,29 @@ export function AdminDashboardClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Plan Tier *
+              </label>
+              <select
+                value={manualPlanTier}
+                onChange={(e) => {
+                  const nextTier = e.target.value as PlanTier;
+                  setManualPlanTier(nextTier);
+                  const pl = getPlanByTier(nextTier, settingsForm);
+                  setManualAmount(String(pl.pricePkr));
+                }}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+              >
+                {getPaidPlans(settingsForm).map((pl) => (
+                  <option key={pl.tier} value={pl.tier}>
+                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     EasyPaisa Account Title
@@ -1581,7 +1805,29 @@ export function AdminDashboardClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Plan Tier *
+              </label>
+              <select
+                value={manualPlanTier}
+                onChange={(e) => {
+                  const nextTier = e.target.value as PlanTier;
+                  setManualPlanTier(nextTier);
+                  const pl = getPlanByTier(nextTier, settingsForm);
+                  setManualAmount(String(pl.pricePkr));
+                }}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+              >
+                {getPaidPlans(settingsForm).map((pl) => (
+                  <option key={pl.tier} value={pl.tier}>
+                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Bank Name
@@ -1667,10 +1913,17 @@ export function AdminDashboardClient() {
         {/* ==================== TAB 6: AUDIT LOGS ==================== */}
         {tab === "logs" && (
           <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
-            <div className="px-5 py-3.5 border-b border-slate-200">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900">
                 Complete System Audit Log ({logs.length})
               </h2>
+              <Link
+                href="/admin/logs"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition"
+              >
+                <Activity className="h-3.5 w-3.5" />
+                Open Full Login &amp; Paper Logs Page
+              </Link>
             </div>
             <div className="divide-y divide-slate-100 max-h-[650px] overflow-y-auto">
               {logs.map((l) => (
@@ -1748,6 +2001,28 @@ export function AdminDashboardClient() {
                 <X className="h-4 w-4" />
               </button>
             </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Plan Tier *
+              </label>
+              <select
+                value={manualPlanTier}
+                onChange={(e) => {
+                  const nextTier = e.target.value as PlanTier;
+                  setManualPlanTier(nextTier);
+                  const pl = getPlanByTier(nextTier, settingsForm);
+                  setManualAmount(String(pl.pricePkr));
+                }}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+              >
+                {getPaidPlans(settingsForm).map((pl) => (
+                  <option key={pl.tier} value={pl.tier}>
+                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <input
                 required
@@ -1802,9 +2077,28 @@ export function AdminDashboardClient() {
                 }
                 className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"
               >
-                <option value="trial">Plan: Free Trial</option>
+                <option value="trial">Status: Free Trial</option>
                 <option value="active">
-                  Plan: Active ({settingsForm.subscriptionDays}d)
+                  Status: Active ({settingsForm.subscriptionDays}d)
+                </option>
+              </select>
+              <select
+                value={newUPlanTier}
+                onChange={(e) => setNewUPlanTier(e.target.value as PlanTier)}
+                className="col-span-2 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="free">Plan: Free Trial ({settingsForm.freeTrialPapers} papers)</option>
+                <option value="teacher_basic">
+                  Plan: Individual Teacher (Rs. {settingsForm.accountPricePkr} • {settingsForm.teacherBasicDailyLimit}/day)
+                </option>
+                <option value="teacher_pro">
+                  Plan: Teacher Premium (Rs. {settingsForm.teacherProPricePkr} • {settingsForm.teacherProDailyLimit}/day)
+                </option>
+                <option value="academy_standard">
+                  Plan: Academy / School (Rs. {settingsForm.academyStandardPricePkr} • {settingsForm.academyStandardDailyLimit}/day + Design)
+                </option>
+                <option value="academy_enterprise">
+                  Plan: Academy Pro (Rs. {settingsForm.academyEnterprisePricePkr} • {settingsForm.academyEnterpriseDailyLimit}/day + Design)
                 </option>
               </select>
             </div>
@@ -1952,6 +2246,35 @@ export function AdminDashboardClient() {
               </div>
               <div>
                 <label className="font-bold text-slate-600 block mb-0.5">
+                  Plan Tier
+                </label>
+                <select
+                  value={editForm.planTier}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      planTier: e.target.value as PlanTier,
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
+                >
+                  <option value="free">Free Trial</option>
+                  <option value="teacher_basic">
+                    Individual Teacher (Rs. {settingsForm.accountPricePkr} • {settingsForm.teacherBasicDailyLimit}/day)
+                  </option>
+                  <option value="teacher_pro">
+                    Teacher Premium (Rs. {settingsForm.teacherProPricePkr} • {settingsForm.teacherProDailyLimit}/day)
+                  </option>
+                  <option value="academy_standard">
+                    Academy / School (Rs. {settingsForm.academyStandardPricePkr} • {settingsForm.academyStandardDailyLimit}/day)
+                  </option>
+                  <option value="academy_enterprise">
+                    Academy Pro (Rs. {settingsForm.academyEnterprisePricePkr} • {settingsForm.academyEnterpriseDailyLimit}/day)
+                  </option>
+                </select>
+              </div>
+              <div>
+                <label className="font-bold text-slate-600 block mb-0.5">
                   Subscription Expiry Date
                 </label>
                 <input
@@ -1961,6 +2284,23 @@ export function AdminDashboardClient() {
                     setEditForm({
                       ...editForm,
                       subscriptionEndsAt: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-slate-600 block mb-0.5">
+                  Daily Limit Override (blank = plan default)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editForm.dailyLimitOverride}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      dailyLimitOverride: e.target.value,
                     })
                   }
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
@@ -2083,6 +2423,28 @@ export function AdminDashboardClient() {
               </select>
             </div>
 
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Plan Tier *
+              </label>
+              <select
+                value={manualPlanTier}
+                onChange={(e) => {
+                  const nextTier = e.target.value as PlanTier;
+                  setManualPlanTier(nextTier);
+                  const pl = getPlanByTier(nextTier, settingsForm);
+                  setManualAmount(String(pl.pricePkr));
+                }}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+              >
+                {getPaidPlans(settingsForm).map((pl) => (
+                  <option key={pl.tier} value={pl.tier}>
+                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
@@ -2108,6 +2470,28 @@ export function AdminDashboardClient() {
                   className="w-full rounded-xl border border-slate-300 px-3 py-2"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Plan Tier *
+              </label>
+              <select
+                value={manualPlanTier}
+                onChange={(e) => {
+                  const nextTier = e.target.value as PlanTier;
+                  setManualPlanTier(nextTier);
+                  const pl = getPlanByTier(nextTier, settingsForm);
+                  setManualAmount(String(pl.pricePkr));
+                }}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+              >
+                {getPaidPlans(settingsForm).map((pl) => (
+                  <option key={pl.tier} value={pl.tier}>
+                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

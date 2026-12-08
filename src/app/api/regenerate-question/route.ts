@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBookBAlpDetails } from "@/data/bookBSyllabus";
+import { addActivityLog } from "@/lib/db";
 import {
   createGeminiClient,
   generateStructuredWithFallback,
@@ -10,6 +11,7 @@ import {
   SINGLE_SHORT_SCHEMA,
   SINGLE_TRANSLATION_SCHEMA,
 } from "@/lib/gemini";
+import { extractRequestMeta } from "@/lib/requestMeta";
 import { getAuthenticatedContext } from "@/lib/session";
 import { BookBTopicConfig, PaperConfig } from "@/types/paper";
 
@@ -34,12 +36,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (!authCtx.publicUser.canGenerate) {
+      const reason = authCtx.publicUser.limitReason;
       return NextResponse.json(
         {
-          error: `Please upgrade to Teacher Pro (Rs. ${authCtx.settings.accountPricePkr.toLocaleString()} / ${authCtx.settings.subscriptionDays} days) to continue generating AI questions.`,
-          code: "UPGRADE_REQUIRED",
+          error:
+            reason === "daily_limit_reached"
+              ? `Daily paper limit reached (${authCtx.publicUser.papersToday}/${authCtx.publicUser.dailyLimit} today). Resets at midnight PKT or upgrade to a higher daily limit plan.`
+              : `Please upgrade to a Teacher (Rs. ${authCtx.settings.accountPricePkr.toLocaleString()}/mo) or Academy (Rs. ${authCtx.settings.academyStandardPricePkr.toLocaleString()}/mo) plan to continue generating AI questions.`,
+          code: reason === "daily_limit_reached" ? "DAILY_LIMIT_REACHED" : "UPGRADE_REQUIRED",
         },
-        { status: 402 }
+        { status: reason === "daily_limit_reached" ? 429 : 402 }
       );
     }
 
@@ -174,6 +180,13 @@ ${avoidBlock}`;
     }
 
     const question = JSON.parse(rawText);
+    await addActivityLog(
+      authCtx.user.id,
+      authCtx.user.username,
+      "QUESTION_REGENERATED",
+      `Regenerated ${kind.toUpperCase()} for ${config.className} ${config.subject}`,
+      extractRequestMeta(req)
+    );
     return NextResponse.json({ question });
   } catch (err: unknown) {
     const message =

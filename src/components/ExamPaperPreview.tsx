@@ -447,14 +447,36 @@ export function ExamPaperPreview({
             </div>
           )}
 
-          {/* OFFICIAL EXAM HEADER */}
-          <header className="relative border-2 border-black p-3.5 mb-5">
-            <div className="border-b border-black pb-2.5 text-center">
+          {/* OFFICIAL EXAM HEADER (supports Classic BISE, Academy Modern & School Formal designs) */}
+          <header
+            className={
+              config.paperDesignStyle === "academy-modern"
+                ? "relative border-2 border-black rounded-xl overflow-hidden mb-5"
+                : config.paperDesignStyle === "school-double"
+                  ? "relative border-4 border-double border-black p-3.5 mb-5"
+                  : "relative border-2 border-black p-3.5 mb-5"
+            }
+          >
+            <div
+              className={
+                config.paperDesignStyle === "academy-modern"
+                  ? "bg-slate-900 text-white px-4 py-3 text-center"
+                  : config.paperDesignStyle === "school-double"
+                    ? "border-b-2 border-double border-black pb-2.5 text-center"
+                    : "border-b border-black pb-2.5 text-center"
+              }
+            >
               <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-wide leading-tight">
                 {config.institutionName || "EXAMINATION PAPER"}
               </h1>
               {config.institutionSubtitle && (
-                <p className="text-xs sm:text-sm font-medium mt-0.5 text-slate-800">
+                <p
+                  className={
+                    config.paperDesignStyle === "academy-modern"
+                      ? "text-xs sm:text-sm font-medium mt-0.5 text-slate-200"
+                      : "text-xs sm:text-sm font-medium mt-0.5 text-slate-800"
+                  }
+                >
                   {config.institutionSubtitle}
                 </p>
               )}
@@ -466,6 +488,14 @@ export function ExamPaperPreview({
                 <span>{config.subject}</span>
               </div>
             </div>
+
+            <div
+              className={
+                config.paperDesignStyle === "academy-modern"
+                  ? "px-3.5 pb-3"
+                  : ""
+              }
+            >
 
             {/* Meta Bar: Time, Marks, Date */}
             <div
@@ -551,6 +581,7 @@ export function ExamPaperPreview({
                 </div>
               </div>
             )}
+            </div>
           </header>
 
           {/* ==================== OBJECTIVE PART (MCQs) ==================== */}
@@ -1866,6 +1897,12 @@ export function ExamPaperPreview({
             </section>
           )}
 
+          {/* Optional Custom Academy Footer Tagline */}
+          {config.customFooterNote?.trim() && (
+            <div className="mt-6 pt-2 border-t border-slate-400 text-center text-[11px] font-semibold text-slate-700">
+              {config.customFooterNote}
+            </div>
+          )}
         </div>
       )}
 

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   BookOpen,
+  Building2,
   Calculator,
   Check,
   ChevronDown,
@@ -11,10 +13,12 @@ import {
   ImagePlus,
   Languages,
   Loader2,
+  Lock,
   Plus,
   Sliders,
   Sparkles,
   Trash2,
+  Zap,
 } from "lucide-react";
 import { BOARDS, CURRICULUM, getDefaultBookBConfig } from "@/data/curriculum";
 import { getBookBAlpDetails, getBookBSubTopics } from "@/data/bookBSyllabus";
@@ -33,6 +37,7 @@ interface ConfigSidebarProps {
   onChange: (next: PaperConfig) => void;
   onGenerate: () => void;
   isGenerating: boolean;
+  hasCustomDesign?: boolean;
 }
 
 export function ConfigSidebar({
@@ -40,6 +45,7 @@ export function ConfigSidebar({
   onChange,
   onGenerate,
   isGenerating,
+  hasCustomDesign = false,
 }: ConfigSidebarProps) {
   const [openSection, setOpenSection] = useState<
     "syllabus" | "marks" | "header"
@@ -260,6 +266,124 @@ export function ConfigSidebar({
     });
   };
 
+  const applyEasyTemplate = (
+    kind: "chapter30" | "half50" | "board60" | "mcq20"
+  ) => {
+    const activeChapters =
+      selectedSubjectObj?.chapters.filter(
+        (ch) =>
+          !(
+            config.smartSyllabus &&
+            selectedSubjectObj.alpExcludedChapters?.includes(ch)
+          )
+      ) ?? config.selectedChapters;
+
+    if (kind === "chapter30") {
+      onChange({
+        ...config,
+        testTitle: "Chapter Test",
+        timeAllowed: "45 Minutes",
+        selectedChapters: activeChapters.slice(0, 1),
+        mcq: { enabled: true, count: 6, marksPerQuestion: 1 },
+        shortSections: [
+          {
+            id: "short-tpl-1",
+            totalQuestions: 8,
+            attemptQuestions: 7,
+            marksPerQuestion: 2,
+          },
+        ],
+        long: {
+          enabled: true,
+          totalQuestions: 2,
+          attemptQuestions: 1,
+          marksPerQuestion: 10,
+          hasSubParts: true,
+          partAMarks: 5,
+          partBMarks: 5,
+        },
+      });
+    } else if (kind === "half50") {
+      const halfCount = Math.max(1, Math.ceil(activeChapters.length / 2));
+      onChange({
+        ...config,
+        testTitle: "Half-Book Exam",
+        timeAllowed: "1 Hour 30 Minutes",
+        selectedChapters: activeChapters.slice(0, halfCount),
+        mcq: { enabled: true, count: 10, marksPerQuestion: 1 },
+        shortSections: [
+          {
+            id: "short-tpl-1",
+            totalQuestions: 8,
+            attemptQuestions: 6,
+            marksPerQuestion: 2,
+          },
+          {
+            id: "short-tpl-2",
+            totalQuestions: 8,
+            attemptQuestions: 5,
+            marksPerQuestion: 2,
+          },
+        ],
+        long: {
+          enabled: true,
+          totalQuestions: 3,
+          attemptQuestions: 2,
+          marksPerQuestion: 9,
+          hasSubParts: true,
+          partAMarks: 4,
+          partBMarks: 5,
+        },
+      });
+    } else if (kind === "board60") {
+      onChange({
+        ...config,
+        testTitle: "Annual Board Pattern Exam",
+        timeAllowed: "2 Hours",
+        selectedChapters: activeChapters,
+        mcq: { enabled: true, count: 12, marksPerQuestion: 1 },
+        shortSections: [
+          {
+            id: "short-tpl-1",
+            totalQuestions: 8,
+            attemptQuestions: 5,
+            marksPerQuestion: 2,
+          },
+          {
+            id: "short-tpl-2",
+            totalQuestions: 8,
+            attemptQuestions: 5,
+            marksPerQuestion: 2,
+          },
+          {
+            id: "short-tpl-3",
+            totalQuestions: 8,
+            attemptQuestions: 5,
+            marksPerQuestion: 2,
+          },
+        ],
+        long: {
+          enabled: true,
+          totalQuestions: 3,
+          attemptQuestions: 2,
+          marksPerQuestion: 9,
+          hasSubParts: true,
+          partAMarks: 4,
+          partBMarks: 5,
+        },
+      });
+    } else {
+      onChange({
+        ...config,
+        testTitle: "MCQs Objective Quiz",
+        timeAllowed: "25 Minutes",
+        mcq: { enabled: true, count: 20, marksPerQuestion: 1 },
+        shortSections: [],
+        long: { ...config.long, enabled: false },
+      });
+    }
+  };
+
   return (
     <aside className="flex flex-col h-full min-h-0 bg-white border-r border-slate-200 no-print">
       {/* Live Marks Summary Banner */}
@@ -299,6 +423,44 @@ export function ConfigSidebar({
               </>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* 1-Click Easy Paper Templates Bar */}
+      <div className="shrink-0 border-b border-slate-200 bg-slate-50 px-3.5 py-2">
+        <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+          <Zap className="h-3 w-3 text-emerald-600" />
+          1-Click Easy Templates
+        </div>
+        <div className="grid grid-cols-4 gap-1">
+          <button
+            type="button"
+            onClick={() => applyEasyTemplate("chapter30")}
+            className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-800 transition"
+          >
+            Ch. 30M
+          </button>
+          <button
+            type="button"
+            onClick={() => applyEasyTemplate("half50")}
+            className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-800 transition"
+          >
+            Half 50M
+          </button>
+          <button
+            type="button"
+            onClick={() => applyEasyTemplate("board60")}
+            className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-800 transition"
+          >
+            Board 60M
+          </button>
+          <button
+            type="button"
+            onClick={() => applyEasyTemplate("mcq20")}
+            className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-800 transition"
+          >
+            MCQs 20M
+          </button>
         </div>
       </div>
 
@@ -1911,6 +2073,77 @@ export function ConfigSidebar({
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* Academy / School Custom Paper Design */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-950">
+                <Building2 className="h-3.5 w-3.5 text-indigo-600" />
+                Academy Custom Paper Design
+              </span>
+              {!hasCustomDesign && (
+                <Link
+                  href="/dashboard?tab=billing&plan=academy_standard"
+                  className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-indigo-700"
+                >
+                  <Lock className="h-2.5 w-2.5" /> Academy Plan
+                </Link>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: "classic", label: "Classic BISE", free: true },
+                  { id: "academy-modern", label: "Academy Modern", free: false },
+                  { id: "school-double", label: "School Formal", free: false },
+                ] as const
+              ).map((st) => {
+                const locked = !st.free && !hasCustomDesign;
+                const active = (config.paperDesignStyle || "classic") === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    disabled={locked}
+                    onClick={() =>
+                      onChange({ ...config, paperDesignStyle: st.id })
+                    }
+                    className={
+                      active
+                        ? "rounded-lg border border-indigo-600 bg-indigo-600 px-2 py-1.5 text-[10px] font-bold text-white transition"
+                        : locked
+                          ? "rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-[10px] font-semibold text-slate-400 cursor-not-allowed"
+                          : "rounded-lg border border-indigo-200 bg-white px-2 py-1.5 text-[10px] font-bold text-indigo-900 hover:bg-indigo-50 transition"
+                    }
+                  >
+                    {st.label}
+                  </button>
+                );
+              })}
+            </div>
+            {hasCustomDesign ? (
+              <div>
+                <label className="block text-[11px] font-semibold text-indigo-900 mb-1">
+                  Custom Academy Footer Tagline (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={config.customFooterNote || ""}
+                  onChange={(e) =>
+                    onChange({ ...config, customFooterNote: e.target.value })
+                  }
+                  placeholder="e.g. Unique Science Academy • Campus-1 • 0300-1234567"
+                  className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            ) : (
+              <p className="text-[10px] text-indigo-900/80">
+                Upgrade to <strong>Academy / School (Rs. 7,500/mo)</strong> to
+                unlock custom branded test paper layouts &amp; custom academy
+                footers.
+              </p>
+            )}
           </div>
 
           <div className="space-y-2 pt-1">

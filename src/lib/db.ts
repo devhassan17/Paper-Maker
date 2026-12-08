@@ -2,13 +2,18 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { Pool } from "pg";
+import { GeneratedPaper } from "@/types/paper";
 import {
   ActivityLog,
   AdminStats,
   AppSettings,
+  GeneratedPaperLogFull,
+  GeneratedPaperLogSummary,
+  LoginLogRecord,
   PaymentMethod,
   PaymentRecord,
   PayoutRecord,
+  PlanTier,
   PublicUser,
   RefereeSummary,
   SaaSUser,
@@ -20,6 +25,7 @@ import {
   hashPassword,
   toPublicUser,
 } from "./auth";
+import { getPakistanDateString, getPlanByTier } from "./plans";
 
 interface LocalDbSchema {
   users: SaaSUser[];
@@ -27,13 +33,22 @@ interface LocalDbSchema {
   payouts: PayoutRecord[];
   settings: AppSettings;
   logs: ActivityLog[];
+  loginLogs: LoginLogRecord[];
+  paperLogs: GeneratedPaperLogFull[];
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
   accountPricePkr: 1500,
+  teacherProPricePkr: 3500,
+  academyStandardPricePkr: 7500,
+  academyEnterprisePricePkr: 15000,
+  teacherBasicDailyLimit: 3,
+  teacherProDailyLimit: 6,
+  academyStandardDailyLimit: 10,
+  academyEnterpriseDailyLimit: 25,
   subscriptionDays: 30,
   referralCommissionPercent: 30,
-  freeTrialPapers: 2,
+  freeTrialPapers: 3,
   jazzCashTitle: "BISE Paper Maker (Update in Admin Settings)",
   jazzCashNumber: "0300-0000000",
   easyPaisaTitle: "BISE Paper Maker (Update in Admin Settings)",
@@ -112,10 +127,14 @@ async function ensurePgReady(): Promise<void> {
         referred_by_user_id TEXT,
         referred_by_code TEXT,
         subscription_status TEXT NOT NULL DEFAULT 'trial',
+        plan_tier TEXT NOT NULL DEFAULT 'free',
         subscription_starts_at TEXT,
         subscription_ends_at TEXT,
         papers_generated INTEGER NOT NULL DEFAULT 0,
+        papers_today_count INTEGER NOT NULL DEFAULT 0,
+        papers_today_date TEXT NOT NULL DEFAULT '',
         trial_limit_override INTEGER,
+        daily_limit_override INTEGER,
         referral_balance INTEGER NOT NULL DEFAULT 0,
         total_referral_earned INTEGER NOT NULL DEFAULT 0,
         total_referral_withdrawn INTEGER NOT NULL DEFAULT 0,
@@ -124,12 +143,18 @@ async function ensurePgReady(): Promise<void> {
         last_login_at TEXT
       );
 
+      ALTER TABLE saas_users ADD COLUMN IF NOT EXISTS plan_tier TEXT NOT NULL DEFAULT 'free';
+      ALTER TABLE saas_users ADD COLUMN IF NOT EXISTS papers_today_count INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE saas_users ADD COLUMN IF NOT EXISTS papers_today_date TEXT NOT NULL DEFAULT '';
+      ALTER TABLE saas_users ADD COLUMN IF NOT EXISTS daily_limit_override INTEGER;
+
       CREATE TABLE IF NOT EXISTS saas_payments (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
         user_name TEXT NOT NULL,
         user_username TEXT NOT NULL,
         user_phone TEXT NOT NULL DEFAULT '',
+        plan_tier TEXT NOT NULL DEFAULT 'teacher_basic',
         amount_pkr INTEGER NOT NULL,
         method TEXT NOT NULL,
         sender_account TEXT NOT NULL DEFAULT '',
@@ -145,6 +170,8 @@ async function ensurePgReady(): Promise<void> {
         reviewed_at TEXT,
         reviewed_by TEXT
       );
+
+      ALTER TABLE saas_payments ADD COLUMN IF NOT EXISTS plan_tier TEXT NOT NULL DEFAULT 'teacher_basic';
 
       CREATE TABLE IF NOT EXISTS saas_payouts (
         id TEXT PRIMARY KEY,
@@ -173,6 +200,46 @@ async function ensurePgReady(): Promise<void> {
         actor_username TEXT NOT NULL,
         action TEXT NOT NULL,
         details TEXT NOT NULL DEFAULT '',
+        ip_address TEXT NOT NULL DEFAULT '',
+        user_agent TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      );
+
+      ALTER TABLE saas_logs ADD COLUMN IF NOT EXISTS ip_address TEXT NOT NULL DEFAULT '';
+      ALTER TABLE saas_logs ADD COLUMN IF NOT EXISTS user_agent TEXT NOT NULL DEFAULT '';
+
+      CREATE TABLE IF NOT EXISTS saas_login_logs (
+        id TEXT PRIMARY KEY,
+        user_id TEXT,
+        username TEXT NOT NULL,
+        full_name TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'teacher',
+        school_name TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'success',
+        reason TEXT NOT NULL DEFAULT '',
+        ip_address TEXT NOT NULL DEFAULT '',
+        user_agent TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS saas_paper_logs (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        username TEXT NOT NULL,
+        full_name TEXT NOT NULL DEFAULT '',
+        school_name TEXT NOT NULL DEFAULT '',
+        board TEXT NOT NULL DEFAULT '',
+        class_name TEXT NOT NULL DEFAULT '',
+        subject TEXT NOT NULL DEFAULT '',
+        medium TEXT NOT NULL DEFAULT '',
+        total_marks INTEGER NOT NULL DEFAULT 0,
+        smart_syllabus BOOLEAN NOT NULL DEFAULT true,
+        include_book_b BOOLEAN NOT NULL DEFAULT false,
+        selected_chapters JSONB NOT NULL DEFAULT '[]'::jsonb,
+        model_used TEXT NOT NULL DEFAULT '',
+        institution_name TEXT NOT NULL DEFAULT '',
+        test_title TEXT NOT NULL DEFAULT '',
+        paper_snapshot JSONB NOT NULL,
         created_at TEXT NOT NULL
       );
     `);
@@ -236,13 +303,20 @@ function mapPgUser(r: Record<string, unknown>): SaaSUser {
     referredByUserId: r.referred_by_user_id ? String(r.referred_by_user_id) : null,
     referredByCode: r.referred_by_code ? String(r.referred_by_code) : null,
     subscriptionStatus: (r.subscription_status || "trial") as SubscriptionStatus,
+    planTier: (r.plan_tier || "free") as PlanTier,
     subscriptionStartsAt: r.subscription_starts_at ? String(r.subscription_starts_at) : null,
     subscriptionEndsAt: r.subscription_ends_at ? String(r.subscription_ends_at) : null,
     papersGenerated: Number(r.papers_generated ?? 0),
+    papersTodayCount: Number(r.papers_today_count ?? 0),
+    papersTodayDate: String(r.papers_today_date ?? ""),
     trialLimitOverride:
       r.trial_limit_override === null || r.trial_limit_override === undefined
         ? null
         : Number(r.trial_limit_override),
+    dailyLimitOverride:
+      r.daily_limit_override === null || r.daily_limit_override === undefined
+        ? null
+        : Number(r.daily_limit_override),
     referralBalance: Number(r.referral_balance ?? 0),
     totalReferralEarned: Number(r.total_referral_earned ?? 0),
     totalReferralWithdrawn: Number(r.total_referral_withdrawn ?? 0),
@@ -259,6 +333,7 @@ function mapPgPayment(r: Record<string, unknown>): PaymentRecord {
     userName: String(r.user_name),
     userUsername: String(r.user_username),
     userPhone: String(r.user_phone ?? ""),
+    planTier: (r.plan_tier || "teacher_basic") as PlanTier,
     amountPkr: Number(r.amount_pkr),
     method: String(r.method) as PaymentMethod,
     senderAccount: String(r.sender_account ?? ""),
@@ -301,6 +376,48 @@ function mapPgLog(r: Record<string, unknown>): ActivityLog {
     actorUsername: String(r.actor_username),
     action: String(r.action),
     details: String(r.details ?? ""),
+    ipAddress: r.ip_address ? String(r.ip_address) : "",
+    userAgent: r.user_agent ? String(r.user_agent) : "",
+    createdAt: String(r.created_at),
+  };
+}
+
+function mapPgLoginLog(r: Record<string, unknown>): LoginLogRecord {
+  return {
+    id: String(r.id),
+    userId: r.user_id ? String(r.user_id) : null,
+    username: String(r.username),
+    fullName: String(r.full_name ?? ""),
+    role: String(r.role ?? "teacher"),
+    schoolName: String(r.school_name ?? ""),
+    status: r.status === "failed" ? "failed" : "success",
+    reason: String(r.reason ?? ""),
+    ipAddress: String(r.ip_address ?? ""),
+    userAgent: String(r.user_agent ?? ""),
+    createdAt: String(r.created_at),
+  };
+}
+
+function mapPgPaperLogSummary(r: Record<string, unknown>): GeneratedPaperLogSummary {
+  return {
+    id: String(r.id),
+    userId: String(r.user_id),
+    username: String(r.username),
+    fullName: String(r.full_name ?? ""),
+    schoolName: String(r.school_name ?? ""),
+    board: String(r.board ?? ""),
+    className: String(r.class_name ?? ""),
+    subject: String(r.subject ?? ""),
+    medium: String(r.medium ?? ""),
+    totalMarks: Number(r.total_marks ?? 0),
+    smartSyllabus: Boolean(r.smart_syllabus),
+    includeBookB: Boolean(r.include_book_b),
+    selectedChapters: Array.isArray(r.selected_chapters)
+      ? r.selected_chapters.map(String)
+      : [],
+    modelUsed: String(r.model_used ?? ""),
+    institutionName: String(r.institution_name ?? ""),
+    testTitle: String(r.test_title ?? ""),
     createdAt: String(r.created_at),
   };
 }
@@ -336,11 +453,26 @@ async function readLocalDb(): Promise<LocalDbSchema> {
     const raw = await fs.readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as Partial<LocalDbSchema>;
     const db: LocalDbSchema = {
-      users: Array.isArray(parsed.users) ? parsed.users : [],
-      payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+      users: Array.isArray(parsed.users)
+        ? parsed.users.map((u) => ({
+            ...u,
+            planTier: u.planTier || (u.subscriptionStatus === "active" ? "teacher_basic" : "free"),
+            papersTodayCount: Number(u.papersTodayCount ?? 0),
+            papersTodayDate: u.papersTodayDate || "",
+            dailyLimitOverride: u.dailyLimitOverride ?? null,
+          }))
+        : [],
+      payments: Array.isArray(parsed.payments)
+        ? parsed.payments.map((p) => ({
+            ...p,
+            planTier: p.planTier || "teacher_basic",
+          }))
+        : [],
       payouts: Array.isArray(parsed.payouts) ? parsed.payouts : [],
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
       logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+      loginLogs: Array.isArray(parsed.loginLogs) ? parsed.loginLogs : [],
+      paperLogs: Array.isArray(parsed.paperLogs) ? parsed.paperLogs : [],
     };
     if (!db.users.some((u) => u.role === "admin")) {
       db.users.push(createSeedAdminUser());
@@ -363,6 +495,8 @@ async function readLocalDb(): Promise<LocalDbSchema> {
           createdAt: new Date().toISOString(),
         },
       ],
+      loginLogs: [],
+      paperLogs: [],
     };
     await writeLocalDb(seeded);
     return seeded;
@@ -390,10 +524,14 @@ function createSeedAdminUser(): SaaSUser {
     referredByUserId: null,
     referredByCode: null,
     subscriptionStatus: "active",
+    planTier: "academy_enterprise",
     subscriptionStartsAt: new Date().toISOString(),
     subscriptionEndsAt: null,
     papersGenerated: 0,
+    papersTodayCount: 0,
+    papersTodayDate: "",
     trialLimitOverride: null,
+    dailyLimitOverride: null,
     referralBalance: 0,
     totalReferralEarned: 0,
     totalReferralWithdrawn: 0,
@@ -457,23 +595,234 @@ export async function addActivityLog(
   actorId: string | null,
   actorUsername: string,
   action: string,
-  details: string
+  details: string,
+  meta?: { ipAddress?: string; userAgent?: string }
 ): Promise<void> {
   const now = new Date().toISOString();
   const id = makeId("log");
+  const ipAddress = meta?.ipAddress || "";
+  const userAgent = meta?.userAgent || "";
   if (getStorageMode() === "postgres") {
     await ensurePgReady();
     await getPool().query(
-      `INSERT INTO saas_logs (id, actor_id, actor_username, action, details, created_at) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [id, actorId, actorUsername, action, details, now]
+      `INSERT INTO saas_logs (id, actor_id, actor_username, action, details, ip_address, user_agent, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [id, actorId, actorUsername, action, details, ipAddress, userAgent, now]
     );
     return;
   }
   await withLocalLock(async () => {
     const db = await readLocalDb();
-    db.logs.unshift({ id, actorId, actorUsername, action, details, createdAt: now });
-    db.logs = db.logs.slice(0, 300);
+    db.logs.unshift({
+      id,
+      actorId,
+      actorUsername,
+      action,
+      details,
+      ipAddress,
+      userAgent,
+      createdAt: now,
+    });
+    db.logs = db.logs.slice(0, 500);
     await writeLocalDb(db);
+  });
+}
+
+export async function recordLoginEvent(input: {
+  userId: string | null;
+  username: string;
+  fullName?: string;
+  role?: string;
+  schoolName?: string;
+  status: "success" | "failed";
+  reason?: string;
+  ipAddress?: string;
+  userAgent?: string;
+}): Promise<LoginLogRecord> {
+  const now = new Date().toISOString();
+  const rec: LoginLogRecord = {
+    id: makeId("lgn"),
+    userId: input.userId,
+    username: input.username,
+    fullName: input.fullName || "",
+    role: input.role || "unknown",
+    schoolName: input.schoolName || "",
+    status: input.status,
+    reason: input.reason || "",
+    ipAddress: input.ipAddress || "",
+    userAgent: input.userAgent || "",
+    createdAt: now,
+  };
+
+  if (getStorageMode() === "postgres") {
+    await ensurePgReady();
+    await getPool().query(
+      `INSERT INTO saas_login_logs (
+        id, user_id, username, full_name, role, school_name, status, reason, ip_address, user_agent, created_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [
+        rec.id,
+        rec.userId,
+        rec.username,
+        rec.fullName,
+        rec.role,
+        rec.schoolName,
+        rec.status,
+        rec.reason,
+        rec.ipAddress,
+        rec.userAgent,
+        rec.createdAt,
+      ]
+    );
+    return rec;
+  }
+
+  return withLocalLock(async () => {
+    const db = await readLocalDb();
+    db.loginLogs.unshift(rec);
+    db.loginLogs = db.loginLogs.slice(0, 500);
+    await writeLocalDb(db);
+    return rec;
+  });
+}
+
+export async function listLoginLogs(limit = 200): Promise<LoginLogRecord[]> {
+  if (getStorageMode() === "postgres") {
+    await ensurePgReady();
+    const res = await getPool().query(
+      `SELECT * FROM saas_login_logs ORDER BY created_at DESC LIMIT $1`,
+      [limit]
+    );
+    return res.rows.map(mapPgLoginLog);
+  }
+  return withLocalLock(async () => {
+    const db = await readLocalDb();
+    return db.loginLogs.slice(0, limit);
+  });
+}
+
+export async function recordGeneratedPaperLog(input: {
+  user: SaaSUser;
+  paper: GeneratedPaper;
+  modelUsed: string;
+}): Promise<GeneratedPaperLogSummary> {
+  const now = new Date().toISOString();
+  const cfg = input.paper.config;
+  // Strip any large base64 logo from stored snapshot to keep DB lean
+  const leanSnapshot: GeneratedPaper = {
+    ...input.paper,
+    config: { ...cfg, watermarkLogo: "" },
+  };
+  const rec: GeneratedPaperLogFull = {
+    id: makeId("plg"),
+    userId: input.user.id,
+    username: input.user.username,
+    fullName: input.user.fullName,
+    schoolName: input.user.schoolName,
+    board: cfg.board,
+    className: cfg.className,
+    subject: cfg.subject,
+    medium: cfg.medium,
+    totalMarks: input.paper.totalMarks,
+    smartSyllabus: Boolean(cfg.smartSyllabus),
+    includeBookB: Boolean(cfg.includeBookB),
+    selectedChapters: Array.isArray(cfg.selectedChapters)
+      ? cfg.selectedChapters
+      : [],
+    modelUsed: input.modelUsed,
+    institutionName: cfg.institutionName || "",
+    testTitle: cfg.testTitle || "",
+    paperSnapshot: leanSnapshot,
+    createdAt: now,
+  };
+
+  if (getStorageMode() === "postgres") {
+    await ensurePgReady();
+    await getPool().query(
+      `INSERT INTO saas_paper_logs (
+        id, user_id, username, full_name, school_name, board, class_name, subject,
+        medium, total_marks, smart_syllabus, include_book_b, selected_chapters,
+        model_used, institution_name, test_title, paper_snapshot, created_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17::jsonb,$18)`,
+      [
+        rec.id,
+        rec.userId,
+        rec.username,
+        rec.fullName,
+        rec.schoolName,
+        rec.board,
+        rec.className,
+        rec.subject,
+        rec.medium,
+        rec.totalMarks,
+        rec.smartSyllabus,
+        rec.includeBookB,
+        JSON.stringify(rec.selectedChapters),
+        rec.modelUsed,
+        rec.institutionName,
+        rec.testTitle,
+        JSON.stringify(rec.paperSnapshot),
+        rec.createdAt,
+      ]
+    );
+    const { paperSnapshot: _ignored, ...summary } = rec;
+    void _ignored;
+    return summary;
+  }
+
+  return withLocalLock(async () => {
+    const db = await readLocalDb();
+    db.paperLogs.unshift(rec);
+    db.paperLogs = db.paperLogs.slice(0, 250);
+    await writeLocalDb(db);
+    const { paperSnapshot: _ignored, ...summary } = rec;
+    void _ignored;
+    return summary;
+  });
+}
+
+export async function listGeneratedPaperLogs(
+  limit = 200
+): Promise<GeneratedPaperLogSummary[]> {
+  if (getStorageMode() === "postgres") {
+    await ensurePgReady();
+    const res = await getPool().query(
+      `SELECT id, user_id, username, full_name, school_name, board, class_name, subject,
+              medium, total_marks, smart_syllabus, include_book_b, selected_chapters,
+              model_used, institution_name, test_title, created_at
+       FROM saas_paper_logs ORDER BY created_at DESC LIMIT $1`,
+      [limit]
+    );
+    return res.rows.map(mapPgPaperLogSummary);
+  }
+  return withLocalLock(async () => {
+    const db = await readLocalDb();
+    return db.paperLogs.slice(0, limit).map((item) => {
+      const { paperSnapshot: _ignored, ...summary } = item;
+      void _ignored;
+      return summary;
+    });
+  });
+}
+
+export async function getGeneratedPaperLogById(
+  id: string
+): Promise<GeneratedPaperLogFull | null> {
+  if (getStorageMode() === "postgres") {
+    await ensurePgReady();
+    const res = await getPool().query(
+      `SELECT * FROM saas_paper_logs WHERE id = $1 LIMIT 1`,
+      [id]
+    );
+    if (!res.rows[0]) return null;
+    const row = res.rows[0];
+    return {
+      ...mapPgPaperLogSummary(row),
+      paperSnapshot: row.paper_snapshot as GeneratedPaper,
+    };
+  }
+  return withLocalLock(async () => {
+    const db = await readLocalDb();
+    return db.paperLogs.find((p) => p.id === id) ?? null;
   });
 }
 
@@ -568,6 +917,7 @@ export async function createUser(input: {
   referralCodeUsed?: string;
   role?: UserRole;
   subscriptionStatus?: SubscriptionStatus;
+  planTier?: PlanTier;
   subscriptionDays?: number;
   notes?: string;
 }): Promise<SaaSUser> {
@@ -620,6 +970,14 @@ export async function createUser(input: {
 
   const status: SubscriptionStatus =
     input.subscriptionStatus || (role === "admin" ? "active" : "trial");
+  const planTier: PlanTier =
+    role === "admin"
+      ? "academy_enterprise"
+      : input.planTier
+        ? input.planTier
+        : status === "active"
+          ? "teacher_basic"
+          : "free";
   let subscriptionStartsAt: string | null = null;
   let subscriptionEndsAt: string | null = null;
   if (status === "active" && role !== "admin") {
@@ -643,10 +1001,14 @@ export async function createUser(input: {
     referredByUserId,
     referredByCode,
     subscriptionStatus: status,
+    planTier,
     subscriptionStartsAt,
     subscriptionEndsAt,
     papersGenerated: 0,
+    papersTodayCount: 0,
+    papersTodayDate: "",
     trialLimitOverride: null,
+    dailyLimitOverride: null,
     referralBalance: 0,
     totalReferralEarned: 0,
     totalReferralWithdrawn: 0,
@@ -661,11 +1023,12 @@ export async function createUser(input: {
       `INSERT INTO saas_users (
         id, username, email, full_name, phone, school_name, role, password_hash,
         referral_code, referred_by_user_id, referred_by_code,
-        subscription_status, subscription_starts_at, subscription_ends_at,
-        papers_generated, trial_limit_override, referral_balance,
+        subscription_status, plan_tier, subscription_starts_at, subscription_ends_at,
+        papers_generated, papers_today_count, papers_today_date,
+        trial_limit_override, daily_limit_override, referral_balance,
         total_referral_earned, total_referral_withdrawn, notes, created_at, last_login_at
       ) VALUES (
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26
       )`,
       [
         newUser.id,
@@ -680,10 +1043,14 @@ export async function createUser(input: {
         newUser.referredByUserId,
         newUser.referredByCode,
         newUser.subscriptionStatus,
+        newUser.planTier,
         newUser.subscriptionStartsAt,
         newUser.subscriptionEndsAt,
         newUser.papersGenerated,
+        newUser.papersTodayCount,
+        newUser.papersTodayDate,
         newUser.trialLimitOverride,
+        newUser.dailyLimitOverride,
         newUser.referralBalance,
         newUser.totalReferralEarned,
         newUser.totalReferralWithdrawn,
@@ -743,11 +1110,16 @@ export async function recordUserLogin(userId: string): Promise<void> {
 }
 
 export async function incrementPapersGenerated(userId: string): Promise<void> {
+  const todayPkt = getPakistanDateString();
   if (getStorageMode() === "postgres") {
     await ensurePgReady();
     await getPool().query(
-      `UPDATE saas_users SET papers_generated = papers_generated + 1 WHERE id = $1`,
-      [userId]
+      `UPDATE saas_users
+       SET papers_generated = papers_generated + 1,
+           papers_today_count = CASE WHEN papers_today_date = $2 THEN papers_today_count + 1 ELSE 1 END,
+           papers_today_date = $2
+       WHERE id = $1`,
+      [userId, todayPkt]
     );
     return;
   }
@@ -756,6 +1128,12 @@ export async function incrementPapersGenerated(userId: string): Promise<void> {
     const u = db.users.find((x) => x.id === userId);
     if (u) {
       u.papersGenerated += 1;
+      if (u.papersTodayDate === todayPkt) {
+        u.papersTodayCount += 1;
+      } else {
+        u.papersTodayDate = todayPkt;
+        u.papersTodayCount = 1;
+      }
       await writeLocalDb(db);
     }
   });
@@ -773,9 +1151,11 @@ export async function updateUserFields(
     password: string;
     referralCode: string;
     subscriptionStatus: SubscriptionStatus;
+    planTier: PlanTier;
     subscriptionStartsAt: string | null;
     subscriptionEndsAt: string | null;
     trialLimitOverride: number | null;
+    dailyLimitOverride: number | null;
     referralBalance: number;
     totalReferralEarned: number;
     totalReferralWithdrawn: number;
@@ -828,6 +1208,7 @@ export async function updateUserFields(
       patch.subscriptionStatus !== undefined
         ? patch.subscriptionStatus
         : current.subscriptionStatus,
+    planTier: patch.planTier !== undefined ? patch.planTier : current.planTier,
     subscriptionStartsAt:
       patch.subscriptionStartsAt !== undefined
         ? patch.subscriptionStartsAt
@@ -840,6 +1221,10 @@ export async function updateUserFields(
       patch.trialLimitOverride !== undefined
         ? patch.trialLimitOverride
         : current.trialLimitOverride,
+    dailyLimitOverride:
+      patch.dailyLimitOverride !== undefined
+        ? patch.dailyLimitOverride
+        : current.dailyLimitOverride,
     referralBalance:
       patch.referralBalance !== undefined
         ? Math.max(0, Math.round(patch.referralBalance))
@@ -860,11 +1245,12 @@ export async function updateUserFields(
     await getPool().query(
       `UPDATE saas_users SET
         username=$1, email=$2, full_name=$3, phone=$4, school_name=$5, role=$6,
-        password_hash=$7, referral_code=$8, subscription_status=$9,
-        subscription_starts_at=$10, subscription_ends_at=$11, trial_limit_override=$12,
-        referral_balance=$13, total_referral_earned=$14, total_referral_withdrawn=$15,
-        notes=$16
-      WHERE id=$17`,
+        password_hash=$7, referral_code=$8, subscription_status=$9, plan_tier=$10,
+        subscription_starts_at=$11, subscription_ends_at=$12,
+        trial_limit_override=$13, daily_limit_override=$14,
+        referral_balance=$15, total_referral_earned=$16, total_referral_withdrawn=$17,
+        notes=$18
+      WHERE id=$19`,
       [
         updated.username,
         updated.email,
@@ -875,9 +1261,11 @@ export async function updateUserFields(
         updated.passwordHash,
         updated.referralCode,
         updated.subscriptionStatus,
+        updated.planTier,
         updated.subscriptionStartsAt,
         updated.subscriptionEndsAt,
         updated.trialLimitOverride,
+        updated.dailyLimitOverride,
         updated.referralBalance,
         updated.totalReferralEarned,
         updated.totalReferralWithdrawn,
@@ -939,6 +1327,7 @@ export async function listPayments(userId?: string): Promise<PaymentRecord[]> {
 
 export async function submitPayment(input: {
   user: SaaSUser;
+  planTier?: PlanTier;
   amountPkr?: number;
   method: PaymentMethod;
   senderAccount: string;
@@ -947,9 +1336,15 @@ export async function submitPayment(input: {
   note?: string;
 }): Promise<PaymentRecord> {
   const settings = await getSettings();
-  const amountPkr = input.amountPkr && input.amountPkr > 0
-    ? Math.round(input.amountPkr)
-    : settings.accountPricePkr;
+  const planTier: PlanTier =
+    input.planTier && input.planTier !== "free"
+      ? input.planTier
+      : "teacher_basic";
+  const planDef = getPlanByTier(planTier, settings);
+  const amountPkr =
+    input.amountPkr && input.amountPkr > 0
+      ? Math.round(input.amountPkr)
+      : planDef.pricePkr;
 
   const trx = input.transactionId.trim();
   if (!trx || trx.length < 4) {
@@ -973,6 +1368,7 @@ export async function submitPayment(input: {
     userName: input.user.fullName,
     userUsername: input.user.username,
     userPhone: input.user.phone,
+    planTier,
     amountPkr,
     method: input.method,
     senderAccount: input.senderAccount.trim(),
@@ -993,17 +1389,18 @@ export async function submitPayment(input: {
     await ensurePgReady();
     await getPool().query(
       `INSERT INTO saas_payments (
-        id, user_id, user_name, user_username, user_phone, amount_pkr, method,
+        id, user_id, user_name, user_username, user_phone, plan_tier, amount_pkr, method,
         sender_account, transaction_id, receipt_image, note, status,
         referral_commission_pkr, referrer_user_id, referrer_name, admin_note,
         created_at, reviewed_at, reviewed_by
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
       [
         record.id,
         record.userId,
         record.userName,
         record.userUsername,
         record.userPhone,
+        record.planTier,
         record.amountPkr,
         record.method,
         record.senderAccount,
@@ -1024,7 +1421,7 @@ export async function submitPayment(input: {
       input.user.id,
       input.user.username,
       "PAYMENT_SUBMITTED",
-      `Submitted Rs.${amountPkr} via ${input.method} (Trx: ${trx})`
+      `Submitted Rs.${amountPkr} for ${planDef.name} via ${input.method} (Trx: ${trx})`
     );
     return record;
   }
@@ -1037,10 +1434,10 @@ export async function submitPayment(input: {
       actorId: input.user.id,
       actorUsername: input.user.username,
       action: "PAYMENT_SUBMITTED",
-      details: `Submitted Rs.${amountPkr} via ${input.method} (Trx: ${trx})`,
+      details: `Submitted Rs.${amountPkr} for ${planDef.name} via ${input.method} (Trx: ${trx})`,
       createdAt: now,
     });
-    db.logs = db.logs.slice(0, 300);
+    db.logs = db.logs.slice(0, 500);
     await writeLocalDb(db);
     return record;
   });
@@ -1110,9 +1507,15 @@ export async function reviewPayment(input: {
       ? Math.round((payment.amountPkr * settings.referralCommissionPercent) / 100)
       : 0;
 
+    const activatedTier: PlanTier =
+      payment.planTier && payment.planTier !== "free"
+        ? payment.planTier
+        : "teacher_basic";
+    const activatedPlanDef = getPlanByTier(activatedTier, settings);
+
     await pool.query(
-      `UPDATE saas_users SET subscription_status='active', subscription_starts_at=$1, subscription_ends_at=$2 WHERE id=$3`,
-      [newStartIso, newEndIso, user.id]
+      `UPDATE saas_users SET subscription_status='active', plan_tier=$1, subscription_starts_at=$2, subscription_ends_at=$3 WHERE id=$4`,
+      [activatedTier, newStartIso, newEndIso, user.id]
     );
 
     if (payment.referrerUserId && commissionPkr > 0) {
@@ -1131,7 +1534,7 @@ export async function reviewPayment(input: {
       input.adminUser.id,
       input.adminUser.username,
       "PAYMENT_APPROVED",
-      `Approved Rs.${payment.amountPkr} for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Credited Rs.${commissionPkr} (${settings.referralCommissionPercent}%) referral to ${payment.referrerName}` : ""}`
+      `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Credited Rs.${commissionPkr} (${settings.referralCommissionPercent}%) referral to ${payment.referrerName}` : ""}`
     );
 
     return {
@@ -1176,7 +1579,14 @@ export async function reviewPayment(input: {
       ? new Date(user.subscriptionEndsAt).getTime()
       : 0;
     const baseMs = existingEndMs > nowMs ? existingEndMs : nowMs;
+    const activatedTier: PlanTier =
+      payment.planTier && payment.planTier !== "free"
+        ? payment.planTier
+        : "teacher_basic";
+    const activatedPlanDef = getPlanByTier(activatedTier, db.settings);
+
     user.subscriptionStatus = "active";
+    user.planTier = activatedTier;
     user.subscriptionStartsAt =
       user.subscriptionStartsAt && existingEndMs > nowMs
         ? user.subscriptionStartsAt
@@ -1208,10 +1618,10 @@ export async function reviewPayment(input: {
       actorId: input.adminUser.id,
       actorUsername: input.adminUser.username,
       action: "PAYMENT_APPROVED",
-      details: `Approved Rs.${payment.amountPkr} for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Credited Rs.${commissionPkr} (${db.settings.referralCommissionPercent}%) referral to ${payment.referrerName}` : ""}`,
+      details: `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Credited Rs.${commissionPkr} (${db.settings.referralCommissionPercent}%) referral to ${payment.referrerName}` : ""}`,
       createdAt: nowIso,
     });
-    db.logs = db.logs.slice(0, 300);
+    db.logs = db.logs.slice(0, 500);
     await writeLocalDb(db);
     return payment;
   });
@@ -1219,6 +1629,7 @@ export async function reviewPayment(input: {
 
 export async function recordManualApprovedPayment(input: {
   targetUserId: string;
+  planTier?: PlanTier;
   amountPkr: number;
   method: PaymentMethod;
   transactionId: string;
@@ -1233,6 +1644,7 @@ export async function recordManualApprovedPayment(input: {
     user: input.creditReferrer
       ? user
       : { ...user, referredByUserId: null },
+    planTier: input.planTier || "teacher_basic",
     amountPkr: input.amountPkr,
     method: input.method,
     senderAccount: "Admin Manual Entry",

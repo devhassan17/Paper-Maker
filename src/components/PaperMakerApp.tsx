@@ -237,6 +237,8 @@ export function PaperMakerApp() {
         watermarkLogo: next.watermarkLogo,
         watermarkOpacity: next.watermarkOpacity,
         watermarkSize: next.watermarkSize,
+        paperDesignStyle: next.paperDesignStyle,
+        customFooterNote: next.customFooterNote,
         medium: next.medium,
         board: next.board,
         model: next.model,
@@ -278,7 +280,12 @@ export function PaperMakerApp() {
 
       if (!res.ok || !data.paper) {
         const msg = data.error || "Failed to generate test paper.";
-        if (res.status === 402 || data.code === "UPGRADE_REQUIRED") {
+        if (
+          res.status === 402 ||
+          res.status === 429 ||
+          data.code === "UPGRADE_REQUIRED" ||
+          data.code === "DAILY_LIMIT_REACHED"
+        ) {
           setUpgradeRequiredMsg(msg);
           setErrorMsg(null);
           return;
@@ -381,7 +388,12 @@ export function PaperMakerApp() {
       const data = await res.json();
       if (!res.ok || !data.question) {
         const msg = data.error || "Failed to regenerate question.";
-        if (res.status === 402 || data.code === "UPGRADE_REQUIRED") {
+        if (
+          res.status === 402 ||
+          res.status === 429 ||
+          data.code === "UPGRADE_REQUIRED" ||
+          data.code === "DAILY_LIMIT_REACHED"
+        ) {
           setUpgradeRequiredMsg(msg);
           return;
         }
@@ -684,7 +696,7 @@ export function PaperMakerApp() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs no-print">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5">
           {/* Brand */}
-          <div className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
               <GraduationCap className="h-5 w-5" />
             </div>
@@ -694,21 +706,21 @@ export function PaperMakerApp() {
                   BISE Paper Maker
                 </h1>
                 <span className="hidden xl:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                  Lahore Board &amp; All Classes
+                  {currentUser.planLabel}
                 </span>
               </div>
               <p className="hidden md:block text-[11px] text-slate-500">
                 {currentUser.fullName} •{" "}
                 {isAdmin
-                  ? "Main Admin"
+                  ? "Main Admin (Unlimited)"
                   : currentUser.effectiveStatus === "active"
-                    ? `Pro Active (${currentUser.daysLeft}d left)`
+                    ? `Today: ${currentUser.dailyRemaining}/${currentUser.dailyLimit} left • ${currentUser.daysLeft}d active`
                     : currentUser.effectiveStatus === "trial"
-                      ? `Free Trial (${currentUser.trialRemaining}/${currentUser.trialLimit} papers left)`
+                      ? `Free Trial: ${currentUser.trialRemaining}/${currentUser.trialLimit} papers left`
                       : "Plan Expired — Upgrade"}
               </p>
             </div>
-          </div>
+          </Link>
 
           {/* Right Toolbar Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -875,6 +887,7 @@ export function PaperMakerApp() {
             onChange={handleConfigChange}
             onGenerate={handleGeneratePaper}
             isGenerating={isGenerating}
+            hasCustomDesign={currentUser.hasCustomDesign}
           />
         </div>
 
@@ -883,7 +896,7 @@ export function PaperMakerApp() {
           className={`flex-1 min-w-0 bg-slate-100 px-3 sm:px-6 lg:px-8 py-6 pb-16 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
             }`}
         >
-          {/* Upgrade / Free Trial Banner */}
+          {/* Upgrade / Daily Limit Banner */}
           {(upgradeRequiredMsg || !currentUser.canGenerate) && (
             <div className="no-print mx-auto max-w-[210mm] mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 px-4 py-3 text-xs text-slate-900 shadow-xs">
               <div className="flex items-start gap-2.5">
@@ -891,12 +904,14 @@ export function PaperMakerApp() {
                 <div>
                   <p className="font-bold text-slate-900">
                     {upgradeRequiredMsg ||
-                      `Upgrade to Teacher Pro (Rs. ${(saasSettings?.accountPricePkr ?? 1500).toLocaleString()} / ${saasSettings?.subscriptionDays ?? 30} days)`}
+                      (currentUser.limitReason === "daily_limit_reached"
+                        ? `Daily limit reached (${currentUser.papersToday}/${currentUser.dailyLimit} today on ${currentUser.planLabel}). Resets at midnight PKT or upgrade for higher daily limit!`
+                        : `Upgrade Plan: Individual Rs. ${(saasSettings?.accountPricePkr ?? 1500).toLocaleString()} (3/day) • Teacher Pro Rs. ${(saasSettings?.teacherProPricePkr ?? 3500).toLocaleString()} (6/day) • Academy Rs. ${(saasSettings?.academyStandardPricePkr ?? 7500).toLocaleString()} (10/day)`)}
                   </p>
                   <p className="text-[11px] text-slate-600 mt-0.5">
-                    Pay via JazzCash / EasyPaisa / Bank Transfer &amp; also earn{" "}
+                    Pay via JazzCash / EasyPaisa / Bank Transfer &amp; earn{" "}
                     {saasSettings?.referralCommissionPercent ?? 30}% referral
-                    commission on every teacher you invite!
+                    commission on every teacher or academy you invite!
                   </p>
                 </div>
               </div>
@@ -904,7 +919,7 @@ export function PaperMakerApp() {
                 href="/dashboard?tab=billing"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition shrink-0"
               >
-                Activate Pro Now
+                View Plans &amp; Upgrade
               </Link>
             </div>
           )}

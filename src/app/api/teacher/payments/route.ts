@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
 import { submitPayment } from "@/lib/db";
+import { getPlanByTier, isValidPaidPlanTier } from "@/lib/plans";
 import { getAuthenticatedContext } from "@/lib/session";
-import { PaymentMethod } from "@/types/saas";
+import { PaymentMethod, PlanTier } from "@/types/saas";
 
 const ALLOWED_METHODS: PaymentMethod[] = [
   "JazzCash",
@@ -20,12 +21,19 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json()) as {
+      planTier?: string;
       method?: PaymentMethod;
       senderAccount?: string;
       transactionId?: string;
       receiptImage?: string;
       note?: string;
     };
+
+    const planTier: PlanTier =
+      body.planTier && isValidPaidPlanTier(body.planTier)
+        ? body.planTier
+        : "teacher_basic";
+    const planDef = getPlanByTier(planTier, ctx.settings);
 
     const method: PaymentMethod = ALLOWED_METHODS.includes(
       body.method as PaymentMethod
@@ -35,7 +43,8 @@ export async function POST(req: NextRequest) {
 
     const payment = await submitPayment({
       user: ctx.user,
-      amountPkr: ctx.settings.accountPricePkr,
+      planTier,
+      amountPkr: planDef.pricePkr,
       method,
       senderAccount: body.senderAccount || ctx.user.phone || "",
       transactionId: body.transactionId || "",

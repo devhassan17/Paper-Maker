@@ -1,4 +1,13 @@
+import { GeneratedPaper } from "./paper";
+
 export type UserRole = "admin" | "teacher";
+
+export type PlanTier =
+  | "free"
+  | "teacher_basic"
+  | "teacher_pro"
+  | "academy_standard"
+  | "academy_enterprise";
 
 export type SubscriptionStatus = "trial" | "active" | "expired" | "suspended";
 
@@ -25,10 +34,14 @@ export interface SaaSUser {
   referredByUserId: string | null;
   referredByCode: string | null;
   subscriptionStatus: SubscriptionStatus;
+  planTier: PlanTier;
   subscriptionStartsAt: string | null;
   subscriptionEndsAt: string | null;
   papersGenerated: number;
+  papersTodayCount: number;
+  papersTodayDate: string;
   trialLimitOverride: number | null;
+  dailyLimitOverride: number | null;
   referralBalance: number;
   totalReferralEarned: number;
   totalReferralWithdrawn: number;
@@ -39,9 +52,21 @@ export interface SaaSUser {
 
 export interface PublicUser extends Omit<SaaSUser, "passwordHash"> {
   effectiveStatus: SubscriptionStatus;
+  effectivePlanTier: PlanTier;
+  planLabel: string;
   trialLimit: number;
   trialRemaining: number;
+  papersToday: number;
+  dailyLimit: number;
+  dailyRemaining: number;
+  hasCustomDesign: boolean;
   canGenerate: boolean;
+  limitReason:
+    | "ok"
+    | "trial_exhausted"
+    | "daily_limit_reached"
+    | "expired"
+    | "suspended";
   daysLeft: number;
 }
 
@@ -51,6 +76,7 @@ export interface PaymentRecord {
   userName: string;
   userUsername: string;
   userPhone: string;
+  planTier: PlanTier;
   amountPkr: number;
   method: PaymentMethod;
   senderAccount: string;
@@ -85,6 +111,13 @@ export interface PayoutRecord {
 
 export interface AppSettings {
   accountPricePkr: number;
+  teacherProPricePkr: number;
+  academyStandardPricePkr: number;
+  academyEnterprisePricePkr: number;
+  teacherBasicDailyLimit: number;
+  teacherProDailyLimit: number;
+  academyStandardDailyLimit: number;
+  academyEnterpriseDailyLimit: number;
   subscriptionDays: number;
   referralCommissionPercent: number;
   freeTrialPapers: number;
@@ -107,7 +140,47 @@ export interface ActivityLog {
   actorUsername: string;
   action: string;
   details: string;
+  ipAddress?: string;
+  userAgent?: string;
   createdAt: string;
+}
+
+export interface LoginLogRecord {
+  id: string;
+  userId: string | null;
+  username: string;
+  fullName: string;
+  role: string;
+  schoolName: string;
+  status: "success" | "failed";
+  reason: string;
+  ipAddress: string;
+  userAgent: string;
+  createdAt: string;
+}
+
+export interface GeneratedPaperLogSummary {
+  id: string;
+  userId: string;
+  username: string;
+  fullName: string;
+  schoolName: string;
+  board: string;
+  className: string;
+  subject: string;
+  medium: string;
+  totalMarks: number;
+  smartSyllabus: boolean;
+  includeBookB: boolean;
+  selectedChapters: string[];
+  modelUsed: string;
+  institutionName: string;
+  testTitle: string;
+  createdAt: string;
+}
+
+export interface GeneratedPaperLogFull extends GeneratedPaperLogSummary {
+  paperSnapshot: GeneratedPaper;
 }
 
 export interface RefereeSummary {

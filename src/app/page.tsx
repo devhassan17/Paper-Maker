@@ -1,5 +1,5 @@
-import { PaperMakerApp } from "@/components/PaperMakerApp";
+import { HomePageClient } from "@/components/HomePageClient";
 
-export default function Home() {
-  return <PaperMakerApp />;
+export default function HomePage() {
+  return <HomePageClient />;
 }

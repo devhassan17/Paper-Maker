@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
 import { setSessionCookie, toPublicUser } from "@/lib/auth";
-import { createUser, getSettings, recordUserLogin } from "@/lib/db";
+import {
+  createUser,
+  getSettings,
+  recordLoginEvent,
+  recordUserLogin,
+} from "@/lib/db";
+import { extractRequestMeta } from "@/lib/requestMeta";
 
 export async function POST(req: NextRequest) {
   await connection();
+  const meta = extractRequestMeta(req);
   try {
     const body = (await req.json()) as {
       username?: string;
@@ -30,6 +37,16 @@ export async function POST(req: NextRequest) {
 
     await recordUserLogin(user.id);
     await setSessionCookie(user);
+    await recordLoginEvent({
+      userId: user.id,
+      username: user.username,
+      fullName: user.fullName,
+      role: user.role,
+      schoolName: user.schoolName,
+      status: "success",
+      reason: "New account signup",
+      ...meta,
+    });
     const settings = await getSettings();
 
     return NextResponse.json({

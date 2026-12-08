@@ -21,11 +21,13 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { getPaidPlans, getPlanByTier, isValidPaidPlanTier } from "@/lib/plans";
 import {
   AppSettings,
   PaymentMethod,
   PaymentRecord,
   PayoutRecord,
+  PlanTier,
   PublicUser,
   RefereeSummary,
 } from "@/types/saas";
@@ -44,11 +46,15 @@ export function TeacherDashboardClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as TeacherTab) || "referrals";
+  const initialPlanParam = (searchParams.get("plan") || "").trim();
 
   const [tab, setTab] = useState<TeacherTab>(
     ["referrals", "billing", "payouts", "profile"].includes(initialTab)
       ? initialTab
       : "referrals"
+  );
+  const [selectedPlanTier, setSelectedPlanTier] = useState<PlanTier>(
+    isValidPaidPlanTier(initialPlanParam) ? initialPlanParam : "teacher_basic"
   );
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,6 +93,17 @@ export function TeacherDashboardClient() {
     }, 3500);
   };
 
+  const applyDashboardData = useCallback((json: DashboardResponse) => {
+    setData(json);
+    setFullName(json.user.fullName);
+    setPhone(json.user.phone);
+    setSchoolName(json.user.schoolName);
+    setEmail(json.user.email);
+    setSenderAccount((prev) => prev || json.user.phone || "");
+    setPayoutTitle((prev) => prev || json.user.fullName || "");
+    setPayoutNumber((prev) => prev || json.user.phone || "");
+  }, []);
+
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -101,25 +118,42 @@ export function TeacherDashboardClient() {
         setError(json.error || "Failed to load dashboard.");
         return;
       }
-      setData(json);
-      setFullName(json.user.fullName);
-      setPhone(json.user.phone);
-      setSchoolName(json.user.schoolName);
-      setEmail(json.user.email);
-      setSenderAccount((prev) => prev || json.user.phone || "");
-      setPayoutTitle((prev) => prev || json.user.fullName || "");
-      setPayoutNumber((prev) => prev || json.user.phone || "");
+      applyDashboardData(json);
     } catch {
       setError("Network error while loading your Teacher Portal.");
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, applyDashboardData]);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
-    loadDashboard();
-  }, [loadDashboard]);
+    let active = true;
+    fetch("/api/teacher/dashboard")
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        const json = (await res.json()) as DashboardResponse & { error?: string };
+        if (!active) return;
+        setOrigin(window.location.origin);
+        if (!res.ok) {
+          setError(json.error || "Failed to load dashboard.");
+        } else {
+          applyDashboardData(json);
+        }
+      })
+      .catch(() => {
+        if (active) setError("Network error while loading your Teacher Portal.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [router, applyDashboardData]);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -164,6 +198,7 @@ export function TeacherDashboardClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          planTier: selectedPlanTier,
           method: payMethod,
           senderAccount,
           transactionId,
@@ -301,7 +336,7 @@ export function TeacherDashboardClient() {
 
           <div className="flex items-center gap-2">
             <Link
-              href="/"
+              href="/studio"
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -367,9 +402,9 @@ export function TeacherDashboardClient() {
                 }
               >
                 {user.role === "admin"
-                  ? "Super Admin"
+                  ? "Main Admin"
                   : user.effectiveStatus === "active"
-                    ? `Pro Active (${user.daysLeft}d left)`
+                    ? `${user.planLabel} (${user.daysLeft}d left)`
                     : user.effectiveStatus === "trial"
                       ? `Free Trial (${user.trialRemaining}/${user.trialLimit} left)`
                       : user.effectiveStatus === "suspended"
@@ -378,7 +413,9 @@ export function TeacherDashboardClient() {
               </span>
             </div>
             <p className="mt-2 text-xs text-slate-500">
-              {user.papersGenerated} AI papers generated
+              {user.effectiveStatus === "active" && user.role !== "admin"
+                ? `Today: ${user.papersToday}/${user.dailyLimit} papers • Total: ${user.papersGenerated}`
+                : `${user.papersGenerated} AI papers generated`}
             </p>
           </div>
 
@@ -619,24 +656,80 @@ export function TeacherDashboardClient() {
         )}
 
         {/* TAB 2: BILLING & UPGRADE */}
-        {tab === "billing" && (
+        {tab === "billing" && (() => {
+          const paidPlans = getPaidPlans(settings);
+          const chosenPlan = getPlanByTier(selectedPlanTier, settings);
+          return (
+          <div className="space-y-6">
+            {/* Step 1: Choose Plan Tier */}
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900 mb-3">
+                1. Choose Your Teacher or Academy Plan ({settings.subscriptionDays} Days)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {paidPlans.map((pl) => {
+                  const selected = pl.tier === selectedPlanTier;
+                  return (
+                    <button
+                      key={pl.tier}
+                      type="button"
+                      onClick={() => setSelectedPlanTier(pl.tier)}
+                      className={
+                        selected
+                          ? "text-left rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 p-4 shadow-sm transition"
+                          : "text-left rounded-2xl border border-slate-200 bg-white p-4 hover:border-emerald-300 transition"
+                      }
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                          {pl.audience}
+                        </span>
+                        {pl.hasCustomDesign && (
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-extrabold text-indigo-800">
+                            Own Design
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-sm font-extrabold text-slate-900">
+                        {pl.name}
+                      </div>
+                      <div className="mt-1.5 text-xl font-black text-slate-900">
+                        Rs. {pl.pricePkr.toLocaleString()}
+                        <span className="text-[11px] font-medium text-slate-500">
+                          {" "}/ mo
+                        </span>
+                      </div>
+                      <div className="mt-1.5 text-xs font-bold text-emerald-700">
+                        {pl.dailyLimit} AI Papers / Day
+                      </div>
+                      {pl.hasCustomDesign && (
+                        <div className="mt-0.5 text-[10px] text-indigo-700 font-semibold">
+                          + Custom Academy Paper Layout &amp; Footer
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Payment Instructions */}
             <div className="lg:col-span-5 space-y-4">
               <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-2xs">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    Monthly Teacher Pro Plan
+                    {chosenPlan.name}
                   </span>
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                    {settings.subscriptionDays} Days Unlimited
+                    {chosenPlan.dailyLimit} Papers / Day
                   </span>
                 </div>
                 <div className="mt-2 text-3xl font-black text-slate-900">
-                  Rs. {settings.accountPricePkr.toLocaleString()}
+                  Rs. {chosenPlan.pricePkr.toLocaleString()}
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  Send Rs. {settings.accountPricePkr.toLocaleString()} to any
+                  Send Rs. {chosenPlan.pricePkr.toLocaleString()} to any
                   official account below and submit your Transaction ID (Trx ID)
                   for quick activation.
                 </p>
@@ -732,8 +825,8 @@ export function TeacherDashboardClient() {
                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4"
               >
                 <h3 className="text-sm font-bold text-slate-900">
-                  Submit Rs. {settings.accountPricePkr.toLocaleString()} Payment
-                  Proof
+                  2. Submit Rs. {chosenPlan.pricePkr.toLocaleString()} Payment
+                  Proof ({chosenPlan.name})
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -846,7 +939,9 @@ export function TeacherDashboardClient() {
                       >
                         <div>
                           <div className="font-bold text-slate-900">
-                            Rs. {p.amountPkr.toLocaleString()} • {p.method}
+                            Rs. {p.amountPkr.toLocaleString()} •{" "}
+                            {getPlanByTier(p.planTier, settings).shortName} •{" "}
+                            {p.method}
                           </div>
                           <div className="text-[11px] text-slate-500">
                             Trx: <span className="font-mono">{p.transactionId}</span>{" "}
@@ -880,7 +975,9 @@ export function TeacherDashboardClient() {
               </div>
             </div>
           </div>
-        )}
+          </div>
+          );
+        })()}
 
         {/* TAB 3: PAYOUTS */}
         {tab === "payouts" && (

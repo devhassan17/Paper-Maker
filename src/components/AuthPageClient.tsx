@@ -34,12 +34,13 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const refFromUrl = (searchParams.get("ref") || "").trim().toUpperCase();
+  const planFromUrl = (searchParams.get("plan") || "").trim();
 
   const [plan, setPlan] = useState<PublicPlanInfo>({
     accountPricePkr: 1500,
     subscriptionDays: 30,
     referralCommissionPercent: 30,
-    freeTrialPapers: 2,
+    freeTrialPapers: 3,
   });
 
   // Login fields
@@ -72,11 +73,11 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
             setPlan(d.settings);
           }
           if (d.authenticated && d.user) {
-            router.replace(d.user.role === "admin" ? "/admin" : "/");
+            router.replace(d.user.role === "admin" ? "/admin" : "/studio");
           }
         }
       )
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -98,14 +99,14 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
         mode === "login"
           ? { identifier, password }
           : {
-              fullName,
-              username,
-              email,
-              phone,
-              schoolName,
-              password,
-              referralCode,
-            };
+            fullName,
+            username,
+            email,
+            phone,
+            schoolName,
+            password,
+            referralCode,
+          };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -125,8 +126,12 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 
       if (data.user.role === "admin") {
         router.push("/admin");
+      } else if (mode === "signup" && planFromUrl) {
+        router.push(
+          `/dashboard?tab=billing&plan=${encodeURIComponent(planFromUrl)}`
+        );
       } else {
-        router.push("/");
+        router.push("/studio");
       }
       router.refresh();
     } catch {
@@ -482,4 +487,3 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
     </div>
   );
 }
-

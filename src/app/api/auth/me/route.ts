@@ -17,6 +17,13 @@ export async function GET() {
       user: null,
       settings: {
         accountPricePkr: settings.accountPricePkr,
+        teacherProPricePkr: settings.teacherProPricePkr,
+        academyStandardPricePkr: settings.academyStandardPricePkr,
+        academyEnterprisePricePkr: settings.academyEnterprisePricePkr,
+        teacherBasicDailyLimit: settings.teacherBasicDailyLimit,
+        teacherProDailyLimit: settings.teacherProDailyLimit,
+        academyStandardDailyLimit: settings.academyStandardDailyLimit,
+        academyEnterpriseDailyLimit: settings.academyEnterpriseDailyLimit,
         subscriptionDays: settings.subscriptionDays,
         referralCommissionPercent: settings.referralCommissionPercent,
         freeTrialPapers: settings.freeTrialPapers,

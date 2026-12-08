@@ -1,6 +1,13 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { AppSettings, PublicUser, SaaSUser, SubscriptionStatus } from "@/types/saas";
+import {
+  AppSettings,
+  PlanTier,
+  PublicUser,
+  SaaSUser,
+  SubscriptionStatus,
+} from "@/types/saas";
+import { getPakistanDateString, getPlanByTier } from "./plans";
 
 export const SESSION_COOKIE_NAME = "bise_saas_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -119,6 +126,7 @@ export async function getSessionPayload(): Promise<SessionPayload | null> {
 
 export function toPublicUser(user: SaaSUser, settings: AppSettings): PublicUser {
   const now = Date.now();
+  const todayPkt = getPakistanDateString();
   const trialLimit =
     typeof user.trialLimitOverride === "number" && user.trialLimitOverride >= 0
       ? user.trialLimitOverride
@@ -153,12 +161,64 @@ export function toPublicUser(user: SaaSUser, settings: AppSettings): PublicUser 
     daysLeft = 0;
   }
 
+  const effectivePlanTier: PlanTier =
+    user.role === "admin"
+      ? "academy_enterprise"
+      : effectiveStatus === "active"
+        ? user.planTier && user.planTier !== "free"
+          ? user.planTier
+          : "teacher_basic"
+        : "free";
+
+  const planDef = getPlanByTier(effectivePlanTier, settings);
+  const planLabel = user.role === "admin" ? "Main Admin" : planDef.name;
+
+  const papersToday =
+    user.papersTodayDate === todayPkt ? Math.max(0, user.papersTodayCount) : 0;
+
+  const dailyLimit =
+    user.role === "admin"
+      ? 9999
+      : typeof user.dailyLimitOverride === "number" && user.dailyLimitOverride >= 0
+        ? user.dailyLimitOverride
+        : planDef.dailyLimit;
+
+  const dailyRemaining = Math.max(0, dailyLimit - papersToday);
   const trialRemaining = Math.max(0, trialLimit - user.papersGenerated);
 
-  const canGenerate =
+  const hasCustomDesign =
     user.role === "admin" ||
-    effectiveStatus === "active" ||
-    (effectiveStatus === "trial" && trialRemaining > 0);
+    (effectiveStatus === "active" && planDef.hasCustomDesign);
+
+  let canGenerate = false;
+  let limitReason: PublicUser["limitReason"] = "ok";
+
+  if (user.role === "admin") {
+    canGenerate = true;
+    limitReason = "ok";
+  } else if (effectiveStatus === "suspended") {
+    canGenerate = false;
+    limitReason = "suspended";
+  } else if (effectiveStatus === "active") {
+    if (dailyRemaining > 0) {
+      canGenerate = true;
+      limitReason = "ok";
+    } else {
+      canGenerate = false;
+      limitReason = "daily_limit_reached";
+    }
+  } else if (effectiveStatus === "trial") {
+    if (trialRemaining > 0) {
+      canGenerate = true;
+      limitReason = "ok";
+    } else {
+      canGenerate = false;
+      limitReason = "trial_exhausted";
+    }
+  } else {
+    canGenerate = false;
+    limitReason = "expired";
+  }
 
   // Strip passwordHash safely
   const { passwordHash: _ignored, ...rest } = user;
@@ -167,9 +227,16 @@ export function toPublicUser(user: SaaSUser, settings: AppSettings): PublicUser 
   return {
     ...rest,
     effectiveStatus,
+    effectivePlanTier,
+    planLabel,
     trialLimit,
     trialRemaining,
+    papersToday,
+    dailyLimit,
+    dailyRemaining,
+    hasCustomDesign,
     canGenerate,
+    limitReason,
     daysLeft,
   };
 }

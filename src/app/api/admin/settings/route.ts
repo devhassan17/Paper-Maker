@@ -20,6 +20,38 @@ export async function PATCH(req: NextRequest) {
     const settingsPatch: Partial<AppSettings> = {};
     if (body.accountPricePkr !== undefined)
       settingsPatch.accountPricePkr = Math.max(0, Number(body.accountPricePkr));
+    if (body.teacherProPricePkr !== undefined)
+      settingsPatch.teacherProPricePkr = Math.max(0, Number(body.teacherProPricePkr));
+    if (body.academyStandardPricePkr !== undefined)
+      settingsPatch.academyStandardPricePkr = Math.max(
+        0,
+        Number(body.academyStandardPricePkr)
+      );
+    if (body.academyEnterprisePricePkr !== undefined)
+      settingsPatch.academyEnterprisePricePkr = Math.max(
+        0,
+        Number(body.academyEnterprisePricePkr)
+      );
+    if (body.teacherBasicDailyLimit !== undefined)
+      settingsPatch.teacherBasicDailyLimit = Math.max(
+        1,
+        Number(body.teacherBasicDailyLimit)
+      );
+    if (body.teacherProDailyLimit !== undefined)
+      settingsPatch.teacherProDailyLimit = Math.max(
+        1,
+        Number(body.teacherProDailyLimit)
+      );
+    if (body.academyStandardDailyLimit !== undefined)
+      settingsPatch.academyStandardDailyLimit = Math.max(
+        1,
+        Number(body.academyStandardDailyLimit)
+      );
+    if (body.academyEnterpriseDailyLimit !== undefined)
+      settingsPatch.academyEnterpriseDailyLimit = Math.max(
+        1,
+        Number(body.academyEnterpriseDailyLimit)
+      );
     if (body.subscriptionDays !== undefined)
       settingsPatch.subscriptionDays = Math.max(1, Number(body.subscriptionDays));
     if (body.referralCommissionPercent !== undefined)

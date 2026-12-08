@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { addActivityLog, incrementPapersGenerated } from "@/lib/db";
+import {
+  addActivityLog,
+  incrementPapersGenerated,
+  recordGeneratedPaperLog,
+} from "@/lib/db";
 import {
   buildGeneratePaperPrompt,
   createGeminiClient,
   generateStructuredWithFallback,
   PAPER_RESPONSE_SCHEMA,
 } from "@/lib/gemini";
+import { extractRequestMeta } from "@/lib/requestMeta";
 import { getAuthenticatedContext } from "@/lib/session";
 import {
   BookBSection,
@@ -113,12 +118,17 @@ export async function POST(req: NextRequest) {
     }
 
     if (!authCtx.publicUser.canGenerate) {
+      const reason = authCtx.publicUser.limitReason;
+      const errorText =
+        reason === "daily_limit_reached"
+          ? `Daily limit reached (${authCtx.publicUser.papersToday}/${authCtx.publicUser.dailyLimit} papers today on ${authCtx.publicUser.planLabel}). Your daily limit resets at midnight PKT — or upgrade to a higher plan (6, 10, or 25 papers/day) in Billing.`
+          : `Your free trial (${authCtx.publicUser.trialLimit} free papers) has ended or your monthly subscription expired. Choose an Individual Teacher (Rs. ${authCtx.settings.accountPricePkr.toLocaleString()}/mo) or Academy (Rs. ${authCtx.settings.academyStandardPricePkr.toLocaleString()}/mo) plan in Billing.`;
       return NextResponse.json(
         {
-          error: `Your free trial (${authCtx.publicUser.trialLimit} papers) has ended or your monthly plan expired. Please activate your Rs. ${authCtx.settings.accountPricePkr.toLocaleString()} / ${authCtx.settings.subscriptionDays}-day Teacher Pro account in Billing.`,
-          code: "UPGRADE_REQUIRED",
+          error: errorText,
+          code: reason === "daily_limit_reached" ? "DAILY_LIMIT_REACHED" : "UPGRADE_REQUIRED",
         },
-        { status: 402 }
+        { status: reason === "daily_limit_reached" ? 429 : 402 }
       );
     }
 
@@ -351,12 +361,19 @@ export async function POST(req: NextRequest) {
       bookBSections,
     };
 
+    const reqMeta = extractRequestMeta(req);
     await incrementPapersGenerated(authCtx.user.id);
+    await recordGeneratedPaperLog({
+      user: authCtx.user,
+      paper,
+      modelUsed: modelName,
+    });
     await addActivityLog(
       authCtx.user.id,
       authCtx.user.username,
       "PAPER_GENERATED",
-      `${config.className} ${config.subject} (${marks.totalMarks} marks, ${config.medium})`
+      `${config.board} • ${config.className} ${config.subject} (${marks.totalMarks} marks, ${config.medium}${config.smartSyllabus ? ", ALP" : ""}${config.includeBookB ? ", +Book B" : ""})`,
+      reqMeta
     );
 
     return NextResponse.json({ paper });

@@ -66,6 +66,8 @@ export interface PaperConfig {
   watermarkLogo?: string;
   watermarkOpacity?: number;
   watermarkSize?: number;
+  paperDesignStyle?: "classic" | "academy-modern" | "school-double";
+  customFooterNote?: string;
   includeAnswerKey: boolean;
   showSourceTags: boolean;
   mcq: McqConfig;

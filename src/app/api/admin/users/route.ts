@@ -9,7 +9,7 @@ import {
   updateUserFields,
 } from "@/lib/db";
 import { requireAdminContext } from "@/lib/session";
-import { SubscriptionStatus, UserRole } from "@/types/saas";
+import { PlanTier, SubscriptionStatus, UserRole } from "@/types/saas";
 
 export async function POST(req: NextRequest) {
   await connection();
@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
       referralCodeUsed?: string;
       role?: UserRole;
       subscriptionStatus?: SubscriptionStatus;
+      planTier?: PlanTier;
       subscriptionDays?: number;
       notes?: string;
     };
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest) {
       referralCodeUsed: body.referralCodeUsed || "",
       role: body.role || "teacher",
       subscriptionStatus: body.subscriptionStatus || "trial",
+      planTier: body.planTier,
       subscriptionDays: body.subscriptionDays || ctx.settings.subscriptionDays,
       notes: body.notes || "",
     });
@@ -81,8 +83,10 @@ export async function PATCH(req: NextRequest) {
       password?: string;
       referralCode?: string;
       subscriptionStatus?: SubscriptionStatus;
+      planTier?: PlanTier;
       subscriptionEndsAt?: string | null;
       trialLimitOverride?: number | null;
+      dailyLimitOverride?: number | null;
       referralBalance?: number;
       totalReferralEarned?: number;
       notes?: string;
@@ -106,6 +110,10 @@ export async function PATCH(req: NextRequest) {
       const baseMs = existingEndMs > nowMs ? existingEndMs : nowMs;
       const updated = await updateUserFields(target.id, {
         subscriptionStatus: "active",
+        planTier:
+          target.planTier && target.planTier !== "free"
+            ? target.planTier
+            : "teacher_basic",
         subscriptionStartsAt:
           target.subscriptionStartsAt && existingEndMs > nowMs
             ? target.subscriptionStartsAt
@@ -170,8 +178,10 @@ export async function PATCH(req: NextRequest) {
       password: body.password,
       referralCode: body.referralCode,
       subscriptionStatus: body.subscriptionStatus,
+      planTier: body.planTier,
       subscriptionEndsAt: body.subscriptionEndsAt,
       trialLimitOverride: body.trialLimitOverride,
+      dailyLimitOverride: body.dailyLimitOverride,
       referralBalance: body.referralBalance,
       totalReferralEarned: body.totalReferralEarned,
       notes: body.notes,

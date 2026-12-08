@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
 import { recordManualApprovedPayment, reviewPayment } from "@/lib/db";
 import { requireAdminContext } from "@/lib/session";
-import { PaymentMethod } from "@/types/saas";
+import { PaymentMethod, PlanTier } from "@/types/saas";
 
 export async function PATCH(req: NextRequest) {
   await connection();
@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       targetUserId?: string;
+      planTier?: PlanTier;
       amountPkr?: number;
       method?: PaymentMethod;
       transactionId?: string;
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
 
     const payment = await recordManualApprovedPayment({
       targetUserId: body.targetUserId,
+      planTier: body.planTier || "teacher_basic",
       amountPkr: Number(body.amountPkr || ctx.settings.accountPricePkr),
       method: body.method || "Cash / Manual",
       transactionId: body.transactionId || `MANUAL-${Date.now()}`,
