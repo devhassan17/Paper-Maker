@@ -512,8 +512,8 @@ function mapPgPaperLogSummary(r: Record<string, unknown>): GeneratedPaperLogSumm
   const rawScope = String(r.syllabus_scope ?? "");
   const syllabusScope: SyllabusScopeType =
     rawScope === "Full Book" ||
-      rawScope === "Half Book" ||
-      rawScope === "Chapter-wise"
+    rawScope === "Half Book" ||
+    rawScope === "Chapter-wise"
       ? rawScope
       : computeSyllabusScope(className, subject, selectedChapters, smartSyllabus);
 
@@ -573,21 +573,21 @@ async function readLocalDb(): Promise<LocalDbSchema> {
     const db: LocalDbSchema = {
       users: Array.isArray(parsed.users)
         ? parsed.users.map((u) => ({
-          ...u,
-          planTier: u.planTier || (u.subscriptionStatus === "active" ? "teacher_basic" : "free"),
-          papersTodayCount: Number(u.papersTodayCount ?? 0),
-          papersTodayDate: u.papersTodayDate || "",
-          dailyLimitOverride: u.dailyLimitOverride ?? null,
-        }))
+            ...u,
+            planTier: u.planTier || (u.subscriptionStatus === "active" ? "teacher_basic" : "free"),
+            papersTodayCount: Number(u.papersTodayCount ?? 0),
+            papersTodayDate: u.papersTodayDate || "",
+            dailyLimitOverride: u.dailyLimitOverride ?? null,
+          }))
         : [],
       payments: Array.isArray(parsed.payments)
         ? parsed.payments.map((p) => ({
-          ...p,
-          planTier: p.planTier || "teacher_basic",
-          nestedReferralCommissionPkr: Number(p.nestedReferralCommissionPkr ?? 0),
-          nestedReferrerUserId: p.nestedReferrerUserId ?? null,
-          nestedReferrerName: p.nestedReferrerName ?? "",
-        }))
+            ...p,
+            planTier: p.planTier || "teacher_basic",
+            nestedReferralCommissionPkr: Number(p.nestedReferralCommissionPkr ?? 0),
+            nestedReferrerUserId: p.nestedReferrerUserId ?? null,
+            nestedReferrerName: p.nestedReferrerName ?? "",
+          }))
         : [],
       payouts: Array.isArray(parsed.payouts) ? parsed.payouts : [],
       settings: mergeSettings(parsed.settings),
@@ -1018,12 +1018,12 @@ export async function deleteGeneratedPaperLog(
     const res =
       requester.role === "admin"
         ? await getPool().query(`DELETE FROM saas_paper_logs WHERE id = $1`, [
-          id,
-        ])
+            id,
+          ])
         : await getPool().query(
-          `DELETE FROM saas_paper_logs WHERE id = $1 AND user_id = $2`,
-          [id, requester.id]
-        );
+            `DELETE FROM saas_paper_logs WHERE id = $1 AND user_id = $2`,
+            [id, requester.id]
+          );
     return (res.rowCount ?? 0) > 0;
   }
   return withLocalLock(async () => {
@@ -1549,12 +1549,12 @@ export async function listPayments(userId?: string): Promise<PaymentRecord[]> {
     await ensurePgReady();
     const res = userId
       ? await getPool().query(
-        `SELECT * FROM saas_payments WHERE user_id = $1 ORDER BY created_at DESC`,
-        [userId]
-      )
+          `SELECT * FROM saas_payments WHERE user_id = $1 ORDER BY created_at DESC`,
+          [userId]
+        )
       : await getPool().query(
-        `SELECT * FROM saas_payments ORDER BY created_at DESC`
-      );
+          `SELECT * FROM saas_payments ORDER BY created_at DESC`
+        );
     return res.rows.map(mapPgPayment);
   }
   return withLocalLock(async () => {
@@ -1952,12 +1952,12 @@ export async function listPayouts(userId?: string): Promise<PayoutRecord[]> {
     await ensurePgReady();
     const res = userId
       ? await getPool().query(
-        `SELECT * FROM saas_payouts WHERE user_id = $1 ORDER BY created_at DESC`,
-        [userId]
-      )
+          `SELECT * FROM saas_payouts WHERE user_id = $1 ORDER BY created_at DESC`,
+          [userId]
+        )
       : await getPool().query(
-        `SELECT * FROM saas_payouts ORDER BY created_at DESC`
-      );
+          `SELECT * FROM saas_payouts ORDER BY created_at DESC`
+        );
     return res.rows.map(mapPgPayout);
   }
   return withLocalLock(async () => {

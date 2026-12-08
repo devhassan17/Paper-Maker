@@ -78,7 +78,7 @@ export function HomePageClient() {
           }
         }
       )
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       active = false;
     };

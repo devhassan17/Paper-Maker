@@ -74,11 +74,11 @@ export async function PATCH(req: NextRequest) {
     const body = (await req.json()) as {
       userId?: string;
       quickAction?:
-      | "activate_30d"
-      | "suspend"
-      | "unsuspend"
-      | "make_partner"
-      | "remove_partner";
+        | "activate_30d"
+        | "suspend"
+        | "unsuspend"
+        | "make_partner"
+        | "remove_partner";
       username?: string;
       email?: string;
       fullName?: string;
