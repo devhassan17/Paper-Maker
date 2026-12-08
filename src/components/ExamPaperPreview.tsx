@@ -403,9 +403,8 @@ export function ExamPaperPreview({
       {!showAnswerKey && (
         <div
           ref={paperRef}
-          className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-4 py-5 sm:px-10 sm:py-9 ${
-            isUrduOnly ? "font-exam-ur" : "font-exam-en"
-          } ${compactMode ? "exam-compact" : ""}`}
+          className={`exam-paper-sheet relative overflow-hidden mx-auto w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-4 py-5 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+            } ${compactMode ? "exam-compact" : ""}`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
           {/* Optional Centered Logo & Text Watermark */}
@@ -497,90 +496,90 @@ export function ExamPaperPreview({
               }
             >
 
-            {/* Meta Bar: Time, Marks, Date */}
-            <div
-              className="grid grid-cols-3 gap-2 pt-2 text-xs sm:text-[13px] font-semibold"
-              dir={isUrduOnly ? "rtl" : "ltr"}
-            >
-              <div className={isUrduOnly ? "text-right" : "text-left"}>
-                {isUrduOnly ? (
-                  <span>وقت: {config.timeAllowed}</span>
-                ) : (
-                  <span>Time Allowed: {config.timeAllowed}</span>
-                )}
+              {/* Meta Bar: Time, Marks, Date */}
+              <div
+                className="grid grid-cols-3 gap-2 pt-2 text-xs sm:text-[13px] font-semibold"
+                dir={isUrduOnly ? "rtl" : "ltr"}
+              >
+                <div className={isUrduOnly ? "text-right" : "text-left"}>
+                  {isUrduOnly ? (
+                    <span>وقت: {config.timeAllowed}</span>
+                  ) : (
+                    <span>Time Allowed: {config.timeAllowed}</span>
+                  )}
+                </div>
+                <div className="text-center">
+                  {isUrduOnly ? (
+                    <span>تاریخ: {config.date}</span>
+                  ) : (
+                    <span>Date: {config.date}</span>
+                  )}
+                </div>
+                <div className={isUrduOnly ? "text-left" : "text-right"}>
+                  {isUrduOnly ? (
+                    <span>کل نمبر: {paper.totalMarks}</span>
+                  ) : (
+                    <span>Total Marks: {paper.totalMarks}</span>
+                  )}
+                </div>
               </div>
-              <div className="text-center">
-                {isUrduOnly ? (
-                  <span>تاریخ: {config.date}</span>
-                ) : (
-                  <span>Date: {config.date}</span>
-                )}
-              </div>
-              <div className={isUrduOnly ? "text-left" : "text-right"}>
-                {isUrduOnly ? (
-                  <span>کل نمبر: {paper.totalMarks}</span>
-                ) : (
-                  <span>Total Marks: {paper.totalMarks}</span>
-                )}
-              </div>
-            </div>
 
-            {/* Syllabus Scope Line */}
-            {(config.selectedChapters.length > 0 ||
-              config.customTopics ||
-              config.smartSyllabus) && (
-                <div className="mt-2 border-t border-dashed border-slate-400 pt-1.5 text-[11px] text-slate-700 text-center">
-                  <span className="font-semibold">
-                    {isUrduOnly ? "نصاب: " : "Syllabus: "}
-                  </span>
-                  {config.smartSyllabus && (
-                    <span className="font-bold">
-                      {isUrduOnly
-                        ? "سمارٹ سلیبس (ALP) • "
-                        : "Smart Syllabus (ALP / PECTAA) • "}
+              {/* Syllabus Scope Line */}
+              {(config.selectedChapters.length > 0 ||
+                config.customTopics ||
+                config.smartSyllabus) && (
+                  <div className="mt-2 border-t border-dashed border-slate-400 pt-1.5 text-[11px] text-slate-700 text-center">
+                    <span className="font-semibold">
+                      {isUrduOnly ? "نصاب: " : "Syllabus: "}
                     </span>
-                  )}
-                  {config.includeBookB && /english|urdu/i.test(config.subject) && (
-                    <span className="font-bold">
-                      {/urdu/i.test(config.subject)
-                        ? "اردو ب (قواعد و انشاء) شامل • "
-                        : "+ English B (Grammar & Composition) • "}
+                    {config.smartSyllabus && (
+                      <span className="font-bold">
+                        {isUrduOnly
+                          ? "سمارٹ سلیبس (ALP) • "
+                          : "Smart Syllabus (ALP / PECTAA) • "}
+                      </span>
+                    )}
+                    {config.includeBookB && /english|urdu/i.test(config.subject) && (
+                      <span className="font-bold">
+                        {/urdu/i.test(config.subject)
+                          ? "اردو ب (قواعد و انشاء) شامل • "
+                          : "+ English B (Grammar & Composition) • "}
+                      </span>
+                    )}
+                    {config.selectedChapters.length > 0
+                      ? config.selectedChapters
+                        .map((c) => c.split(":")[0])
+                        .join(", ")
+                      : ""}
+                    {config.customTopics
+                      ? `${config.selectedChapters.length > 0 ? " | " : ""}${config.customTopics}`
+                      : ""}
+                  </div>
+                )}
+
+              {/* Student Info Strip */}
+              {config.showStudentFields && (
+                <div className="mt-2.5 border-t border-black pt-2.5 grid grid-cols-3 gap-4 text-xs sm:text-[13px] font-medium">
+                  <div className="flex items-end gap-1.5">
+                    <span className="shrink-0">
+                      {isUrduOnly ? "نام طالب علم:" : "Student Name:"}
                     </span>
-                  )}
-                  {config.selectedChapters.length > 0
-                    ? config.selectedChapters
-                      .map((c) => c.split(":")[0])
-                      .join(", ")
-                    : ""}
-                  {config.customTopics
-                    ? `${config.selectedChapters.length > 0 ? " | " : ""}${config.customTopics}`
-                    : ""}
+                    <span className="flex-1 border-b border-black/70 h-4" />
+                  </div>
+                  <div className="flex items-end gap-1.5">
+                    <span className="shrink-0">
+                      {isUrduOnly ? "رول نمبر:" : "Roll No:"}
+                    </span>
+                    <span className="flex-1 border-b border-black/70 h-4" />
+                  </div>
+                  <div className="flex items-end gap-1.5">
+                    <span className="shrink-0">
+                      {isUrduOnly ? "سیکشن:" : "Section:"}
+                    </span>
+                    <span className="flex-1 border-b border-black/70 h-4" />
+                  </div>
                 </div>
               )}
-
-            {/* Student Info Strip */}
-            {config.showStudentFields && (
-              <div className="mt-2.5 border-t border-black pt-2.5 grid grid-cols-3 gap-4 text-xs sm:text-[13px] font-medium">
-                <div className="flex items-end gap-1.5">
-                  <span className="shrink-0">
-                    {isUrduOnly ? "نام طالب علم:" : "Student Name:"}
-                  </span>
-                  <span className="flex-1 border-b border-black/70 h-4" />
-                </div>
-                <div className="flex items-end gap-1.5">
-                  <span className="shrink-0">
-                    {isUrduOnly ? "رول نمبر:" : "Roll No:"}
-                  </span>
-                  <span className="flex-1 border-b border-black/70 h-4" />
-                </div>
-                <div className="flex items-end gap-1.5">
-                  <span className="shrink-0">
-                    {isUrduOnly ? "سیکشن:" : "Section:"}
-                  </span>
-                  <span className="flex-1 border-b border-black/70 h-4" />
-                </div>
-              </div>
-            )}
             </div>
           </header>
 
@@ -1845,8 +1844,8 @@ export function ExamPaperPreview({
                       {sec.passageText && (
                         <div
                           className={`mb-2.5 rounded border border-slate-300 bg-slate-50/60 px-3 py-2 text-[13.5px] leading-relaxed ${isUrduOnly
-                              ? "font-exam-ur text-right"
-                              : "text-justify"
+                            ? "font-exam-ur text-right"
+                            : "text-justify"
                             }`}
                           dir={isUrduOnly ? "rtl" : "ltr"}
                         >
@@ -1910,9 +1909,8 @@ export function ExamPaperPreview({
       {showAnswerKey && (
         <div
           ref={answerKeyRef}
-          className={`exam-paper-sheet mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-4 py-5 sm:px-10 sm:py-9 ${
-            isUrduOnly ? "font-exam-ur" : "font-exam-en"
-          } ${compactMode ? "exam-compact" : ""}`}
+          className={`exam-paper-sheet mx-auto w-full max-w-[210mm] bg-white text-black shadow-xl ring-1 ring-slate-200 px-4 py-5 sm:px-10 sm:py-9 ${isUrduOnly ? "font-exam-ur" : "font-exam-en"
+            } ${compactMode ? "exam-compact" : ""}`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
           <div className="border-2 border-black p-3 mb-5 text-center">

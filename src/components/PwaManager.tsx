@@ -15,7 +15,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISS_KEY = "bise_pwa_install_dismissed_v1";
 
 function subscribeNoop() {
-  return () => {};
+  return () => { };
 }
 
 function getClientPlatformFlags(): string {
@@ -23,7 +23,7 @@ function getClientPlatformFlags(): string {
   const isStandalone =
     window.matchMedia?.("(display-mode: standalone)").matches ||
     (window.navigator as Navigator & { standalone?: boolean }).standalone ===
-      true;
+    true;
   if (isStandalone) return "standalone";
 
   try {
