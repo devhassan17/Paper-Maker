@@ -211,13 +211,12 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 
               <div className="rounded-2xl bg-amber-400/15 border border-amber-300/30 p-3.5">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-200">
-                  <Gift className="h-4 w-4" /> Earn {plan.referralCommissionPercent}% Direct +{" "}
-                  {plan.nestedReferralCommissionPercent ?? 5}% Nested Referral
+                  <Gift className="h-4 w-4" /> Earn {plan.referralCommissionPercent}% Direct Commission
                 </div>
                 <p className="mt-1 text-sm font-semibold text-white">
-                  Earn Rs. {commissionPkr.toLocaleString()} per direct referral +{" "}
-                  {plan.nestedReferralCommissionPercent ?? 5}% nested bonus when
-                  your referees invite others!
+                  Earn Rs. {commissionPkr.toLocaleString()}+ on every direct
+                  referral who activates a plan — free to join, single-tier
+                  direct sales only!
                 </p>
               </div>
             </div>
@@ -470,7 +469,25 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-slate-500">
+          <p className="mt-4 text-center text-[11px] text-slate-400">
+            By continuing, you agree to our{" "}
+            <Link
+              href="/terms"
+              className="font-semibold text-slate-600 hover:text-emerald-700 underline"
+            >
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/privacy"
+              className="font-semibold text-slate-600 hover:text-emerald-700 underline"
+            >
+              Privacy Policy
+            </Link>
+            . Independent software — not affiliated with BISE or PECTAA.
+          </p>
+
+          <p className="mt-3 text-center text-xs text-slate-500">
             {mode === "login" ? (
               <>
                 New teacher?{" "}

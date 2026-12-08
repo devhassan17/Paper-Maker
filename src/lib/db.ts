@@ -60,9 +60,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   academyEnterpriseDailyLimit: 25,
   subscriptionDays: 30,
   referralCommissionPercent: 30,
-  nestedReferralCommissionPercent: 5,
+  nestedReferralCommissionPercent: 0,
   partnerReferralCommissionPercent: 50,
-  partnerNestedReferralCommissionPercent: 10,
+  partnerNestedReferralCommissionPercent: 0,
   freeTrialPapers: 3,
   jazzCashTitle: "BISE Paper Maker (Update in Admin Settings)",
   jazzCashNumber: "0300-0000000",
@@ -82,6 +82,9 @@ function mergeSettings(raw?: Partial<AppSettings>): AppSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...(raw || {}),
+    // Strictly single-tier direct commissions only (zero multi-level / nested payouts)
+    nestedReferralCommissionPercent: 0,
+    partnerNestedReferralCommissionPercent: 0,
     enabledServices: {
       ...DEFAULT_PORTAL_SERVICES,
       ...(raw?.enabledServices || {}),
@@ -337,13 +340,13 @@ function getCommissionRatesForUser(
   if (user?.role === "partner") {
     return {
       directPercent: settings.partnerReferralCommissionPercent ?? 50,
-      nestedPercent: settings.partnerNestedReferralCommissionPercent ?? 10,
+      nestedPercent: 0,
       isPartner: true,
     };
   }
   return {
     directPercent: settings.referralCommissionPercent ?? 30,
-    nestedPercent: settings.nestedReferralCommissionPercent ?? 5,
+    nestedPercent: 0,
     isPartner: false,
   };
 }
@@ -509,8 +512,8 @@ function mapPgPaperLogSummary(r: Record<string, unknown>): GeneratedPaperLogSumm
   const rawScope = String(r.syllabus_scope ?? "");
   const syllabusScope: SyllabusScopeType =
     rawScope === "Full Book" ||
-    rawScope === "Half Book" ||
-    rawScope === "Chapter-wise"
+      rawScope === "Half Book" ||
+      rawScope === "Chapter-wise"
       ? rawScope
       : computeSyllabusScope(className, subject, selectedChapters, smartSyllabus);
 
@@ -570,21 +573,21 @@ async function readLocalDb(): Promise<LocalDbSchema> {
     const db: LocalDbSchema = {
       users: Array.isArray(parsed.users)
         ? parsed.users.map((u) => ({
-            ...u,
-            planTier: u.planTier || (u.subscriptionStatus === "active" ? "teacher_basic" : "free"),
-            papersTodayCount: Number(u.papersTodayCount ?? 0),
-            papersTodayDate: u.papersTodayDate || "",
-            dailyLimitOverride: u.dailyLimitOverride ?? null,
-          }))
+          ...u,
+          planTier: u.planTier || (u.subscriptionStatus === "active" ? "teacher_basic" : "free"),
+          papersTodayCount: Number(u.papersTodayCount ?? 0),
+          papersTodayDate: u.papersTodayDate || "",
+          dailyLimitOverride: u.dailyLimitOverride ?? null,
+        }))
         : [],
       payments: Array.isArray(parsed.payments)
         ? parsed.payments.map((p) => ({
-            ...p,
-            planTier: p.planTier || "teacher_basic",
-            nestedReferralCommissionPkr: Number(p.nestedReferralCommissionPkr ?? 0),
-            nestedReferrerUserId: p.nestedReferrerUserId ?? null,
-            nestedReferrerName: p.nestedReferrerName ?? "",
-          }))
+          ...p,
+          planTier: p.planTier || "teacher_basic",
+          nestedReferralCommissionPkr: Number(p.nestedReferralCommissionPkr ?? 0),
+          nestedReferrerUserId: p.nestedReferrerUserId ?? null,
+          nestedReferrerName: p.nestedReferrerName ?? "",
+        }))
         : [],
       payouts: Array.isArray(parsed.payouts) ? parsed.payouts : [],
       settings: mergeSettings(parsed.settings),
@@ -696,7 +699,7 @@ export async function updateSettings(
       `UPDATE saas_settings SET data = $1::jsonb WHERE id = 1`,
       [JSON.stringify(next)]
     );
-    await addActivityLog(actor.id, actor.username, "SETTINGS_UPDATED", `Updated SaaS settings (Price: Rs.${next.accountPricePkr}, Teacher Ref: ${next.referralCommissionPercent}%/${next.nestedReferralCommissionPercent}%, Partner Ref: ${next.partnerReferralCommissionPercent}%/${next.partnerNestedReferralCommissionPercent}%, Duration: ${next.subscriptionDays}d)`);
+    await addActivityLog(actor.id, actor.username, "SETTINGS_UPDATED", `Updated SaaS settings (Price: Rs.${next.accountPricePkr}, Direct Ref: Teacher ${next.referralCommissionPercent}% / Partner ${next.partnerReferralCommissionPercent}%, Duration: ${next.subscriptionDays}d)`);
     return next;
   }
   return withLocalLock(async () => {
@@ -714,7 +717,7 @@ export async function updateSettings(
       actorId: actor.id,
       actorUsername: actor.username,
       action: "SETTINGS_UPDATED",
-      details: `Updated SaaS settings (Price: Rs.${db.settings.accountPricePkr}, Teacher Ref: ${db.settings.referralCommissionPercent}%/${db.settings.nestedReferralCommissionPercent}%, Partner Ref: ${db.settings.partnerReferralCommissionPercent}%/${db.settings.partnerNestedReferralCommissionPercent}%, Duration: ${db.settings.subscriptionDays}d)`,
+      details: `Updated SaaS settings (Price: Rs.${db.settings.accountPricePkr}, Direct Ref: Teacher ${db.settings.referralCommissionPercent}% / Partner ${db.settings.partnerReferralCommissionPercent}%, Duration: ${db.settings.subscriptionDays}d)`,
       createdAt: now,
     });
     db.logs = db.logs.slice(0, 300);
@@ -1015,12 +1018,12 @@ export async function deleteGeneratedPaperLog(
     const res =
       requester.role === "admin"
         ? await getPool().query(`DELETE FROM saas_paper_logs WHERE id = $1`, [
-            id,
-          ])
+          id,
+        ])
         : await getPool().query(
-            `DELETE FROM saas_paper_logs WHERE id = $1 AND user_id = $2`,
-            [id, requester.id]
-          );
+          `DELETE FROM saas_paper_logs WHERE id = $1 AND user_id = $2`,
+          [id, requester.id]
+        );
     return (res.rowCount ?? 0) > 0;
   }
   return withLocalLock(async () => {
@@ -1546,12 +1549,12 @@ export async function listPayments(userId?: string): Promise<PaymentRecord[]> {
     await ensurePgReady();
     const res = userId
       ? await getPool().query(
-          `SELECT * FROM saas_payments WHERE user_id = $1 ORDER BY created_at DESC`,
-          [userId]
-        )
+        `SELECT * FROM saas_payments WHERE user_id = $1 ORDER BY created_at DESC`,
+        [userId]
+      )
       : await getPool().query(
-          `SELECT * FROM saas_payments ORDER BY created_at DESC`
-        );
+        `SELECT * FROM saas_payments ORDER BY created_at DESC`
+      );
     return res.rows.map(mapPgPayment);
   }
   return withLocalLock(async () => {
@@ -1591,38 +1594,23 @@ export async function submitPayment(input: {
 
   let referrerName = "";
   let l1Referrer: SaaSUser | null = null;
-  let nestedReferrerUserId: string | null = null;
-  let nestedReferrerName = "";
-  let l2Referrer: SaaSUser | null = null;
   if (input.user.referredByUserId) {
     const ref = await getUserById(input.user.referredByUserId);
     if (ref) {
       l1Referrer = ref;
       referrerName = `${ref.fullName} (@${ref.username})${ref.role === "partner" ? " [Partner]" : ""}`;
-      if (
-        ref.referredByUserId &&
-        ref.referredByUserId !== input.user.id &&
-        ref.referredByUserId !== ref.id
-      ) {
-        const l2Ref = await getUserById(ref.referredByUserId);
-        if (l2Ref) {
-          l2Referrer = l2Ref;
-          nestedReferrerUserId = l2Ref.id;
-          nestedReferrerName = `${l2Ref.fullName} (@${l2Ref.username})${l2Ref.role === "partner" ? " [Partner]" : ""}`;
-        }
-      }
     }
   }
 
   const l1Rates = getCommissionRatesForUser(l1Referrer, settings);
-  const l2Rates = getCommissionRatesForUser(l2Referrer, settings);
 
+  // Strictly single-tier direct commission only (no Level-2 / nested payouts)
   const commissionPkr = input.user.referredByUserId
     ? Math.round((amountPkr * l1Rates.directPercent) / 100)
     : 0;
-  const nestedCommissionPkr = nestedReferrerUserId
-    ? Math.round((amountPkr * l2Rates.nestedPercent) / 100)
-    : 0;
+  const nestedCommissionPkr = 0;
+  const nestedReferrerUserId: string | null = null;
+  const nestedReferrerName = "";
 
   const now = new Date().toISOString();
   const record: PaymentRecord = {
@@ -1776,18 +1764,13 @@ export async function reviewPayment(input: {
     const l1RefUser = payment.referrerUserId
       ? await getUserById(payment.referrerUserId)
       : null;
-    const l2RefUser = payment.nestedReferrerUserId
-      ? await getUserById(payment.nestedReferrerUserId)
-      : null;
     const l1Rates = getCommissionRatesForUser(l1RefUser, settings);
-    const l2Rates = getCommissionRatesForUser(l2RefUser, settings);
 
+    // Strictly single-tier direct commission only (no nested payouts)
     const commissionPkr = payment.referrerUserId
       ? Math.round((payment.amountPkr * l1Rates.directPercent) / 100)
       : 0;
-    const nestedCommissionPkr = payment.nestedReferrerUserId
-      ? Math.round((payment.amountPkr * l2Rates.nestedPercent) / 100)
-      : 0;
+    const nestedCommissionPkr = 0;
 
     const activatedTier: PlanTier =
       payment.planTier && payment.planTier !== "free"
@@ -1830,7 +1813,7 @@ export async function reviewPayment(input: {
       input.adminUser.id,
       input.adminUser.username,
       "PAYMENT_APPROVED",
-      `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • L1: Rs.${commissionPkr} (${l1Rates.directPercent}%${l1Rates.isPartner ? " Partner" : ""}) -> ${payment.referrerName}` : ""}${nestedCommissionPkr > 0 ? ` • L2 Nested: Rs.${nestedCommissionPkr} (${l2Rates.nestedPercent}%${l2Rates.isPartner ? " Partner" : ""}) -> ${payment.nestedReferrerName}` : ""}`
+      `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Direct Commission: Rs.${commissionPkr} (${l1Rates.directPercent}%${l1Rates.isPartner ? " Partner" : ""}) -> ${payment.referrerName}` : ""}`
     );
 
     return {
@@ -1895,17 +1878,10 @@ export async function reviewPayment(input: {
     const refUser = payment.referrerUserId
       ? db.users.find((u) => u.id === payment.referrerUserId)
       : undefined;
-    const l2RefUser = payment.nestedReferrerUserId
-      ? db.users.find((u) => u.id === payment.nestedReferrerUserId)
-      : undefined;
     const l1Rates = getCommissionRatesForUser(refUser, db.settings);
-    const l2Rates = getCommissionRatesForUser(l2RefUser, db.settings);
 
     const commissionPkr = payment.referrerUserId
       ? Math.round((payment.amountPkr * l1Rates.directPercent) / 100)
-      : 0;
-    const nestedCommissionPkr = payment.nestedReferrerUserId
-      ? Math.round((payment.amountPkr * l2Rates.nestedPercent) / 100)
       : 0;
 
     if (refUser && commissionPkr > 0) {
@@ -1913,14 +1889,9 @@ export async function reviewPayment(input: {
       refUser.totalReferralEarned += commissionPkr;
     }
 
-    if (l2RefUser && nestedCommissionPkr > 0) {
-      l2RefUser.referralBalance += nestedCommissionPkr;
-      l2RefUser.totalReferralEarned += nestedCommissionPkr;
-    }
-
     payment.status = "approved";
     payment.referralCommissionPkr = commissionPkr;
-    payment.nestedReferralCommissionPkr = nestedCommissionPkr;
+    payment.nestedReferralCommissionPkr = 0;
     payment.adminNote = input.adminNote || "";
     payment.reviewedAt = nowIso;
     payment.reviewedBy = input.adminUser.username;
@@ -1930,7 +1901,7 @@ export async function reviewPayment(input: {
       actorId: input.adminUser.id,
       actorUsername: input.adminUser.username,
       action: "PAYMENT_APPROVED",
-      details: `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • L1: Rs.${commissionPkr} (${l1Rates.directPercent}%${l1Rates.isPartner ? " Partner" : ""}) -> ${payment.referrerName}` : ""}${nestedCommissionPkr > 0 ? ` • L2 Nested: Rs.${nestedCommissionPkr} (${l2Rates.nestedPercent}%${l2Rates.isPartner ? " Partner" : ""}) -> ${payment.nestedReferrerName}` : ""}`,
+      details: `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Direct Commission: Rs.${commissionPkr} (${l1Rates.directPercent}%${l1Rates.isPartner ? " Partner" : ""}) -> ${payment.referrerName}` : ""}`,
       createdAt: nowIso,
     });
     db.logs = db.logs.slice(0, 500);
@@ -1981,12 +1952,12 @@ export async function listPayouts(userId?: string): Promise<PayoutRecord[]> {
     await ensurePgReady();
     const res = userId
       ? await getPool().query(
-          `SELECT * FROM saas_payouts WHERE user_id = $1 ORDER BY created_at DESC`,
-          [userId]
-        )
+        `SELECT * FROM saas_payouts WHERE user_id = $1 ORDER BY created_at DESC`,
+        [userId]
+      )
       : await getPool().query(
-          `SELECT * FROM saas_payouts ORDER BY created_at DESC`
-        );
+        `SELECT * FROM saas_payouts ORDER BY created_at DESC`
+      );
     return res.rows.map(mapPgPayout);
   }
   return withLocalLock(async () => {
@@ -2216,7 +2187,6 @@ export async function getRefereesForUser(
   ]);
 
   const directUsers = users.filter((u) => u.referredByUserId === userId);
-  const directById = new Map(directUsers.map((u) => [u.id, u]));
 
   const directReferees: RefereeSummary[] = directUsers.map((r) => {
     const pub = toPublicUser(r, settings);
@@ -2245,46 +2215,8 @@ export async function getRefereesForUser(
     };
   });
 
-  const nestedUsers = users.filter(
-    (u) =>
-      u.referredByUserId &&
-      directById.has(u.referredByUserId) &&
-      u.id !== userId
-  );
-
-  const nestedReferees: RefereeSummary[] = nestedUsers.map((r) => {
-    const pub = toPublicUser(r, settings);
-    const viaUser = r.referredByUserId
-      ? directById.get(r.referredByUserId)
-      : undefined;
-    const approvedPays = payments.filter(
-      (p) =>
-        p.userId === r.id &&
-        p.status === "approved" &&
-        p.nestedReferrerUserId === userId
-    );
-    const commissionEarnedFromUser = approvedPays.reduce(
-      (sum, p) => sum + (p.nestedReferralCommissionPkr || 0),
-      0
-    );
-    return {
-      id: r.id,
-      fullName: r.fullName,
-      username: r.username,
-      schoolName: r.schoolName,
-      phone: r.phone,
-      level: 2,
-      referredViaUsername: viaUser?.username,
-      referredViaName: viaUser?.fullName,
-      effectiveStatus: pub.effectiveStatus,
-      papersGenerated: r.papersGenerated,
-      commissionEarnedFromUser,
-      paidCount: approvedPays.length,
-      createdAt: r.createdAt,
-    };
-  });
-
-  return { directReferees, nestedReferees };
+  // Strictly single-tier direct referrals only
+  return { directReferees, nestedReferees: [] };
 }
 
 export async function getAdminOverview(): Promise<{

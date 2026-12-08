@@ -59,21 +59,14 @@ export async function PATCH(req: NextRequest) {
         100,
         Math.max(0, Number(body.referralCommissionPercent))
       );
-    if (body.nestedReferralCommissionPercent !== undefined)
-      settingsPatch.nestedReferralCommissionPercent = Math.min(
-        100,
-        Math.max(0, Number(body.nestedReferralCommissionPercent))
-      );
+    // Strictly single-tier direct commissions only (nested L2 locked to 0)
+    settingsPatch.nestedReferralCommissionPercent = 0;
     if (body.partnerReferralCommissionPercent !== undefined)
       settingsPatch.partnerReferralCommissionPercent = Math.min(
         100,
         Math.max(0, Number(body.partnerReferralCommissionPercent))
       );
-    if (body.partnerNestedReferralCommissionPercent !== undefined)
-      settingsPatch.partnerNestedReferralCommissionPercent = Math.min(
-        100,
-        Math.max(0, Number(body.partnerNestedReferralCommissionPercent))
-      );
+    settingsPatch.partnerNestedReferralCommissionPercent = 0;
     if (body.freeTrialPapers !== undefined)
       settingsPatch.freeTrialPapers = Math.max(0, Number(body.freeTrialPapers));
     if (body.jazzCashTitle !== undefined)

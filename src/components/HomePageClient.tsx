@@ -32,9 +32,9 @@ const FALLBACK_SETTINGS: AppSettings = {
   academyEnterpriseDailyLimit: 25,
   subscriptionDays: 30,
   referralCommissionPercent: 30,
-  nestedReferralCommissionPercent: 5,
+  nestedReferralCommissionPercent: 0,
   partnerReferralCommissionPercent: 50,
-  partnerNestedReferralCommissionPercent: 10,
+  partnerNestedReferralCommissionPercent: 0,
   freeTrialPapers: 3,
   jazzCashTitle: "",
   jazzCashNumber: "",
@@ -78,7 +78,7 @@ export function HomePageClient() {
           }
         }
       )
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -87,7 +87,6 @@ export function HomePageClient() {
   const plans = getPlanCatalog(settings);
   const paidPlans = plans.filter((p) => p.tier !== "free");
   const commissionPct = settings.referralCommissionPercent;
-  const nestedPct = settings.nestedReferralCommissionPercent ?? 5;
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -239,8 +238,8 @@ export function HomePageClient() {
                 sub: "Own paper design & logo",
               },
               {
-                title: `${commissionPct}% + ${nestedPct}% Referrals`,
-                sub: "Direct L1 + Nested L2 bonus",
+                title: `${commissionPct}% Direct Affiliate`,
+                sub: "Single-tier direct sales only",
               },
             ].map((item) => (
               <div
@@ -544,17 +543,18 @@ export function HomePageClient() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
-                  <Gift className="h-3.5 w-3.5" /> Teacher Partner Program
+                  <Gift className="h-3.5 w-3.5" /> Direct Affiliate Program
                 </div>
                 <h2 className="mt-3 text-2xl sm:text-3xl font-black text-slate-900">
-                  Earn {commissionPct}% Direct + {nestedPct}% Nested Commission
+                  Earn {commissionPct}% Direct Commission on Every Referral
                 </h2>
                 <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
-                  Every teacher receives a unique Referral Code &amp; Link on
-                  signup. Earn <strong>{commissionPct}%</strong> on every direct
-                  referral (Level 1), PLUS <strong>{nestedPct}%</strong> nested
-                  commission (Level 2) whenever your referees invite other
-                  teachers or academies!
+                  Every teacher receives a free Referral Code &amp; Link on
+                  signup — no paid plan required. Earn{" "}
+                  <strong>{commissionPct}% direct commission</strong> whenever a
+                  teacher or academy you personally invite activates a paid
+                  plan. Strictly single-tier direct sales only (no MLM or
+                  multi-level chains).
                 </p>
                 <div className="mt-5">
                   <Link
@@ -574,28 +574,22 @@ export function HomePageClient() {
                   const earn = Math.round(
                     (plan.pricePkr * commissionPct) / 100
                   );
-                  const nestedEarn = Math.round(
-                    (plan.pricePkr * nestedPct) / 100
-                  );
                   return (
                     <div
                       key={plan.tier}
                       className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4"
                     >
                       <div className="text-xs font-bold text-slate-500">
-                        When your referee activates:
+                        When your direct referee activates:
                       </div>
                       <div className="mt-0.5 text-sm font-extrabold text-slate-900">
                         {plan.name} (Rs. {plan.pricePkr.toLocaleString()})
                       </div>
                       <div className="mt-2 text-2xl font-black text-emerald-700">
-                        L1: Rs. {earn.toLocaleString()}{" "}
-                        <span className="text-sm font-extrabold text-indigo-700">
-                          • L2: Rs. {nestedEarn.toLocaleString()}
-                        </span>
+                        Rs. {earn.toLocaleString()}
                       </div>
                       <div className="text-[11px] text-slate-500">
-                        {commissionPct}% direct + {nestedPct}% nested credited
+                        {commissionPct}% single-tier direct commission credited
                         automatically
                       </div>
                     </div>
@@ -650,25 +644,37 @@ export function HomePageClient() {
 
       {/* FOOTER */}
       <footer className="bg-slate-950 text-slate-400 py-8 border-t border-slate-800">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-2 text-white font-bold">
-            <GraduationCap className="h-4 w-4 text-emerald-400" />
-            <span>BISE Paper Maker — Punjab Boards &amp; Academies SaaS</span>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-4 text-xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-white font-bold">
+              <GraduationCap className="h-4 w-4 text-emerald-400" />
+              <span>BISE Paper Maker — Independent Educational SaaS</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              {settings.supportWhatsapp && (
+                <span>WhatsApp Support: {settings.supportWhatsapp}</span>
+              )}
+              <Link href="/terms" className="hover:text-white">
+                Terms of Service
+              </Link>
+              <Link href="/privacy" className="hover:text-white">
+                Privacy Policy
+              </Link>
+              <Link href="/login" className="hover:text-white">
+                Sign In
+              </Link>
+              <Link href="/signup" className="hover:text-white">
+                Free Signup
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            {settings.supportWhatsapp && (
-              <span>WhatsApp Support: {settings.supportWhatsapp}</span>
-            )}
-            <Link href="/login" className="hover:text-white">
-              Sign In
-            </Link>
-            <Link href="/signup" className="hover:text-white">
-              Free Signup
-            </Link>
-            <Link href="/studio" className="hover:text-white">
-              Paper Studio
-            </Link>
-          </div>
+          <p className="border-t border-slate-800 pt-3 text-[11px] text-slate-500 text-center sm:text-left">
+            Disclaimer: BISE Paper Maker is independent AI educational software
+            and is not affiliated with, endorsed by, or officially connected to
+            BISE Lahore, any Punjab Board, or PECTAA/PCTB. All referral
+            commissions are strictly single-tier direct sales commissions with
+            no joining fee or multi-level structure.
+          </p>
         </div>
       </footer>
     </div>

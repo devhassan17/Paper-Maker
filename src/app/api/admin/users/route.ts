@@ -74,11 +74,11 @@ export async function PATCH(req: NextRequest) {
     const body = (await req.json()) as {
       userId?: string;
       quickAction?:
-        | "activate_30d"
-        | "suspend"
-        | "unsuspend"
-        | "make_partner"
-        | "remove_partner";
+      | "activate_30d"
+      | "suspend"
+      | "unsuspend"
+      | "make_partner"
+      | "remove_partner";
       username?: string;
       email?: string;
       fullName?: string;
@@ -169,7 +169,7 @@ export async function PATCH(req: NextRequest) {
         ctx.user.id,
         ctx.user.username,
         "ADMIN_PROMOTED_PARTNER",
-        `Promoted @${target.username} to Partner (${ctx.settings.partnerReferralCommissionPercent ?? 50}% Direct + ${ctx.settings.partnerNestedReferralCommissionPercent ?? 10}% Nested)`
+        `Promoted @${target.username} to Sales Partner (${ctx.settings.partnerReferralCommissionPercent ?? 50}% Direct Commission)`
       );
       return NextResponse.json({ user: toPublicUser(updated, ctx.settings) });
     }

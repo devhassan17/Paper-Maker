@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { encodeAnimatedGif } from "@/lib/gifEncoder";
+import LegalFooter from "./LegalFooter";
 import {
   AppSettings,
   PortalServicesConfig,
@@ -2285,6 +2286,7 @@ export default function AiServicesHubClient() {
           </div>
         )}
       </main>
+      <LegalFooter compact />
     </div>
   );
 }

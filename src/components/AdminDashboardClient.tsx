@@ -307,7 +307,7 @@ export function AdminDashboardClient() {
           : quickAction === "suspend"
             ? "Account suspended."
             : quickAction === "make_partner"
-              ? "Promoted to Partner (50% Direct + 10% Nested)!"
+              ? "Promoted to Sales Partner (Direct Commission)!"
               : quickAction === "remove_partner"
                 ? "Changed back to standard Teacher."
                 : "Account unsuspended."
@@ -499,7 +499,7 @@ export function AdminDashboardClient() {
           ...settingsForm,
           adminUsername:
             adminUsernameUpdate.trim() &&
-            adminUsernameUpdate.trim() !== data?.admin.username
+              adminUsernameUpdate.trim() !== data?.admin.username
               ? adminUsernameUpdate.trim()
               : undefined,
           adminNewPassword: adminPasswordUpdate.trim() || undefined,
@@ -579,28 +579,17 @@ export function AdminDashboardClient() {
     return data.users
       .map((u) => {
         const directRefs = data.users.filter((x) => x.referredByUserId === u.id);
-        const directIds = new Set(directRefs.map((x) => x.id));
-        const nestedRefs = data.users.filter(
-          (x) =>
-            x.referredByUserId &&
-            directIds.has(x.referredByUserId) &&
-            x.id !== u.id
-        );
         const activeRefs = directRefs.filter(
           (x) => x.effectiveStatus === "active"
         ).length;
         return {
           user: u,
           totalRefs: directRefs.length,
-          nestedRefsCount: nestedRefs.length,
           activeRefs,
         };
       })
       .filter(
-        (item) =>
-          item.totalRefs > 0 ||
-          item.nestedRefsCount > 0 ||
-          item.user.totalReferralEarned > 0
+        (item) => item.totalRefs > 0 || item.user.totalReferralEarned > 0
       )
       .sort((a, b) => b.user.totalReferralEarned - a.user.totalReferralEarned);
   }, [data]);
@@ -620,19 +609,9 @@ export function AdminDashboardClient() {
   const previewCommission = Math.round(
     (settingsForm.accountPricePkr * settingsForm.referralCommissionPercent) / 100
   );
-  const previewNestedCommission = Math.round(
-    (settingsForm.accountPricePkr *
-      (settingsForm.nestedReferralCommissionPercent ?? 5)) /
-      100
-  );
   const partnerDirectPct = settingsForm.partnerReferralCommissionPercent ?? 50;
-  const partnerNestedPct =
-    settingsForm.partnerNestedReferralCommissionPercent ?? 10;
   const previewPartnerDirect = Math.round(
     (settingsForm.accountPricePkr * partnerDirectPct) / 100
-  );
-  const previewPartnerNested = Math.round(
-    (settingsForm.accountPricePkr * partnerNestedPct) / 100
   );
 
   return (
@@ -981,7 +960,7 @@ export function AdminDashboardClient() {
                     }
                   >
                     {f === "partner"
-                      ? `Partners (${partnerDirectPct}%+${partnerNestedPct}%)`
+                      ? `Partners (${partnerDirectPct}% Direct)`
                       : f}
                   </button>
                 ))}
@@ -1038,7 +1017,7 @@ export function AdminDashboardClient() {
                           )}
                           {u.role === "partner" && (
                             <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-extrabold text-purple-800">
-                              PARTNER {u.directCommissionPercent}%+{u.nestedCommissionPercent}%
+                              PARTNER {u.directCommissionPercent}%
                             </span>
                           )}
                         </div>
@@ -1122,8 +1101,8 @@ export function AdminDashboardClient() {
                                 }
                                 title={
                                   u.role === "partner"
-                                    ? "Remove Partner status (revert to Teacher 30%/5%)"
-                                    : `Promote to Partner (${partnerDirectPct}% Direct + ${partnerNestedPct}% Nested)`
+                                    ? "Remove Partner status (revert to standard Teacher direct rate)"
+                                    : `Promote to Sales Partner (${partnerDirectPct}% Direct Commission)`
                                 }
                                 className={
                                   u.role === "partner"
@@ -1243,9 +1222,8 @@ export function AdminDashboardClient() {
                       <th className="px-4 py-3">Amount &amp; Method</th>
                       <th className="px-4 py-3">Trx ID / Sender</th>
                       <th className="px-4 py-3">
-                        Referrals ({settingsForm.referralCommissionPercent}%/
-                        {settingsForm.nestedReferralCommissionPercent ?? 5}% •
-                        Partner {partnerDirectPct}%/{partnerNestedPct}%)
+                        Direct Commission ({settingsForm.referralCommissionPercent}% Teacher •{" "}
+                        {partnerDirectPct}% Partner)
                       </th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3 text-right">Action</th>
@@ -1293,29 +1271,13 @@ export function AdminDashboardClient() {
                         </td>
                         <td className="px-4 py-3">
                           {p.referrerUserId ? (
-                            <div className="space-y-0.5">
-                              <div>
-                                <span className="font-bold text-emerald-700">
-                                  L1: Rs.{" "}
-                                  {p.referralCommissionPkr.toLocaleString()}
-                                </span>
-                                <span className="block text-[10px] text-slate-500">
-                                  To: {p.referrerName}
-                                </span>
-                              </div>
-                              {p.nestedReferrerUserId && (
-                                <div className="pt-0.5 border-t border-slate-100">
-                                  <span className="font-bold text-indigo-700">
-                                    L2: Rs.{" "}
-                                    {(
-                                      p.nestedReferralCommissionPkr || 0
-                                    ).toLocaleString()}
-                                  </span>
-                                  <span className="block text-[10px] text-slate-500">
-                                    Nested: {p.nestedReferrerName}
-                                  </span>
-                                </div>
-                              )}
+                            <div>
+                              <span className="font-bold text-emerald-700">
+                                Rs. {p.referralCommissionPkr.toLocaleString()}
+                              </span>
+                              <span className="block text-[10px] text-slate-500">
+                                Direct to: {p.referrerName}
+                              </span>
                             </div>
                           ) : (
                             <span className="text-slate-400">Direct signup</span>
@@ -1492,7 +1454,7 @@ export function AdminDashboardClient() {
                       <tr>
                         <th className="px-4 py-3">Referrer</th>
                         <th className="px-4 py-3">Code</th>
-                        <th className="px-4 py-3">L1 / L2 Refs</th>
+                        <th className="px-4 py-3">Direct Refs</th>
                         <th className="px-4 py-3">Active Paid</th>
                         <th className="px-4 py-3">Total Earned</th>
                         <th className="px-4 py-3">Available Balance</th>
@@ -1501,14 +1463,14 @@ export function AdminDashboardClient() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {referralLeaders.map(
-                        ({ user: u, totalRefs, nestedRefsCount, activeRefs }) => (
+                        ({ user: u, totalRefs, activeRefs }) => (
                           <tr key={u.id}>
                             <td className="px-4 py-3 font-bold text-slate-900">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span>{u.fullName}</span>
                                 {u.role === "partner" && (
                                   <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-extrabold text-purple-800">
-                                    PARTNER {u.directCommissionPercent}%+{u.nestedCommissionPercent}%
+                                    PARTNER {u.directCommissionPercent}%
                                   </span>
                                 )}
                                 <span className="font-normal text-slate-500">
@@ -1520,25 +1482,22 @@ export function AdminDashboardClient() {
                               {u.referralCode}
                             </td>
                             <td className="px-4 py-3 font-bold">
-                              {totalRefs}{" "}
-                              <span className="text-[11px] font-semibold text-indigo-700">
-                                (+{nestedRefsCount} L2)
-                              </span>
+                              {totalRefs}
                             </td>
-                          <td className="px-4 py-3 font-bold text-emerald-700">
-                            {activeRefs}
-                          </td>
-                          <td className="px-4 py-3 font-extrabold text-slate-900">
-                            Rs. {u.totalReferralEarned.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 font-bold text-indigo-700">
-                            Rs. {u.referralBalance.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 text-slate-600">
-                            Rs. {u.totalReferralWithdrawn.toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
+                            <td className="px-4 py-3 font-bold text-emerald-700">
+                              {activeRefs}
+                            </td>
+                            <td className="px-4 py-3 font-extrabold text-slate-900">
+                              Rs. {u.totalReferralEarned.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3 font-bold text-indigo-700">
+                              Rs. {u.referralBalance.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3 text-slate-600">
+                              Rs. {u.totalReferralWithdrawn.toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
                 </div>
@@ -1568,37 +1527,37 @@ export function AdminDashboardClient() {
                 title: string;
                 desc: string;
               }> = [
-                {
-                  key: "aiHubEnabled",
-                  title: "Master Switch: AI Services Hub",
-                  desc: "Show or completely hide the AI Services portal & links for all teachers/partners",
-                },
-                {
-                  key: "aiChatbot",
-                  title: "AI Chatbot (ChatGPT-Style)",
-                  desc: "Multi-turn English & Urdu AI chat with personas and image upload",
-                },
-                {
-                  key: "aiVoiceCall",
-                  title: "Live AI Voice Call (Call AI)",
-                  desc: "Talk live to AI like calling ChatGPT with spoken voice responses",
-                },
-                {
-                  key: "aiImageGenerator",
-                  title: "AI Image Generator",
-                  desc: "Generate photos, diagrams, posters, and 3D art from text prompts",
-                },
-                {
-                  key: "aiVoiceNotes",
-                  title: "Voice Notes (Record & Send Audio)",
-                  desc: "Record audio messages in chat so AI listens and replies",
-                },
-                {
-                  key: "aiStickerGifMaker",
-                  title: "Stickers & Animated GIF Maker",
-                  desc: "Create 512x512 WhatsApp stickers (PNG) and looping animated .GIFs",
-                },
-              ];
+                  {
+                    key: "aiHubEnabled",
+                    title: "Master Switch: AI Services Hub",
+                    desc: "Show or completely hide the AI Services portal & links for all teachers/partners",
+                  },
+                  {
+                    key: "aiChatbot",
+                    title: "AI Chatbot (ChatGPT-Style)",
+                    desc: "Multi-turn English & Urdu AI chat with personas and image upload",
+                  },
+                  {
+                    key: "aiVoiceCall",
+                    title: "Live AI Voice Call (Call AI)",
+                    desc: "Talk live to AI like calling ChatGPT with spoken voice responses",
+                  },
+                  {
+                    key: "aiImageGenerator",
+                    title: "AI Image Generator",
+                    desc: "Generate photos, diagrams, posters, and 3D art from text prompts",
+                  },
+                  {
+                    key: "aiVoiceNotes",
+                    title: "Voice Notes (Record & Send Audio)",
+                    desc: "Record audio messages in chat so AI listens and replies",
+                  },
+                  {
+                    key: "aiStickerGifMaker",
+                    title: "Stickers & Animated GIF Maker",
+                    desc: "Create 512x512 WhatsApp stickers (PNG) and looping animated .GIFs",
+                  },
+                ];
 
               return (
                 <div className="lg:col-span-12 rounded-2xl border border-purple-200 bg-white p-5 shadow-2xs space-y-4">
@@ -1867,7 +1826,7 @@ export function AdminDashboardClient() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Direct Referral L1 (%)
+                    Teacher Direct Commission (%)
                   </label>
                   <input
                     type="number"
@@ -1884,26 +1843,8 @@ export function AdminDashboardClient() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-indigo-800 mb-1">
-                    Teacher Nested L2 (%)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={settingsForm.nestedReferralCommissionPercent ?? 5}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        nestedReferralCommissionPercent: Number(e.target.value),
-                      })
-                    }
-                    className="w-full rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-slate-900"
-                  />
-                </div>
-                <div>
                   <label className="block text-[11px] font-bold text-purple-800 mb-1">
-                    Partner Direct L1 (%)
+                    Sales Partner Direct Commission (%)
                   </label>
                   <input
                     type="number"
@@ -1914,26 +1855,6 @@ export function AdminDashboardClient() {
                       setSettingsForm({
                         ...settingsForm,
                         partnerReferralCommissionPercent: Number(e.target.value),
-                      })
-                    }
-                    className="w-full rounded-xl border border-purple-200 bg-purple-50/40 px-3 py-2 text-xs font-bold text-slate-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-purple-800 mb-1">
-                    Partner Nested L2 (%)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={partnerNestedPct}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        partnerNestedReferralCommissionPercent: Number(
-                          e.target.value
-                        ),
                       })
                     }
                     className="w-full rounded-xl border border-purple-200 bg-purple-50/40 px-3 py-2 text-xs font-bold text-slate-900"
@@ -1960,39 +1881,36 @@ export function AdminDashboardClient() {
 
               <div className="space-y-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
                 <div>
-                  <strong>Teacher Referrer</strong> on Rs.{" "}
-                  {settingsForm.accountPricePkr.toLocaleString()}:{" "}
+                  <strong>Single-Tier Direct Commissions Only (Compliant — No MLM / Nested Tiers)</strong>
+                </div>
+                <div>
+                  On Rs. {settingsForm.accountPricePkr.toLocaleString()}:{" "}
                   <strong>
-                    L1 = Rs. {previewCommission.toLocaleString()} (
+                    Teacher Direct = Rs. {previewCommission.toLocaleString()} (
                     {settingsForm.referralCommissionPercent}%)
-                  </strong>
-                  {" + "}
-                  <strong>
-                    L2 Nested = Rs. {previewNestedCommission.toLocaleString()} (
-                    {settingsForm.nestedReferralCommissionPercent ?? 5}%)
                   </strong>{" "}
                   • Net Admin:{" "}
                   <strong>
                     Rs.{" "}
                     {(
-                      settingsForm.accountPricePkr -
-                      previewCommission -
-                      previewNestedCommission
+                      settingsForm.accountPricePkr - previewCommission
                     ).toLocaleString()}
                   </strong>
                   .
                 </div>
                 <div className="text-purple-900">
-                  <strong>Partner Account</strong> on Rs.{" "}
+                  <strong>Sales Partner Direct</strong> on Rs.{" "}
                   {settingsForm.accountPricePkr.toLocaleString()}:{" "}
                   <strong>
-                    L1 = Rs. {previewPartnerDirect.toLocaleString()} (
-                    {partnerDirectPct}%)
-                  </strong>
-                  {" + "}
+                    Rs. {previewPartnerDirect.toLocaleString()} ({partnerDirectPct}
+                    %)
+                  </strong>{" "}
+                  • Net Admin:{" "}
                   <strong>
-                    L2 Nested = Rs. {previewPartnerNested.toLocaleString()} (
-                    {partnerNestedPct}%)
+                    Rs.{" "}
+                    {(
+                      settingsForm.accountPricePkr - previewPartnerDirect
+                    ).toLocaleString()}
                   </strong>
                   .
                 </div>
@@ -2043,28 +1961,28 @@ export function AdminDashboardClient() {
                   Main Admin Credentials
                 </h3>
                 <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Plan Tier *
+                  </label>
+                  <select
+                    value={manualPlanTier}
+                    onChange={(e) => {
+                      const nextTier = e.target.value as PlanTier;
+                      setManualPlanTier(nextTier);
+                      const pl = getPlanByTier(nextTier, settingsForm);
+                      setManualAmount(String(pl.pricePkr));
+                    }}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                  >
+                    {getPaidPlans(settingsForm).map((pl) => (
+                      <option key={pl.tier} value={pl.tier}>
+                        {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Admin Username
@@ -2099,28 +2017,28 @@ export function AdminDashboardClient() {
               </h2>
 
               <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Plan Tier *
+                </label>
+                <select
+                  value={manualPlanTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setManualPlanTier(nextTier);
+                    const pl = getPlanByTier(nextTier, settingsForm);
+                    setManualAmount(String(pl.pricePkr));
+                  }}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                >
+                  {getPaidPlans(settingsForm).map((pl) => (
+                    <option key={pl.tier} value={pl.tier}>
+                      {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     JazzCash Account Title
@@ -2156,28 +2074,28 @@ export function AdminDashboardClient() {
               </div>
 
               <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Plan Tier *
+                </label>
+                <select
+                  value={manualPlanTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setManualPlanTier(nextTier);
+                    const pl = getPlanByTier(nextTier, settingsForm);
+                    setManualAmount(String(pl.pricePkr));
+                  }}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                >
+                  {getPaidPlans(settingsForm).map((pl) => (
+                    <option key={pl.tier} value={pl.tier}>
+                      {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     EasyPaisa Account Title
@@ -2213,28 +2131,28 @@ export function AdminDashboardClient() {
               </div>
 
               <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Plan Tier *
+                </label>
+                <select
+                  value={manualPlanTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setManualPlanTier(nextTier);
+                    const pl = getPlanByTier(nextTier, settingsForm);
+                    setManualAmount(String(pl.pricePkr));
+                  }}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                >
+                  {getPaidPlans(settingsForm).map((pl) => (
+                    <option key={pl.tier} value={pl.tier}>
+                      {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Bank Name
@@ -2399,7 +2317,7 @@ export function AdminDashboardClient() {
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
                 {newURole === "partner"
-                  ? `Create Partner Account (${partnerDirectPct}% Direct + ${partnerNestedPct}% Nested)`
+                  ? `Create Sales Partner Account (${partnerDirectPct}% Direct Commission)`
                   : "Create Teacher / Partner / Admin Account"}
               </h3>
               <button
@@ -2456,11 +2374,10 @@ export function AdminDashboardClient() {
                 className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"
               >
                 <option value="teacher">
-                  Role: Teacher ({settingsForm.referralCommissionPercent}% +{" "}
-                  {settingsForm.nestedReferralCommissionPercent ?? 5}%)
+                  Role: Teacher ({settingsForm.referralCommissionPercent}% Direct)
                 </option>
                 <option value="partner">
-                  Role: Partner ({partnerDirectPct}% + {partnerNestedPct}%)
+                  Role: Sales Partner ({partnerDirectPct}% Direct)
                 </option>
                 <option value="admin">Role: Admin</option>
               </select>
@@ -2615,11 +2532,10 @@ export function AdminDashboardClient() {
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
                 >
                   <option value="teacher">
-                    Teacher ({settingsForm.referralCommissionPercent}% +{" "}
-                    {settingsForm.nestedReferralCommissionPercent ?? 5}%)
+                    Teacher ({settingsForm.referralCommissionPercent}% Direct)
                   </option>
                   <option value="partner">
-                    Partner ({partnerDirectPct}% + {partnerNestedPct}%)
+                    Sales Partner ({partnerDirectPct}% Direct)
                   </option>
                   <option value="admin">Admin</option>
                 </select>
@@ -2911,10 +2827,9 @@ export function AdminDashboardClient() {
                 onChange={(e) => setManualCreditRef(e.target.checked)}
                 className="rounded border-slate-300 text-emerald-600"
               />
-              Auto-credit referral commission (Teacher{" "}
-              {settingsForm.referralCommissionPercent}%/
-              {settingsForm.nestedReferralCommissionPercent ?? 5}% • Partner{" "}
-              {partnerDirectPct}%/{partnerNestedPct}%) if referred
+              Auto-credit single-tier direct commission (Teacher{" "}
+              {settingsForm.referralCommissionPercent}% • Partner{" "}
+              {partnerDirectPct}%) if directly referred
             </label>
 
             <input

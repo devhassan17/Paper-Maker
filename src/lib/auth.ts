@@ -229,9 +229,7 @@ export function toPublicUser(user: SaaSUser, settings: AppSettings): PublicUser 
   const directCommissionPercent = isPartner
     ? (settings.partnerReferralCommissionPercent ?? 50)
     : (settings.referralCommissionPercent ?? 30);
-  const nestedCommissionPercent = isPartner
-    ? (settings.partnerNestedReferralCommissionPercent ?? 10)
-    : (settings.nestedReferralCommissionPercent ?? 5);
+  const nestedCommissionPercent = 0;
 
   return {
     ...rest,

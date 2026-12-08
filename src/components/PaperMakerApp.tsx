@@ -935,11 +935,8 @@ export function PaperMakerApp() {
                     {currentUser.directCommissionPercent ??
                       saasSettings?.referralCommissionPercent ??
                       30}
-                    % direct +{" "}
-                    {currentUser.nestedCommissionPercent ??
-                      saasSettings?.nestedReferralCommissionPercent ??
-                      5}
-                    % nested referral commission!
+                    % direct referral commission on every teacher or academy you
+                    personally invite!
                   </p>
                 </div>
               </div>
