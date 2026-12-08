@@ -27,9 +27,14 @@ export async function GET() {
         subscriptionDays: settings.subscriptionDays,
         referralCommissionPercent: settings.referralCommissionPercent,
         nestedReferralCommissionPercent: settings.nestedReferralCommissionPercent,
+        partnerReferralCommissionPercent:
+          settings.partnerReferralCommissionPercent,
+        partnerNestedReferralCommissionPercent:
+          settings.partnerNestedReferralCommissionPercent,
         freeTrialPapers: settings.freeTrialPapers,
         supportWhatsapp: settings.supportWhatsapp,
         announcementBanner: settings.announcementBanner,
+        enabledServices: settings.enabledServices,
       },
     });
   }

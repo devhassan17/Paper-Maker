@@ -300,13 +300,23 @@ export function TeacherDashboardClient() {
 
   const { user, settings, referees, payments, payouts } = data;
   const nestedReferees = data.nestedReferees || [];
+  const isPartner = user.role === "partner";
+  const directPct =
+    user.directCommissionPercent ??
+    (isPartner
+      ? (settings.partnerReferralCommissionPercent ?? 50)
+      : settings.referralCommissionPercent);
+  const nestedPct =
+    user.nestedCommissionPercent ??
+    (isPartner
+      ? (settings.partnerNestedReferralCommissionPercent ?? 10)
+      : (settings.nestedReferralCommissionPercent ?? 5));
   const referralLink = origin
     ? `${origin}/signup?ref=${user.referralCode}`
     : `/signup?ref=${user.referralCode}`;
   const commissionPerAccount = Math.round(
-    (settings.accountPricePkr * settings.referralCommissionPercent) / 100
+    (settings.accountPricePkr * directPct) / 100
   );
-  const nestedPct = settings.nestedReferralCommissionPercent ?? 5;
   const nestedPerAccount = Math.round(
     (settings.accountPricePkr * nestedPct) / 100
   );
@@ -331,9 +341,16 @@ export function TeacherDashboardClient() {
               <GraduationCap className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-sm sm:text-base font-bold text-slate-900">
-                Teacher Portal
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm sm:text-base font-bold text-slate-900">
+                  {isPartner ? "Partner Portal" : "Teacher Portal"}
+                </h1>
+                {isPartner && (
+                  <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[10px] font-extrabold text-purple-800 ring-1 ring-purple-200">
+                    OFFICIAL PARTNER • {directPct}% + {nestedPct}%
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-slate-500">
                 {user.fullName} (@{user.username}) • Code:{" "}
                 <strong className="font-mono text-emerald-700">
@@ -344,6 +361,15 @@ export function TeacherDashboardClient() {
           </div>
 
           <div className="flex items-center gap-2">
+            {(settings.enabledServices?.aiHubEnabled || user.role === "admin") && (
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:opacity-95 transition shadow-2xs"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>AI Services</span>
+              </Link>
+            )}
             <Link
               href="/papers"
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
@@ -472,6 +498,93 @@ export function TeacherDashboardClient() {
           </div>
         </div>
 
+        {/* AI SERVICES QUICK LAUNCH (RESPECTS ADMIN HIDE/UNHIDE) */}
+        {(() => {
+          const svc = settings.enabledServices;
+          const isAdmin = user.role === "admin";
+          if (!isAdmin && !svc?.aiHubEnabled) return null;
+          const quickCards = [
+            {
+              show: isAdmin || svc?.aiChatbot,
+              title: "AI Chatbot",
+              subtitle: "Chat like ChatGPT (EN/Urdu)",
+              href: "/services?tab=chat",
+              badge: "Chat",
+              color: "border-emerald-200 bg-emerald-50/70 text-emerald-900",
+            },
+            {
+              show: isAdmin || svc?.aiVoiceCall,
+              title: "Call AI Live",
+              subtitle: "Hands-free voice conversation",
+              href: "/services?tab=call",
+              badge: "Voice Call",
+              color: "border-indigo-200 bg-indigo-50/70 text-indigo-900",
+            },
+            {
+              show: isAdmin || svc?.aiVoiceNotes,
+              title: "Voice Notes AI",
+              subtitle: "Record & send voice messages",
+              href: "/services?tab=chat",
+              badge: "Audio",
+              color: "border-rose-200 bg-rose-50/70 text-rose-900",
+            },
+            {
+              show: isAdmin || svc?.aiImageGenerator,
+              title: "Image Generator",
+              subtitle: "Create photos, art & diagrams",
+              href: "/services?tab=images",
+              badge: "Images",
+              color: "border-amber-200 bg-amber-50/70 text-amber-900",
+            },
+            {
+              show: isAdmin || svc?.aiStickerGifMaker,
+              title: "Stickers & GIFs",
+              subtitle: "WhatsApp stickers & .GIFs",
+              href: "/services?tab=stickers",
+              badge: "Creative",
+              color: "border-purple-200 bg-purple-50/70 text-purple-900",
+            },
+          ].filter((c) => c.show);
+
+          if (quickCards.length === 0) return null;
+
+          return (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-purple-600" />
+                  <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">
+                    Portal AI Services
+                  </h2>
+                </div>
+                <Link
+                  href="/services"
+                  className="text-xs font-bold text-indigo-700 hover:underline"
+                >
+                  Open Full AI Hub →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                {quickCards.map((c) => (
+                  <Link
+                    key={c.title}
+                    href={c.href}
+                    className={`rounded-xl border p-3 transition hover:shadow-sm ${c.color}`}
+                  >
+                    <span className="inline-block rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-extrabold">
+                      {c.badge}
+                    </span>
+                    <div className="mt-1.5 text-xs font-extrabold">
+                      {c.title}
+                    </div>
+                    <div className="text-[10px] opacity-80">{c.subtitle}</div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* NAVIGATION TABS */}
         <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
           {(
@@ -510,22 +623,30 @@ export function TeacherDashboardClient() {
         {tab === "referrals" && (
           <div className="space-y-5">
             {/* Referral Code Banner */}
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-800 to-teal-800 p-6 text-white shadow-md">
+            <div
+              className={
+                isPartner
+                  ? "rounded-2xl bg-gradient-to-r from-purple-700 via-indigo-800 to-emerald-800 p-6 text-white shadow-md"
+                  : "rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-800 to-teal-800 p-6 text-white shadow-md"
+              }
+            >
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                 <div>
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
                     <Gift className="h-3.5 w-3.5 text-amber-300" />
-                    Earn {settings.referralCommissionPercent}% Direct +{" "}
-                    {nestedPct}% Nested (Level 2)
+                    {isPartner ? "Official Partner Rate: " : ""}
+                    Earn {directPct}% Direct + {nestedPct}% Nested (Level 2)
                   </div>
                   <h2 className="mt-3 text-xl font-extrabold">
-                    Your Personal Referral Code
+                    {isPartner
+                      ? "Your Official Partner Referral Code"
+                      : "Your Personal Referral Code"}
                   </h2>
                   <p className="mt-1 text-xs sm:text-sm text-emerald-100 max-w-xl">
                     Share your code or link with fellow teachers and academies.
                     Earn{" "}
                     <strong>
-                      {settings.referralCommissionPercent}% (Rs.{" "}
+                      {directPct}% (Rs.{" "}
                       {commissionPerAccount.toLocaleString()}+)
                     </strong>{" "}
                     on every direct referral, PLUS{" "}
@@ -585,8 +706,8 @@ export function TeacherDashboardClient() {
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-emerald-700" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    Level 1 — Direct Referees ({referees.length}) •{" "}
-                    {settings.referralCommissionPercent}% Commission
+                    Level 1 — Direct Referees ({referees.length}) • {directPct}%
+                    Commission
                   </h3>
                 </div>
                 <span className="text-xs text-slate-500">

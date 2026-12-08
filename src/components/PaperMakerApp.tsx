@@ -724,6 +724,18 @@ export function PaperMakerApp() {
 
           {/* Right Toolbar Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* AI Services Hub (respects Admin Hide/Unhide) */}
+            {(saasSettings?.enabledServices?.aiHubEnabled || isAdmin) && (
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-bold text-purple-800 hover:bg-purple-100 transition"
+                title="AI Services: Chatbot, Voice Call, Images, Voice Notes, Stickers & GIFs"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-purple-700" />
+                <span className="hidden lg:inline">AI Services</span>
+              </Link>
+            )}
+
             {/* Stored Papers & Answer Sheets Archive */}
             <Link
               href="/papers"
@@ -920,8 +932,14 @@ export function PaperMakerApp() {
                   </p>
                   <p className="text-[11px] text-slate-600 mt-0.5">
                     Pay via JazzCash / EasyPaisa / Bank Transfer &amp; earn{" "}
-                    {saasSettings?.referralCommissionPercent ?? 30}% referral
-                    commission on every teacher or academy you invite!
+                    {currentUser.directCommissionPercent ??
+                      saasSettings?.referralCommissionPercent ??
+                      30}
+                    % direct +{" "}
+                    {currentUser.nestedCommissionPercent ??
+                      saasSettings?.nestedReferralCommissionPercent ??
+                      5}
+                    % nested referral commission!
                   </p>
                 </div>
               </div>

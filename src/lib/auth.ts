@@ -6,6 +6,7 @@ import {
   PublicUser,
   SaaSUser,
   SubscriptionStatus,
+  UserRole,
 } from "@/types/saas";
 import { getPakistanDateString, getPlanByTier } from "./plans";
 
@@ -46,7 +47,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 
 interface SessionPayload {
   uid: string;
-  role: "admin" | "teacher";
+  role: UserRole;
   iat: number;
   exp: number;
 }
@@ -224,6 +225,14 @@ export function toPublicUser(user: SaaSUser, settings: AppSettings): PublicUser 
   const { passwordHash: _ignored, ...rest } = user;
   void _ignored;
 
+  const isPartner = user.role === "partner";
+  const directCommissionPercent = isPartner
+    ? (settings.partnerReferralCommissionPercent ?? 50)
+    : (settings.referralCommissionPercent ?? 30);
+  const nestedCommissionPercent = isPartner
+    ? (settings.partnerNestedReferralCommissionPercent ?? 10)
+    : (settings.nestedReferralCommissionPercent ?? 5);
+
   return {
     ...rest,
     effectiveStatus,
@@ -238,6 +247,8 @@ export function toPublicUser(user: SaaSUser, settings: AppSettings): PublicUser 
     canGenerate,
     limitReason,
     daysLeft,
+    directCommissionPercent,
+    nestedCommissionPercent,
   };
 }
 

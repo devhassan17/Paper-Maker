@@ -73,7 +73,12 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       userId?: string;
-      quickAction?: "activate_30d" | "suspend" | "unsuspend";
+      quickAction?:
+        | "activate_30d"
+        | "suspend"
+        | "unsuspend"
+        | "make_partner"
+        | "remove_partner";
       username?: string;
       email?: string;
       fullName?: string;
@@ -146,6 +151,44 @@ export async function PATCH(req: NextRequest) {
         ctx.user.username,
         "ADMIN_SUSPENDED_USER",
         `Suspended @${target.username}`
+      );
+      return NextResponse.json({ user: toPublicUser(updated, ctx.settings) });
+    }
+
+    if (body.quickAction === "make_partner") {
+      if (target.role === "admin") {
+        return NextResponse.json(
+          { error: "Cannot change Main Admin account to Partner." },
+          { status: 400 }
+        );
+      }
+      const updated = await updateUserFields(target.id, {
+        role: "partner",
+      });
+      await addActivityLog(
+        ctx.user.id,
+        ctx.user.username,
+        "ADMIN_PROMOTED_PARTNER",
+        `Promoted @${target.username} to Partner (${ctx.settings.partnerReferralCommissionPercent ?? 50}% Direct + ${ctx.settings.partnerNestedReferralCommissionPercent ?? 10}% Nested)`
+      );
+      return NextResponse.json({ user: toPublicUser(updated, ctx.settings) });
+    }
+
+    if (body.quickAction === "remove_partner") {
+      if (target.role !== "partner") {
+        return NextResponse.json(
+          { error: "User is not currently a Partner." },
+          { status: 400 }
+        );
+      }
+      const updated = await updateUserFields(target.id, {
+        role: "teacher",
+      });
+      await addActivityLog(
+        ctx.user.id,
+        ctx.user.username,
+        "ADMIN_REMOVED_PARTNER",
+        `Changed @${target.username} from Partner back to Teacher`
       );
       return NextResponse.json({ user: toPublicUser(updated, ctx.settings) });
     }

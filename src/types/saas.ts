@@ -1,6 +1,6 @@
 import { GeneratedPaper } from "./paper";
 
-export type UserRole = "admin" | "teacher";
+export type UserRole = "admin" | "partner" | "teacher";
 
 export type PlanTier =
   | "free"
@@ -68,6 +68,8 @@ export interface PublicUser extends Omit<SaaSUser, "passwordHash"> {
     | "expired"
     | "suspended";
   daysLeft: number;
+  directCommissionPercent: number;
+  nestedCommissionPercent: number;
 }
 
 export interface PaymentRecord {
@@ -112,6 +114,15 @@ export interface PayoutRecord {
   processedAt: string | null;
 }
 
+export interface PortalServicesConfig {
+  aiHubEnabled: boolean;
+  aiChatbot: boolean;
+  aiVoiceCall: boolean;
+  aiImageGenerator: boolean;
+  aiVoiceNotes: boolean;
+  aiStickerGifMaker: boolean;
+}
+
 export interface AppSettings {
   accountPricePkr: number;
   teacherProPricePkr: number;
@@ -124,6 +135,8 @@ export interface AppSettings {
   subscriptionDays: number;
   referralCommissionPercent: number;
   nestedReferralCommissionPercent: number;
+  partnerReferralCommissionPercent: number;
+  partnerNestedReferralCommissionPercent: number;
   freeTrialPapers: number;
   jazzCashTitle: string;
   jazzCashNumber: string;
@@ -135,6 +148,7 @@ export interface AppSettings {
   supportWhatsapp: string;
   announcementBanner: string;
   defaultGeminiModel: string;
+  enabledServices: PortalServicesConfig;
   updatedAt: string;
 }
 
@@ -209,6 +223,7 @@ export interface RefereeSummary {
 
 export interface AdminStats {
   totalTeachers: number;
+  totalPartners: number;
   activeSubscriptions: number;
   trialUsers: number;
   expiredOrSuspended: number;

@@ -74,7 +74,13 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
             setPlan(d.settings);
           }
           if (d.authenticated && d.user) {
-            router.replace(d.user.role === "admin" ? "/admin" : "/studio");
+            router.replace(
+              d.user.role === "admin"
+                ? "/admin"
+                : d.user.role === "partner"
+                  ? "/dashboard"
+                  : "/studio"
+            );
           }
         }
       )
@@ -127,6 +133,8 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 
       if (data.user.role === "admin") {
         router.push("/admin");
+      } else if (data.user.role === "partner") {
+        router.push("/dashboard");
       } else if (mode === "signup" && planFromUrl) {
         router.push(
           `/dashboard?tab=billing&plan=${encodeURIComponent(planFromUrl)}`

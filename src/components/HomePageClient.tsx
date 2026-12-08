@@ -33,6 +33,8 @@ const FALLBACK_SETTINGS: AppSettings = {
   subscriptionDays: 30,
   referralCommissionPercent: 30,
   nestedReferralCommissionPercent: 5,
+  partnerReferralCommissionPercent: 50,
+  partnerNestedReferralCommissionPercent: 10,
   freeTrialPapers: 3,
   jazzCashTitle: "",
   jazzCashNumber: "",
@@ -44,6 +46,14 @@ const FALLBACK_SETTINGS: AppSettings = {
   supportWhatsapp: "",
   announcementBanner: "",
   defaultGeminiModel: "gemini-3.5-flash-lite",
+  enabledServices: {
+    aiHubEnabled: true,
+    aiChatbot: true,
+    aiVoiceCall: true,
+    aiImageGenerator: true,
+    aiVoiceNotes: true,
+    aiStickerGifMaker: true,
+  },
   updatedAt: "",
 };
 

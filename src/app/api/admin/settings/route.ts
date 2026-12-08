@@ -64,6 +64,16 @@ export async function PATCH(req: NextRequest) {
         100,
         Math.max(0, Number(body.nestedReferralCommissionPercent))
       );
+    if (body.partnerReferralCommissionPercent !== undefined)
+      settingsPatch.partnerReferralCommissionPercent = Math.min(
+        100,
+        Math.max(0, Number(body.partnerReferralCommissionPercent))
+      );
+    if (body.partnerNestedReferralCommissionPercent !== undefined)
+      settingsPatch.partnerNestedReferralCommissionPercent = Math.min(
+        100,
+        Math.max(0, Number(body.partnerNestedReferralCommissionPercent))
+      );
     if (body.freeTrialPapers !== undefined)
       settingsPatch.freeTrialPapers = Math.max(0, Number(body.freeTrialPapers));
     if (body.jazzCashTitle !== undefined)
@@ -86,6 +96,16 @@ export async function PATCH(req: NextRequest) {
       settingsPatch.announcementBanner = String(body.announcementBanner);
     if (body.defaultGeminiModel !== undefined)
       settingsPatch.defaultGeminiModel = String(body.defaultGeminiModel);
+    if (body.enabledServices && typeof body.enabledServices === "object") {
+      settingsPatch.enabledServices = {
+        aiHubEnabled: Boolean(body.enabledServices.aiHubEnabled),
+        aiChatbot: Boolean(body.enabledServices.aiChatbot),
+        aiVoiceCall: Boolean(body.enabledServices.aiVoiceCall),
+        aiImageGenerator: Boolean(body.enabledServices.aiImageGenerator),
+        aiVoiceNotes: Boolean(body.enabledServices.aiVoiceNotes),
+        aiStickerGifMaker: Boolean(body.enabledServices.aiStickerGifMaker),
+      };
+    }
 
     const settings = await updateSettings(settingsPatch, ctx.user);
 

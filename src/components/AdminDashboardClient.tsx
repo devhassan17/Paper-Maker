@@ -281,7 +281,12 @@ export function AdminDashboardClient() {
 
   const handleQuickUserAction = async (
     userId: string,
-    quickAction: "activate_30d" | "suspend" | "unsuspend"
+    quickAction:
+      | "activate_30d"
+      | "suspend"
+      | "unsuspend"
+      | "make_partner"
+      | "remove_partner"
   ) => {
     setBusyId(userId);
     setError(null);
@@ -301,7 +306,11 @@ export function AdminDashboardClient() {
           ? "Account activated / extended!"
           : quickAction === "suspend"
             ? "Account suspended."
-            : "Account unsuspended."
+            : quickAction === "make_partner"
+              ? "Promoted to Partner (50% Direct + 10% Nested)!"
+              : quickAction === "remove_partner"
+                ? "Changed back to standard Teacher."
+                : "Account unsuspended."
       );
       await loadOverview();
     } finally {
@@ -509,13 +518,43 @@ export function AdminDashboardClient() {
     }
   };
 
+  const handleUpdateEnabledServices = async (
+    nextServices: NonNullable<AppSettings["enabledServices"]>
+  ) => {
+    if (!settingsForm) return;
+    setSettingsForm({ ...settingsForm, enabledServices: nextServices });
+    setSavingSettings(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabledServices: nextServices }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error || "Failed to update service visibility.");
+        return;
+      }
+      showToast("Portal service visibility updated!");
+      await loadOverview();
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
   const filteredUsers = useMemo(() => {
     if (!data) return [];
     const q = userSearch.trim().toLowerCase();
     return data.users.filter((u) => {
       if (userFilter !== "all") {
         if (userFilter === "admin" && u.role !== "admin") return false;
-        if (userFilter !== "admin" && u.effectiveStatus !== userFilter)
+        if (userFilter === "partner" && u.role !== "partner") return false;
+        if (
+          userFilter !== "admin" &&
+          userFilter !== "partner" &&
+          u.effectiveStatus !== userFilter
+        )
           return false;
       }
       if (!q) return true;
@@ -586,6 +625,15 @@ export function AdminDashboardClient() {
       (settingsForm.nestedReferralCommissionPercent ?? 5)) /
       100
   );
+  const partnerDirectPct = settingsForm.partnerReferralCommissionPercent ?? 50;
+  const partnerNestedPct =
+    settingsForm.partnerNestedReferralCommissionPercent ?? 10;
+  const previewPartnerDirect = Math.round(
+    (settingsForm.accountPricePkr * partnerDirectPct) / 100
+  );
+  const previewPartnerNested = Math.round(
+    (settingsForm.accountPricePkr * partnerNestedPct) / 100
+  );
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -629,6 +677,13 @@ export function AdminDashboardClient() {
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-950/60 px-3 py-1.5 text-xs font-bold text-purple-200 hover:bg-purple-900/70 transition"
+              title="Open AI Services Hub (Chat, Voice Call, Images, Voice Notes, Stickers & GIFs)"
+            >
+              <span className="hidden sm:inline">AI Services</span>
+            </Link>
             <Link
               href="/papers"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-slate-800 transition"
@@ -776,10 +831,15 @@ export function AdminDashboardClient() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase text-slate-400">
-                  Total Teachers
+                  Teachers &amp; Partners
                 </div>
-                <div className="mt-1 text-3xl font-black text-slate-900">
-                  {stats.totalTeachers}
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-3xl font-black text-slate-900">
+                    {stats.totalTeachers}
+                  </span>
+                  <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-extrabold text-purple-800">
+                    {stats.totalPartners ?? 0} Partners
+                  </span>
                 </div>
                 <div className="mt-2 text-xs text-slate-600">
                   <span className="font-bold text-emerald-700">
@@ -804,7 +864,8 @@ export function AdminDashboardClient() {
 
               <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase text-indigo-700">
-                  Referral Commissions ({settingsForm.referralCommissionPercent}%)
+                  Referral Commissions ({settingsForm.referralCommissionPercent}% /{" "}
+                  {partnerDirectPct}% Partner)
                 </div>
                 <div className="mt-1 text-3xl font-black text-indigo-950">
                   Rs. {stats.totalCommissionsPkr.toLocaleString()}
@@ -896,31 +957,58 @@ export function AdminDashboardClient() {
                     className="w-64 sm:w-80 rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs text-slate-900"
                   />
                 </div>
-                {["all", "active", "trial", "expired", "suspended", "admin"].map(
-                  (f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setUserFilter(f)}
-                      className={
-                        userFilter === f
-                          ? "rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white capitalize"
+                {[
+                  "all",
+                  "partner",
+                  "active",
+                  "trial",
+                  "expired",
+                  "suspended",
+                  "admin",
+                ].map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setUserFilter(f)}
+                    className={
+                      userFilter === f
+                        ? f === "partner"
+                          ? "rounded-lg bg-purple-700 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                          : "rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white capitalize"
+                        : f === "partner"
+                          ? "rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 hover:bg-purple-100"
                           : "rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 capitalize"
-                      }
-                    >
-                      {f}
-                    </button>
-                  )
-                )}
+                    }
+                  >
+                    {f === "partner"
+                      ? `Partners (${partnerDirectPct}%+${partnerNestedPct}%)`
+                      : f}
+                  </button>
+                ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowCreateUser(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition"
-              >
-                <Plus className="h-3.5 w-3.5" /> Create Account
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewURole("partner");
+                    setShowCreateUser(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-purple-800 transition"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Create Partner ({partnerDirectPct}%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewURole("teacher");
+                    setShowCreateUser(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Create Account
+                </button>
+              </div>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-x-auto">
@@ -946,6 +1034,11 @@ export function AdminDashboardClient() {
                           {u.role === "admin" && (
                             <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800">
                               ADMIN
+                            </span>
+                          )}
+                          {u.role === "partner" && (
+                            <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-extrabold text-purple-800">
+                              PARTNER {u.directCommissionPercent}%+{u.nestedCommissionPercent}%
                             </span>
                           )}
                         </div>
@@ -1015,17 +1108,43 @@ export function AdminDashboardClient() {
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
                           {u.role !== "admin" && (
-                            <button
-                              type="button"
-                              disabled={busyId === u.id}
-                              onClick={() =>
-                                handleQuickUserAction(u.id, "activate_30d")
-                              }
-                              title={`Activate / Extend +${settingsForm.subscriptionDays} days`}
-                              className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
-                            >
-                              +{settingsForm.subscriptionDays}d
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                disabled={busyId === u.id}
+                                onClick={() =>
+                                  handleQuickUserAction(
+                                    u.id,
+                                    u.role === "partner"
+                                      ? "remove_partner"
+                                      : "make_partner"
+                                  )
+                                }
+                                title={
+                                  u.role === "partner"
+                                    ? "Remove Partner status (revert to Teacher 30%/5%)"
+                                    : `Promote to Partner (${partnerDirectPct}% Direct + ${partnerNestedPct}% Nested)`
+                                }
+                                className={
+                                  u.role === "partner"
+                                    ? "rounded-lg bg-purple-700 px-2 py-1 text-[11px] font-bold text-white hover:bg-purple-800"
+                                    : "rounded-lg bg-purple-50 border border-purple-200 px-2 py-1 text-[11px] font-bold text-purple-800 hover:bg-purple-100"
+                                }
+                              >
+                                {u.role === "partner" ? "Partner ✓" : "Partner"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === u.id}
+                                onClick={() =>
+                                  handleQuickUserAction(u.id, "activate_30d")
+                                }
+                                title={`Activate / Extend +${settingsForm.subscriptionDays} days`}
+                                className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                              >
+                                +{settingsForm.subscriptionDays}d
+                              </button>
+                            </>
                           )}
                           <button
                             type="button"
@@ -1124,8 +1243,9 @@ export function AdminDashboardClient() {
                       <th className="px-4 py-3">Amount &amp; Method</th>
                       <th className="px-4 py-3">Trx ID / Sender</th>
                       <th className="px-4 py-3">
-                        Referrals ({settingsForm.referralCommissionPercent}% +{" "}
-                        {settingsForm.nestedReferralCommissionPercent ?? 5}%)
+                        Referrals ({settingsForm.referralCommissionPercent}%/
+                        {settingsForm.nestedReferralCommissionPercent ?? 5}% •
+                        Partner {partnerDirectPct}%/{partnerNestedPct}%)
                       </th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3 text-right">Action</th>
@@ -1384,10 +1504,17 @@ export function AdminDashboardClient() {
                         ({ user: u, totalRefs, nestedRefsCount, activeRefs }) => (
                           <tr key={u.id}>
                             <td className="px-4 py-3 font-bold text-slate-900">
-                              {u.fullName}{" "}
-                              <span className="font-normal text-slate-500">
-                                (@{u.username})
-                              </span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span>{u.fullName}</span>
+                                {u.role === "partner" && (
+                                  <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-extrabold text-purple-800">
+                                    PARTNER {u.directCommissionPercent}%+{u.nestedCommissionPercent}%
+                                  </span>
+                                )}
+                                <span className="font-normal text-slate-500">
+                                  (@{u.username})
+                                </span>
+                              </div>
                             </td>
                             <td className="px-4 py-3 font-mono font-bold text-emerald-700">
                               {u.referralCode}
@@ -1426,6 +1553,154 @@ export function AdminDashboardClient() {
             onSubmit={handleSaveSettings}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6"
           >
+            {/* Portal AI Services Hide / Unhide Controls */}
+            {(() => {
+              const svc = settingsForm.enabledServices || {
+                aiHubEnabled: true,
+                aiChatbot: true,
+                aiVoiceCall: true,
+                aiImageGenerator: true,
+                aiVoiceNotes: true,
+                aiStickerGifMaker: true,
+              };
+              const serviceItems: Array<{
+                key: keyof typeof svc;
+                title: string;
+                desc: string;
+              }> = [
+                {
+                  key: "aiHubEnabled",
+                  title: "Master Switch: AI Services Hub",
+                  desc: "Show or completely hide the AI Services portal & links for all teachers/partners",
+                },
+                {
+                  key: "aiChatbot",
+                  title: "AI Chatbot (ChatGPT-Style)",
+                  desc: "Multi-turn English & Urdu AI chat with personas and image upload",
+                },
+                {
+                  key: "aiVoiceCall",
+                  title: "Live AI Voice Call (Call AI)",
+                  desc: "Talk live to AI like calling ChatGPT with spoken voice responses",
+                },
+                {
+                  key: "aiImageGenerator",
+                  title: "AI Image Generator",
+                  desc: "Generate photos, diagrams, posters, and 3D art from text prompts",
+                },
+                {
+                  key: "aiVoiceNotes",
+                  title: "Voice Notes (Record & Send Audio)",
+                  desc: "Record audio messages in chat so AI listens and replies",
+                },
+                {
+                  key: "aiStickerGifMaker",
+                  title: "Stickers & Animated GIF Maker",
+                  desc: "Create 512x512 WhatsApp stickers (PNG) and looping animated .GIFs",
+                },
+              ];
+
+              return (
+                <div className="lg:col-span-12 rounded-2xl border border-purple-200 bg-white p-5 shadow-2xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-extrabold text-slate-900">
+                        Portal AI Services — Hide / Unhide Controls
+                      </h2>
+                      <p className="text-[11px] text-slate-500">
+                        Instantly show or hide any AI service for Teachers &amp;
+                        Partners. Changes apply immediately (Admin can still
+                        preview hidden services).
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={savingSettings}
+                        onClick={() =>
+                          handleUpdateEnabledServices({
+                            aiHubEnabled: true,
+                            aiChatbot: true,
+                            aiVoiceCall: true,
+                            aiImageGenerator: true,
+                            aiVoiceNotes: true,
+                            aiStickerGifMaker: true,
+                          })
+                        }
+                        className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                      >
+                        Unhide All
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingSettings}
+                        onClick={() =>
+                          handleUpdateEnabledServices({
+                            aiHubEnabled: false,
+                            aiChatbot: false,
+                            aiVoiceCall: false,
+                            aiImageGenerator: false,
+                            aiVoiceNotes: false,
+                            aiStickerGifMaker: false,
+                          })
+                        }
+                        className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100"
+                      >
+                        Hide All
+                      </button>
+                      <Link
+                        href="/services"
+                        className="rounded-lg bg-purple-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-purple-800"
+                      >
+                        Preview AI Hub
+                      </Link>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {serviceItems.map((item) => {
+                      const isOn = Boolean(svc[item.key]);
+                      return (
+                        <div
+                          key={item.key}
+                          className={
+                            isOn
+                              ? "rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 flex items-start justify-between gap-3"
+                              : "rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex items-start justify-between gap-3 opacity-80"
+                          }
+                        >
+                          <div>
+                            <div className="text-xs font-extrabold text-slate-900">
+                              {item.title}
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
+                              {item.desc}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={savingSettings}
+                            onClick={() =>
+                              handleUpdateEnabledServices({
+                                ...svc,
+                                [item.key]: !isOn,
+                              })
+                            }
+                            className={
+                              isOn
+                                ? "shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-extrabold text-white hover:bg-emerald-700 transition"
+                                : "shrink-0 rounded-full bg-slate-300 px-3 py-1 text-[10px] font-extrabold text-slate-700 hover:bg-slate-400 transition"
+                            }
+                          >
+                            {isOn ? "VISIBLE" : "HIDDEN"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
             {/* Pricing & Referral Rules */}
             <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
               <h2 className="text-sm font-bold text-slate-900">
@@ -1610,7 +1885,7 @@ export function AdminDashboardClient() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-indigo-800 mb-1">
-                    Nested Referral L2 (%)
+                    Teacher Nested L2 (%)
                   </label>
                   <input
                     type="number"
@@ -1624,6 +1899,44 @@ export function AdminDashboardClient() {
                       })
                     }
                     className="w-full rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-purple-800 mb-1">
+                    Partner Direct L1 (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={partnerDirectPct}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        partnerReferralCommissionPercent: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-purple-200 bg-purple-50/40 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-purple-800 mb-1">
+                    Partner Nested L2 (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={partnerNestedPct}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        partnerNestedReferralCommissionPercent: Number(
+                          e.target.value
+                        ),
+                      })
+                    }
+                    className="w-full rounded-xl border border-purple-200 bg-purple-50/40 px-3 py-2 text-xs font-bold text-slate-900"
                   />
                 </div>
                 <div>
@@ -1645,27 +1958,44 @@ export function AdminDashboardClient() {
                 </div>
               </div>
 
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
-                On Rs. {settingsForm.accountPricePkr.toLocaleString()}:{" "}
-                <strong>
-                  L1 = Rs. {previewCommission.toLocaleString()} (
-                  {settingsForm.referralCommissionPercent}%)
-                </strong>
-                {" + "}
-                <strong>
-                  L2 Nested = Rs. {previewNestedCommission.toLocaleString()} (
-                  {settingsForm.nestedReferralCommissionPercent ?? 5}%)
-                </strong>{" "}
-                • Net Admin:{" "}
-                <strong>
-                  Rs.{" "}
-                  {(
-                    settingsForm.accountPricePkr -
-                    previewCommission -
-                    previewNestedCommission
-                  ).toLocaleString()}
-                </strong>
-                .
+              <div className="space-y-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
+                <div>
+                  <strong>Teacher Referrer</strong> on Rs.{" "}
+                  {settingsForm.accountPricePkr.toLocaleString()}:{" "}
+                  <strong>
+                    L1 = Rs. {previewCommission.toLocaleString()} (
+                    {settingsForm.referralCommissionPercent}%)
+                  </strong>
+                  {" + "}
+                  <strong>
+                    L2 Nested = Rs. {previewNestedCommission.toLocaleString()} (
+                    {settingsForm.nestedReferralCommissionPercent ?? 5}%)
+                  </strong>{" "}
+                  • Net Admin:{" "}
+                  <strong>
+                    Rs.{" "}
+                    {(
+                      settingsForm.accountPricePkr -
+                      previewCommission -
+                      previewNestedCommission
+                    ).toLocaleString()}
+                  </strong>
+                  .
+                </div>
+                <div className="text-purple-900">
+                  <strong>Partner Account</strong> on Rs.{" "}
+                  {settingsForm.accountPricePkr.toLocaleString()}:{" "}
+                  <strong>
+                    L1 = Rs. {previewPartnerDirect.toLocaleString()} (
+                    {partnerDirectPct}%)
+                  </strong>
+                  {" + "}
+                  <strong>
+                    L2 Nested = Rs. {previewPartnerNested.toLocaleString()} (
+                    {partnerNestedPct}%)
+                  </strong>
+                  .
+                </div>
               </div>
 
               <div>
@@ -2068,7 +2398,9 @@ export function AdminDashboardClient() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
-                Create Teacher / Admin Account
+                {newURole === "partner"
+                  ? `Create Partner Account (${partnerDirectPct}% Direct + ${partnerNestedPct}% Nested)`
+                  : "Create Teacher / Partner / Admin Account"}
               </h3>
               <button
                 type="button"
@@ -2077,27 +2409,6 @@ export function AdminDashboardClient() {
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -2144,7 +2455,13 @@ export function AdminDashboardClient() {
                 onChange={(e) => setNewURole(e.target.value as UserRole)}
                 className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"
               >
-                <option value="teacher">Role: Teacher</option>
+                <option value="teacher">
+                  Role: Teacher ({settingsForm.referralCommissionPercent}% +{" "}
+                  {settingsForm.nestedReferralCommissionPercent ?? 5}%)
+                </option>
+                <option value="partner">
+                  Role: Partner ({partnerDirectPct}% + {partnerNestedPct}%)
+                </option>
                 <option value="admin">Role: Admin</option>
               </select>
               <select
@@ -2297,7 +2614,13 @@ export function AdminDashboardClient() {
                   }
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
                 >
-                  <option value="teacher">Teacher</option>
+                  <option value="teacher">
+                    Teacher ({settingsForm.referralCommissionPercent}% +{" "}
+                    {settingsForm.nestedReferralCommissionPercent ?? 5}%)
+                  </option>
+                  <option value="partner">
+                    Partner ({partnerDirectPct}% + {partnerNestedPct}%)
+                  </option>
                   <option value="admin">Admin</option>
                 </select>
               </div>
@@ -2490,10 +2813,11 @@ export function AdminDashboardClient() {
               >
                 <option value="">-- Choose Teacher --</option>
                 {users
-                  .filter((u) => u.role === "teacher")
+                  .filter((u) => u.role !== "admin")
                   .map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.fullName} (@{u.username})
+                      {u.role === "partner" ? " [PARTNER]" : ""}
                       {u.referredByCode ? ` [Ref: ${u.referredByCode}]` : ""}
                     </option>
                   ))}
@@ -2549,28 +2873,6 @@ export function AdminDashboardClient() {
               </div>
             </div>
 
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
@@ -2609,8 +2911,10 @@ export function AdminDashboardClient() {
                 onChange={(e) => setManualCreditRef(e.target.checked)}
                 className="rounded border-slate-300 text-emerald-600"
               />
-              Auto-credit {settingsForm.referralCommissionPercent}% referral
-              commission to referrer (if referred)
+              Auto-credit referral commission (Teacher{" "}
+              {settingsForm.referralCommissionPercent}%/
+              {settingsForm.nestedReferralCommissionPercent ?? 5}% • Partner{" "}
+              {partnerDirectPct}%/{partnerNestedPct}%) if referred
             </label>
 
             <input
