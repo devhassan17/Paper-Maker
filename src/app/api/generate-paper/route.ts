@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { addActivityLog, incrementPapersGenerated } from "@/lib/db";
 import {
   buildGeneratePaperPrompt,
   createGeminiClient,
   generateStructuredWithFallback,
   PAPER_RESPONSE_SCHEMA,
 } from "@/lib/gemini";
+import { getAuthenticatedContext } from "@/lib/session";
 import {
   BookBSection,
   calculatePaperMarks,
@@ -95,6 +97,31 @@ function padFourOptions(arr?: string[]): [string, string, string, string] {
 
 export async function POST(req: NextRequest) {
   try {
+    const authCtx = await getAuthenticatedContext();
+    if (!authCtx) {
+      return NextResponse.json(
+        { error: "Please sign in to generate exam papers.", code: "AUTH_REQUIRED" },
+        { status: 401 }
+      );
+    }
+
+    if (authCtx.publicUser.effectiveStatus === "suspended") {
+      return NextResponse.json(
+        { error: "Your account is suspended. Contact Main Admin.", code: "SUSPENDED" },
+        { status: 403 }
+      );
+    }
+
+    if (!authCtx.publicUser.canGenerate) {
+      return NextResponse.json(
+        {
+          error: `Your free trial (${authCtx.publicUser.trialLimit} papers) has ended or your monthly plan expired. Please activate your Rs. ${authCtx.settings.accountPricePkr.toLocaleString()} / ${authCtx.settings.subscriptionDays}-day Teacher Pro account in Billing.`,
+          code: "UPGRADE_REQUIRED",
+        },
+        { status: 402 }
+      );
+    }
+
     const body = (await req.json()) as { config?: PaperConfig };
     const config = body?.config;
 
@@ -105,9 +132,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const userKey = req.headers.get("x-gemini-api-key");
+    const userKey =
+      authCtx.user.role === "admin" ? req.headers.get("x-gemini-api-key") : null;
     const ai = createGeminiClient(userKey);
-    const modelName = config.model || "gemini-3.5-flash-lite";
+    const modelName =
+      (authCtx.user.role === "admin" ? config.model : "") ||
+      authCtx.settings.defaultGeminiModel ||
+      "gemini-3.5-flash-lite";
     const prompt = buildGeneratePaperPrompt(config);
 
     const rawText = await generateStructuredWithFallback(
@@ -319,6 +350,14 @@ export async function POST(req: NextRequest) {
       },
       bookBSections,
     };
+
+    await incrementPapersGenerated(authCtx.user.id);
+    await addActivityLog(
+      authCtx.user.id,
+      authCtx.user.username,
+      "PAPER_GENERATED",
+      `${config.className} ${config.subject} (${marks.totalMarks} marks, ${config.medium})`
+    );
 
     return NextResponse.json({ paper });
   } catch (err: unknown) {

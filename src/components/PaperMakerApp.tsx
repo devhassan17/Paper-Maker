@@ -1,23 +1,30 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   BookMarked,
   CheckCircle2,
+  CreditCard,
   Download,
   Eye,
   EyeOff,
   FileCheck2,
+  Gift,
   GraduationCap,
   History,
   KeyRound,
   Loader2,
+  LogOut,
+  Minimize2,
   Printer,
   Save,
   Scissors,
+  Shield,
   Sliders,
-  Minimize2,
+  Sparkles,
   Tag,
   Trash2,
   X,
@@ -26,6 +33,7 @@ import { DEFAULT_PAPER_CONFIG } from "@/data/curriculum";
 import { SAMPLE_PAPER } from "@/data/samplePaper";
 import { downloadExamPaperPdf } from "@/lib/pdfExport";
 import { GeneratedPaper, PaperConfig } from "@/types/paper";
+import { AppSettings, PublicUser } from "@/types/saas";
 import { ApiKeyModal } from "./ApiKeyModal";
 import { ConfigSidebar } from "./ConfigSidebar";
 import { ExamPaperPreview } from "./ExamPaperPreview";
@@ -33,10 +41,16 @@ import { ExamPaperPreview } from "./ExamPaperPreview";
 const STORAGE_KEY_API = "bise_paper_maker_gemini_key";
 const STORAGE_KEY_SAVED = "bise_paper_maker_saved_papers";
 const STORAGE_KEY_LOGO = "bise_paper_maker_watermark_logo";
-// Hidden from regular users for now — enable for Admin role in v2
-const SHOW_ADMIN_API_SETTINGS = false;
 
 export function PaperMakerApp() {
+  const router = useRouter();
+  const [authChecked, setAuthChecked] = useState(false);
+  const [currentUser, setCurrentUser] = useState<PublicUser | null>(null);
+  const [saasSettings, setSaasSettings] = useState<AppSettings | null>(null);
+  const [upgradeRequiredMsg, setUpgradeRequiredMsg] = useState<string | null>(
+    null
+  );
+
   const [config, setConfig] = useState<PaperConfig>(DEFAULT_PAPER_CONFIG);
   const [paper, setPaper] = useState<GeneratedPaper>(SAMPLE_PAPER);
   const [isSample, setIsSample] = useState(true);
@@ -72,51 +86,114 @@ export function PaperMakerApp() {
     }, 3500);
   };
 
+  const refreshAuthUser = useCallback(async () => {
+    try {
+      const r = await fetch("/api/auth/me");
+      const d = (await r.json()) as {
+        authenticated?: boolean;
+        user?: PublicUser | null;
+        settings?: AppSettings;
+      };
+      if (d.authenticated && d.user) {
+        setCurrentUser(d.user);
+        if (d.settings) setSaasSettings(d.settings);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
 
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then((d: { serverKeyConfigured?: boolean }) => {
-        if (!active) return;
-        setServerKeyConfigured(Boolean(d.serverKeyConfigured));
+    Promise.all([
+      fetch("/api/auth/me").then((r) => r.json()),
+      fetch("/api/health").then((r) => r.json()),
+    ])
+      .then(
+        ([authData, healthData]: [
+          {
+            authenticated?: boolean;
+            user?: PublicUser | null;
+            settings?: AppSettings;
+          },
+          { serverKeyConfigured?: boolean },
+        ]) => {
+          if (!active) return;
 
-        const today = new Date().toISOString().split("T")[0];
-        setConfig((prev) => (prev.date ? prev : { ...prev, date: today }));
-        setPaper((prev) =>
-          prev.config.date
-            ? prev
-            : { ...prev, config: { ...prev.config, date: today } }
-        );
-
-        try {
-          const storedKey = localStorage.getItem(STORAGE_KEY_API) || "";
-          if (storedKey) setApiKey(storedKey);
-
-          const storedSaved = localStorage.getItem(STORAGE_KEY_SAVED);
-          if (storedSaved) {
-            const parsed = JSON.parse(storedSaved) as GeneratedPaper[];
-            if (Array.isArray(parsed)) setSavedPapers(parsed);
+          if (!authData.authenticated || !authData.user) {
+            const params = new URLSearchParams(window.location.search);
+            const ref = params.get("ref");
+            if (ref) {
+              router.replace(`/signup?ref=${encodeURIComponent(ref)}`);
+            } else {
+              router.replace("/login");
+            }
+            return;
           }
 
-          const storedLogo = localStorage.getItem(STORAGE_KEY_LOGO) || "";
-          if (storedLogo) {
-            setConfig((prev) => ({ ...prev, watermarkLogo: storedLogo }));
-            setPaper((prev) => ({
-              ...prev,
-              config: { ...prev.config, watermarkLogo: storedLogo },
-            }));
+          setCurrentUser(authData.user);
+          if (authData.settings) setSaasSettings(authData.settings);
+          setAuthChecked(true);
+          setServerKeyConfigured(Boolean(healthData.serverKeyConfigured));
+
+          const today = new Date().toISOString().split("T")[0];
+          const userSchool = authData.user.schoolName?.trim();
+          setConfig((prev) => ({
+            ...prev,
+            date: prev.date || today,
+            institutionName:
+              userSchool && prev.institutionName === DEFAULT_PAPER_CONFIG.institutionName
+                ? userSchool
+                : prev.institutionName,
+          }));
+          setPaper((prev) => ({
+            ...prev,
+            config: {
+              ...prev.config,
+              date: prev.config.date || today,
+            },
+          }));
+
+          try {
+            const storedKey = localStorage.getItem(STORAGE_KEY_API) || "";
+            if (storedKey) setApiKey(storedKey);
+
+            const storedSaved = localStorage.getItem(STORAGE_KEY_SAVED);
+            if (storedSaved) {
+              const parsed = JSON.parse(storedSaved) as GeneratedPaper[];
+              if (Array.isArray(parsed)) setSavedPapers(parsed);
+            }
+
+            const storedLogo = localStorage.getItem(STORAGE_KEY_LOGO) || "";
+            if (storedLogo) {
+              setConfig((prev) => ({ ...prev, watermarkLogo: storedLogo }));
+              setPaper((prev) => ({
+                ...prev,
+                config: { ...prev.config, watermarkLogo: storedLogo },
+              }));
+            }
+          } catch {
+            // Ignore storage errors
           }
-        } catch {
-          // Ignore storage errors
         }
-      })
-      .catch(() => { });
+      )
+      .catch(() => {
+        if (active) router.replace("/login");
+      });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  };
+
+  const isAdmin = currentUser?.role === "admin";
 
   const handleSaveApiKey = (newKey: string) => {
     setApiKey(newKey);
@@ -196,13 +273,23 @@ export function PaperMakerApp() {
       const data = (await res.json()) as {
         paper?: GeneratedPaper;
         error?: string;
+        code?: string;
       };
 
       if (!res.ok || !data.paper) {
         const msg = data.error || "Failed to generate test paper.";
+        if (res.status === 402 || data.code === "UPGRADE_REQUIRED") {
+          setUpgradeRequiredMsg(msg);
+          setErrorMsg(null);
+          return;
+        }
+        if (res.status === 401 && data.code === "AUTH_REQUIRED") {
+          router.push("/login");
+          return;
+        }
         setErrorMsg(msg);
         if (
-          SHOW_ADMIN_API_SETTINGS &&
+          isAdmin &&
           (res.status === 401 || msg.includes("MISSING_API_KEY"))
         ) {
           setShowApiModal(true);
@@ -210,6 +297,7 @@ export function PaperMakerApp() {
         return;
       }
 
+      setUpgradeRequiredMsg(null);
       setPaper({
         ...data.paper,
         config: {
@@ -225,6 +313,7 @@ export function PaperMakerApp() {
       showToast(
         `Generated ${data.paper.config.subject} paper (${data.paper.totalMarks} marks)!`
       );
+      void refreshAuthUser();
     } catch (err: unknown) {
       setErrorMsg(
         err instanceof Error
@@ -292,8 +381,16 @@ export function PaperMakerApp() {
       const data = await res.json();
       if (!res.ok || !data.question) {
         const msg = data.error || "Failed to regenerate question.";
+        if (res.status === 402 || data.code === "UPGRADE_REQUIRED") {
+          setUpgradeRequiredMsg(msg);
+          return;
+        }
+        if (res.status === 401 && data.code === "AUTH_REQUIRED") {
+          router.push("/login");
+          return;
+        }
         setErrorMsg(msg);
-        if (SHOW_ADMIN_API_SETTINGS && res.status === 401) {
+        if (isAdmin && res.status === 401) {
           setShowApiModal(true);
         }
         return;
@@ -563,11 +660,29 @@ export function PaperMakerApp() {
 
   const keyReady = serverKeyConfigured || Boolean(apiKey.trim());
 
+  if (!authChecked || !currentUser) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+          <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+          Loading BISE Paper Maker...
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell min-h-screen flex flex-col bg-slate-100">
+      {saasSettings?.announcementBanner && (
+        <div className="no-print bg-emerald-900 text-emerald-50 px-4 py-1.5 text-center text-xs font-semibold flex items-center justify-center gap-1.5">
+          <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+          <span>{saasSettings.announcementBanner}</span>
+        </div>
+      )}
+
       {/* TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs no-print">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
@@ -578,20 +693,49 @@ export function PaperMakerApp() {
                 <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
                   BISE Paper Maker
                 </h1>
-                <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                  Lahore Board & All Classes
+                <span className="hidden xl:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  Lahore Board &amp; All Classes
                 </span>
               </div>
               <p className="hidden md:block text-[11px] text-slate-500">
-                AI Exam Generator • English, Urdu & Bilingual • Instant A4 PDF
+                {currentUser.fullName} •{" "}
+                {isAdmin
+                  ? "Main Admin"
+                  : currentUser.effectiveStatus === "active"
+                    ? `Pro Active (${currentUser.daysLeft}d left)`
+                    : currentUser.effectiveStatus === "trial"
+                      ? `Free Trial (${currentUser.trialRemaining}/${currentUser.trialLimit} papers left)`
+                      : "Plan Expired — Upgrade"}
               </p>
             </div>
           </div>
 
           {/* Right Toolbar Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* API Key Status Button (Admin-only in v2) */}
-            {SHOW_ADMIN_API_SETTINGS && (
+            {/* Teacher Portal / Referrals Link */}
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+              title="Teacher Portal: Referral Code, Referees, Earnings & Billing"
+            >
+              <Gift className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">My Portal</span>
+            </Link>
+
+            {/* Main Admin Link (Admin-only) */}
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                title="Main Admin Control Center"
+              >
+                <Shield className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            )}
+
+            {/* API Key Status Button (Admin-only) */}
+            {isAdmin && (
               <button
                 type="button"
                 onClick={() => setShowApiModal(true)}
@@ -602,7 +746,7 @@ export function PaperMakerApp() {
                 }
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">
+                <span className="hidden xl:inline">
                   {keyReady ? "Gemini Ready" : "Set API Key"}
                 </span>
               </button>
@@ -616,7 +760,7 @@ export function PaperMakerApp() {
               title="Saved Papers History"
             >
               <History className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Saved</span>
+              <span className="hidden xl:inline">Saved</span>
               {savedPapers.length > 0 && (
                 <span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700">
                   {savedPapers.length}
@@ -628,7 +772,7 @@ export function PaperMakerApp() {
             <button
               type="button"
               onClick={handleSaveToHistory}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
               title="Save paper locally"
             >
               <Save className="h-3.5 w-3.5" />
@@ -639,11 +783,11 @@ export function PaperMakerApp() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
               title="Open Print dialog (choose Save as PDF for crisp vector Urdu/English text)"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Print / Vector PDF</span>
+              <span className="hidden lg:inline">Print</span>
             </button>
 
             {/* Direct Download Question Paper PDF (A4) */}
@@ -651,7 +795,7 @@ export function PaperMakerApp() {
               type="button"
               onClick={handleDownloadPdf}
               disabled={isExportingPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 sm:px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 transition shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 transition shadow-xs"
               title="Download Question Paper only as A4 PDF"
             >
               {isExportingPdf ? (
@@ -667,7 +811,7 @@ export function PaperMakerApp() {
               type="button"
               onClick={handleDownloadAnswerKeyPdf}
               disabled={isExportingKeyPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60 transition shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60 transition shadow-xs"
               title="Download Answer Key as a separate A4 PDF"
             >
               {isExportingKeyPdf ? (
@@ -679,6 +823,16 @@ export function PaperMakerApp() {
                 {isExportingKeyPdf ? "Exporting..." : "Key PDF"}
               </span>
               <span className="sm:hidden">Key</span>
+            </button>
+
+            {/* Logout */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition"
+              title="Sign Out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -729,6 +883,32 @@ export function PaperMakerApp() {
           className={`flex-1 min-w-0 bg-slate-100 px-3 sm:px-6 lg:px-8 py-6 pb-16 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
             }`}
         >
+          {/* Upgrade / Free Trial Banner */}
+          {(upgradeRequiredMsg || !currentUser.canGenerate) && (
+            <div className="no-print mx-auto max-w-[210mm] mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 px-4 py-3 text-xs text-slate-900 shadow-xs">
+              <div className="flex items-start gap-2.5">
+                <CreditCard className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
+                <div>
+                  <p className="font-bold text-slate-900">
+                    {upgradeRequiredMsg ||
+                      `Upgrade to Teacher Pro (Rs. ${(saasSettings?.accountPricePkr ?? 1500).toLocaleString()} / ${saasSettings?.subscriptionDays ?? 30} days)`}
+                  </p>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    Pay via JazzCash / EasyPaisa / Bank Transfer &amp; also earn{" "}
+                    {saasSettings?.referralCommissionPercent ?? 30}% referral
+                    commission on every teacher you invite!
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard?tab=billing"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition shrink-0"
+              >
+                Activate Pro Now
+              </Link>
+            </div>
+          )}
+
           {/* Toast & Error Alerts */}
           {errorMsg && (
             <div className="no-print mx-auto max-w-[210mm] mb-4 flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 shadow-xs">
@@ -736,7 +916,7 @@ export function PaperMakerApp() {
                 <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
                 <div>
                   <p className="font-semibold">{errorMsg}</p>
-                  {SHOW_ADMIN_API_SETTINGS && errorMsg.includes("API") && (
+                  {isAdmin && errorMsg.includes("API") && (
                     <button
                       type="button"
                       onClick={() => setShowApiModal(true)}
@@ -908,8 +1088,8 @@ export function PaperMakerApp() {
         </main>
       </div >
 
-      {/* API KEY & MODEL MODAL (Admin-only in v2) */}
-      {SHOW_ADMIN_API_SETTINGS && showApiModal && (
+      {/* API KEY & MODEL MODAL (Admin-only) */}
+      {isAdmin && showApiModal && (
         <ApiKeyModal
           isOpen={showApiModal}
           onClose={() => setShowApiModal(false)}

@@ -10,6 +10,7 @@ import {
   SINGLE_SHORT_SCHEMA,
   SINGLE_TRANSLATION_SCHEMA,
 } from "@/lib/gemini";
+import { getAuthenticatedContext } from "@/lib/session";
 import { BookBTopicConfig, PaperConfig } from "@/types/paper";
 
 export const maxDuration = 30;
@@ -24,12 +25,34 @@ interface RegenerateBody {
 
 export async function POST(req: NextRequest) {
   try {
+    const authCtx = await getAuthenticatedContext();
+    if (!authCtx) {
+      return NextResponse.json(
+        { error: "Please sign in to regenerate questions.", code: "AUTH_REQUIRED" },
+        { status: 401 }
+      );
+    }
+
+    if (!authCtx.publicUser.canGenerate) {
+      return NextResponse.json(
+        {
+          error: `Please upgrade to Teacher Pro (Rs. ${authCtx.settings.accountPricePkr.toLocaleString()} / ${authCtx.settings.subscriptionDays} days) to continue generating AI questions.`,
+          code: "UPGRADE_REQUIRED",
+        },
+        { status: 402 }
+      );
+    }
+
     const body = (await req.json()) as RegenerateBody;
     const { kind, config, existingQuestions = [], preferredSource, bookBItem } = body;
 
-    const userKey = req.headers.get("x-gemini-api-key");
+    const userKey =
+      authCtx.user.role === "admin" ? req.headers.get("x-gemini-api-key") : null;
     const ai = createGeminiClient(userKey);
-    const modelName = config.model || "gemini-3.5-flash-lite";
+    const modelName =
+      (authCtx.user.role === "admin" ? config.model : "") ||
+      authCtx.settings.defaultGeminiModel ||
+      "gemini-3.5-flash-lite";
 
     const chaptersText =
       config.selectedChapters.length > 0
