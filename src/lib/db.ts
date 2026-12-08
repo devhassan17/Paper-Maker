@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { Pool } from "pg";
+import { CURRICULUM } from "@/data/curriculum";
 import { GeneratedPaper } from "@/types/paper";
 import {
   ActivityLog,
@@ -18,6 +19,7 @@ import {
   RefereeSummary,
   SaaSUser,
   SubscriptionStatus,
+  SyllabusScopeType,
   UserRole,
 } from "@/types/saas";
 import {
@@ -241,6 +243,8 @@ async function ensurePgReady(): Promise<void> {
         medium TEXT NOT NULL DEFAULT '',
         total_marks INTEGER NOT NULL DEFAULT 0,
         smart_syllabus BOOLEAN NOT NULL DEFAULT true,
+        syllabus_scope TEXT NOT NULL DEFAULT 'Chapter-wise',
+        has_answer_sheet BOOLEAN NOT NULL DEFAULT true,
         include_book_b BOOLEAN NOT NULL DEFAULT false,
         selected_chapters JSONB NOT NULL DEFAULT '[]'::jsonb,
         model_used TEXT NOT NULL DEFAULT '',
@@ -249,6 +253,9 @@ async function ensurePgReady(): Promise<void> {
         paper_snapshot JSONB NOT NULL,
         created_at TEXT NOT NULL
       );
+
+      ALTER TABLE saas_paper_logs ADD COLUMN IF NOT EXISTS syllabus_scope TEXT NOT NULL DEFAULT 'Chapter-wise';
+      ALTER TABLE saas_paper_logs ADD COLUMN IF NOT EXISTS has_answer_sheet BOOLEAN NOT NULL DEFAULT true;
     `);
 
     // Seed default settings if missing
@@ -410,7 +417,53 @@ function mapPgLoginLog(r: Record<string, unknown>): LoginLogRecord {
   };
 }
 
+function computeSyllabusScope(
+  className: string,
+  subject: string,
+  selectedChapters: string[],
+  smartSyllabus: boolean
+): SyllabusScopeType {
+  const cls = CURRICULUM.find((c) => c.label === className);
+  const sub = cls?.subjects.find((s) => s.name === subject);
+  if (!sub || sub.chapters.length === 0) {
+    return selectedChapters.length === 0 ? "Full Book" : "Chapter-wise";
+  }
+
+  const activeChapters = smartSyllabus
+    ? sub.chapters.filter((ch) => !sub.alpExcludedChapters?.includes(ch))
+    : sub.chapters;
+
+  const totalActive = Math.max(1, activeChapters.length);
+  const count = selectedChapters.length;
+
+  if (count === 0 || count >= totalActive) {
+    return "Full Book";
+  }
+  const ratio = count / totalActive;
+  if (ratio >= 0.85) {
+    return "Full Book";
+  }
+  if (ratio >= 0.4 && ratio <= 0.65 && count >= 2) {
+    return "Half Book";
+  }
+  return "Chapter-wise";
+}
+
 function mapPgPaperLogSummary(r: Record<string, unknown>): GeneratedPaperLogSummary {
+  const selectedChapters = Array.isArray(r.selected_chapters)
+    ? r.selected_chapters.map(String)
+    : [];
+  const className = String(r.class_name ?? "");
+  const subject = String(r.subject ?? "");
+  const smartSyllabus = Boolean(r.smart_syllabus);
+  const rawScope = String(r.syllabus_scope ?? "");
+  const syllabusScope: SyllabusScopeType =
+    rawScope === "Full Book" ||
+      rawScope === "Half Book" ||
+      rawScope === "Chapter-wise"
+      ? rawScope
+      : computeSyllabusScope(className, subject, selectedChapters, smartSyllabus);
+
   return {
     id: String(r.id),
     userId: String(r.user_id),
@@ -418,15 +471,15 @@ function mapPgPaperLogSummary(r: Record<string, unknown>): GeneratedPaperLogSumm
     fullName: String(r.full_name ?? ""),
     schoolName: String(r.school_name ?? ""),
     board: String(r.board ?? ""),
-    className: String(r.class_name ?? ""),
-    subject: String(r.subject ?? ""),
+    className,
+    subject,
     medium: String(r.medium ?? ""),
     totalMarks: Number(r.total_marks ?? 0),
-    smartSyllabus: Boolean(r.smart_syllabus),
+    smartSyllabus,
+    syllabusScope,
+    hasAnswerSheet: r.has_answer_sheet !== false,
     includeBookB: Boolean(r.include_book_b),
-    selectedChapters: Array.isArray(r.selected_chapters)
-      ? r.selected_chapters.map(String)
-      : [],
+    selectedChapters,
     modelUsed: String(r.model_used ?? ""),
     institutionName: String(r.institution_name ?? ""),
     testTitle: String(r.test_title ?? ""),
@@ -467,21 +520,21 @@ async function readLocalDb(): Promise<LocalDbSchema> {
     const db: LocalDbSchema = {
       users: Array.isArray(parsed.users)
         ? parsed.users.map((u) => ({
-            ...u,
-            planTier: u.planTier || (u.subscriptionStatus === "active" ? "teacher_basic" : "free"),
-            papersTodayCount: Number(u.papersTodayCount ?? 0),
-            papersTodayDate: u.papersTodayDate || "",
-            dailyLimitOverride: u.dailyLimitOverride ?? null,
-          }))
+          ...u,
+          planTier: u.planTier || (u.subscriptionStatus === "active" ? "teacher_basic" : "free"),
+          papersTodayCount: Number(u.papersTodayCount ?? 0),
+          papersTodayDate: u.papersTodayDate || "",
+          dailyLimitOverride: u.dailyLimitOverride ?? null,
+        }))
         : [],
       payments: Array.isArray(parsed.payments)
         ? parsed.payments.map((p) => ({
-            ...p,
-            planTier: p.planTier || "teacher_basic",
-            nestedReferralCommissionPkr: Number(p.nestedReferralCommissionPkr ?? 0),
-            nestedReferrerUserId: p.nestedReferrerUserId ?? null,
-            nestedReferrerName: p.nestedReferrerName ?? "",
-          }))
+          ...p,
+          planTier: p.planTier || "teacher_basic",
+          nestedReferralCommissionPkr: Number(p.nestedReferralCommissionPkr ?? 0),
+          nestedReferrerUserId: p.nestedReferrerUserId ?? null,
+          nestedReferrerName: p.nestedReferrerName ?? "",
+        }))
         : [],
       payouts: Array.isArray(parsed.payouts) ? parsed.payouts : [],
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
@@ -727,6 +780,21 @@ export async function recordGeneratedPaperLog(input: {
     ...input.paper,
     config: { ...cfg, watermarkLogo: "" },
   };
+  const selectedChapters = Array.isArray(cfg.selectedChapters)
+    ? cfg.selectedChapters
+    : [];
+  const smartSyllabus = Boolean(cfg.smartSyllabus);
+  const syllabusScope = computeSyllabusScope(
+    cfg.className,
+    cfg.subject,
+    selectedChapters,
+    smartSyllabus
+  );
+  const hasAnswerSheet =
+    Boolean(cfg.includeAnswerKey) ||
+    input.paper.mcqs.length > 0 ||
+    input.paper.shortSections.some((s) => s.questions.length > 0);
+
   const rec: GeneratedPaperLogFull = {
     id: makeId("plg"),
     userId: input.user.id,
@@ -738,11 +806,11 @@ export async function recordGeneratedPaperLog(input: {
     subject: cfg.subject,
     medium: cfg.medium,
     totalMarks: input.paper.totalMarks,
-    smartSyllabus: Boolean(cfg.smartSyllabus),
+    smartSyllabus,
+    syllabusScope,
+    hasAnswerSheet,
     includeBookB: Boolean(cfg.includeBookB),
-    selectedChapters: Array.isArray(cfg.selectedChapters)
-      ? cfg.selectedChapters
-      : [],
+    selectedChapters,
     modelUsed: input.modelUsed,
     institutionName: cfg.institutionName || "",
     testTitle: cfg.testTitle || "",
@@ -755,9 +823,10 @@ export async function recordGeneratedPaperLog(input: {
     await getPool().query(
       `INSERT INTO saas_paper_logs (
         id, user_id, username, full_name, school_name, board, class_name, subject,
-        medium, total_marks, smart_syllabus, include_book_b, selected_chapters,
+        medium, total_marks, smart_syllabus, syllabus_scope, has_answer_sheet,
+        include_book_b, selected_chapters,
         model_used, institution_name, test_title, paper_snapshot, created_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17::jsonb,$18)`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18,$19::jsonb,$20)`,
       [
         rec.id,
         rec.userId,
@@ -770,6 +839,8 @@ export async function recordGeneratedPaperLog(input: {
         rec.medium,
         rec.totalMarks,
         rec.smartSyllabus,
+        rec.syllabusScope,
+        rec.hasAnswerSheet,
         rec.includeBookB,
         JSON.stringify(rec.selectedChapters),
         rec.modelUsed,
@@ -787,7 +858,7 @@ export async function recordGeneratedPaperLog(input: {
   return withLocalLock(async () => {
     const db = await readLocalDb();
     db.paperLogs.unshift(rec);
-    db.paperLogs = db.paperLogs.slice(0, 250);
+    db.paperLogs = db.paperLogs.slice(0, 400);
     await writeLocalDb(db);
     const { paperSnapshot: _ignored, ...summary } = rec;
     void _ignored;
@@ -802,7 +873,8 @@ export async function listGeneratedPaperLogs(
     await ensurePgReady();
     const res = await getPool().query(
       `SELECT id, user_id, username, full_name, school_name, board, class_name, subject,
-              medium, total_marks, smart_syllabus, include_book_b, selected_chapters,
+              medium, total_marks, smart_syllabus, syllabus_scope, has_answer_sheet,
+              include_book_b, selected_chapters,
               model_used, institution_name, test_title, created_at
        FROM saas_paper_logs ORDER BY created_at DESC LIMIT $1`,
       [limit]
@@ -814,8 +886,90 @@ export async function listGeneratedPaperLogs(
     return db.paperLogs.slice(0, limit).map((item) => {
       const { paperSnapshot: _ignored, ...summary } = item;
       void _ignored;
-      return summary;
+      return {
+        ...summary,
+        syllabusScope:
+          summary.syllabusScope ||
+          computeSyllabusScope(
+            summary.className,
+            summary.subject,
+            summary.selectedChapters,
+            summary.smartSyllabus
+          ),
+        hasAnswerSheet: summary.hasAnswerSheet !== false,
+      };
     });
+  });
+}
+
+export async function listGeneratedPaperLogsForUser(
+  userId: string,
+  limit = 200
+): Promise<GeneratedPaperLogSummary[]> {
+  if (getStorageMode() === "postgres") {
+    await ensurePgReady();
+    const res = await getPool().query(
+      `SELECT id, user_id, username, full_name, school_name, board, class_name, subject,
+              medium, total_marks, smart_syllabus, syllabus_scope, has_answer_sheet,
+              include_book_b, selected_chapters,
+              model_used, institution_name, test_title, created_at
+       FROM saas_paper_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`,
+      [userId, limit]
+    );
+    return res.rows.map(mapPgPaperLogSummary);
+  }
+  return withLocalLock(async () => {
+    const db = await readLocalDb();
+    return db.paperLogs
+      .filter((p) => p.userId === userId)
+      .slice(0, limit)
+      .map((item) => {
+        const { paperSnapshot: _ignored, ...summary } = item;
+        void _ignored;
+        return {
+          ...summary,
+          syllabusScope:
+            summary.syllabusScope ||
+            computeSyllabusScope(
+              summary.className,
+              summary.subject,
+              summary.selectedChapters,
+              summary.smartSyllabus
+            ),
+          hasAnswerSheet: summary.hasAnswerSheet !== false,
+        };
+      });
+  });
+}
+
+export async function deleteGeneratedPaperLog(
+  id: string,
+  requester: Pick<SaaSUser, "id" | "role">
+): Promise<boolean> {
+  if (getStorageMode() === "postgres") {
+    await ensurePgReady();
+    const res =
+      requester.role === "admin"
+        ? await getPool().query(`DELETE FROM saas_paper_logs WHERE id = $1`, [
+          id,
+        ])
+        : await getPool().query(
+          `DELETE FROM saas_paper_logs WHERE id = $1 AND user_id = $2`,
+          [id, requester.id]
+        );
+    return (res.rowCount ?? 0) > 0;
+  }
+  return withLocalLock(async () => {
+    const db = await readLocalDb();
+    const before = db.paperLogs.length;
+    db.paperLogs = db.paperLogs.filter((p) => {
+      if (p.id !== id) return true;
+      if (requester.role === "admin" || p.userId === requester.id) return false;
+      return true;
+    });
+    const deleted = db.paperLogs.length < before;
+    if (deleted) await writeLocalDb(db);
+    return deleted;
   });
 }
 
@@ -1323,12 +1477,12 @@ export async function listPayments(userId?: string): Promise<PaymentRecord[]> {
     await ensurePgReady();
     const res = userId
       ? await getPool().query(
-          `SELECT * FROM saas_payments WHERE user_id = $1 ORDER BY created_at DESC`,
-          [userId]
-        )
+        `SELECT * FROM saas_payments WHERE user_id = $1 ORDER BY created_at DESC`,
+        [userId]
+      )
       : await getPool().query(
-          `SELECT * FROM saas_payments ORDER BY created_at DESC`
-        );
+        `SELECT * FROM saas_payments ORDER BY created_at DESC`
+      );
     return res.rows.map(mapPgPayment);
   }
   return withLocalLock(async () => {
@@ -1548,8 +1702,8 @@ export async function reviewPayment(input: {
       : 0;
     const nestedCommissionPkr = payment.nestedReferrerUserId
       ? Math.round(
-          (payment.amountPkr * settings.nestedReferralCommissionPercent) / 100
-        )
+        (payment.amountPkr * settings.nestedReferralCommissionPercent) / 100
+      )
       : 0;
 
     const activatedTier: PlanTier =
@@ -1660,8 +1814,8 @@ export async function reviewPayment(input: {
       : 0;
     const nestedCommissionPkr = payment.nestedReferrerUserId
       ? Math.round(
-          (payment.amountPkr * db.settings.nestedReferralCommissionPercent) / 100
-        )
+        (payment.amountPkr * db.settings.nestedReferralCommissionPercent) / 100
+      )
       : 0;
 
     if (payment.referrerUserId && commissionPkr > 0) {
@@ -1745,12 +1899,12 @@ export async function listPayouts(userId?: string): Promise<PayoutRecord[]> {
     await ensurePgReady();
     const res = userId
       ? await getPool().query(
-          `SELECT * FROM saas_payouts WHERE user_id = $1 ORDER BY created_at DESC`,
-          [userId]
-        )
+        `SELECT * FROM saas_payouts WHERE user_id = $1 ORDER BY created_at DESC`,
+        [userId]
+      )
       : await getPool().query(
-          `SELECT * FROM saas_payouts ORDER BY created_at DESC`
-        );
+        `SELECT * FROM saas_payouts ORDER BY created_at DESC`
+      );
     return res.rows.map(mapPgPayout);
   }
   return withLocalLock(async () => {

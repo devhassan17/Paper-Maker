@@ -333,7 +333,7 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Sir Ali Hassan"
+                        placeholder="e.g. Muhammad Usman"
                         className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
@@ -347,7 +347,7 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
                       required
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="e.g. alihassan"
+                      placeholder="e.g. usman_teacher"
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>

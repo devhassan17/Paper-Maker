@@ -345,6 +345,12 @@ export function TeacherDashboardClient() {
 
           <div className="flex items-center gap-2">
             <Link
+              href="/papers"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+            >
+              <span>My Papers</span>
+            </Link>
+            <Link
               href="/studio"
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition"
             >

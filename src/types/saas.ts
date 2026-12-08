@@ -163,6 +163,8 @@ export interface LoginLogRecord {
   createdAt: string;
 }
 
+export type SyllabusScopeType = "Full Book" | "Half Book" | "Chapter-wise";
+
 export interface GeneratedPaperLogSummary {
   id: string;
   userId: string;
@@ -175,6 +177,8 @@ export interface GeneratedPaperLogSummary {
   medium: string;
   totalMarks: number;
   smartSyllabus: boolean;
+  syllabusScope: SyllabusScopeType;
+  hasAnswerSheet: boolean;
   includeBookB: boolean;
   selectedChapters: string[];
   modelUsed: string;

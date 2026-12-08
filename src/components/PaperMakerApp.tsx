@@ -724,6 +724,16 @@ export function PaperMakerApp() {
 
           {/* Right Toolbar Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Stored Papers & Answer Sheets Archive */}
+            <Link
+              href="/papers"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              title="All Generated Papers & Answer Sheets Archive"
+            >
+              <FileCheck2 className="h-3.5 w-3.5 text-emerald-700" />
+              <span className="hidden lg:inline">Papers Archive</span>
+            </Link>
+
             {/* Teacher Portal / Referrals Link */}
             <Link
               href="/dashboard"

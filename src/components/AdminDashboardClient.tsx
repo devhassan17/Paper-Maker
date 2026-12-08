@@ -630,6 +630,13 @@ export function AdminDashboardClient() {
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
             <Link
+              href="/papers"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-slate-800 transition"
+              title="All Generated Papers & Answer Sheets Archive"
+            >
+              <span className="hidden sm:inline">All Papers</span>
+            </Link>
+            <Link
               href="/admin/logs"
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 transition"
               title="Open Complete Logs: Who Logged In & Every Generated Paper"
