@@ -163,6 +163,8 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
         .map((item, idx) => {
           const isComp = /comprehension|تفہیم/i.test(item.topic);
           const isUrduComp = isUrduSubject && isComp;
+          const isUrduToEnglish =
+            /translation.*urdu.*english|urdu.*into.*english/i.test(item.topic);
           const bookBAlp = config.smartSyllabus
             ? getBookBAlpDetails(item.topic, config.className)
             : null;
@@ -175,6 +177,9 @@ ${alpSpecificRules ? `${alpSpecificRules}\n` : ""}   - Generate questions ONLY f
             item.selectedSubTopics && item.selectedSubTopics.length > 0
               ? ` STRICTLY select/generate ONLY from these specific syllabus items chosen by the teacher: [${item.selectedSubTopics.join("; ")}].`
               : "";
+          if (isUrduToEnglish) {
+            return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Put the English instruction (e.g., "Translate the following Urdu sentences/paragraph into English.") in "instructionEn", and generate EXACTLY ${item.count} authentic PTB Urdu sentence(s)/paragraph(s) written STRICTLY in REAL PAKISTANI URDU SCRIPT (اردو رسم الخط — e.g., "وہ روزانہ سکول جاتا ہے۔") inside "textUr" (leave "textEn" empty ""). NEVER write Roman Urdu (like "Woh school jata hai")! Put the accurate English translation in "answerKeyEn". Leave "passageText" empty "".${subScope}${alpExcludeNote}${alpGuidance}`;
+          }
           if (isComp) {
             return `  - Book B Section ${idx + 1} — "${item.topic}" (${item.marks} marks): Put a complete, authentic PCTB ${isUrduComp ? "Urdu" : "English"} comprehension passage (80–120 words) inside "passageText", AND generate EXACTLY ${item.count} comprehension questions in "items[]" with their answers in answerKeyEn/answerKeyUr.${subScope}${alpExcludeNote}${alpGuidance}`;
           }
@@ -266,7 +271,7 @@ ${bookBSpec}
    - Ensure NO duplicate questions across MCQs, Short Questions, and Long Questions.
    - Spread questions evenly across the selected chapters and include the exact chapter short label (e.g. "Ch 1", "Unit 2") in each question's "chapter" field.
    - Use clean Unicode symbols for math/science formulas (e.g. x², m/s², √, θ, °C, →, H₂SO₄, ×, ÷, ±, ≤, ≥, π) rather than raw LaTeX backslashes, so the paper renders cleanly in print and PDF.
-   - For Urdu questions, write proper, grammatically sound Pakistani textbook Urdu.
+   - For Urdu questions AND any Urdu-to-English translation sentences/paragraphs (even inside an English-medium paper), ALWAYS write authentic Pakistani Urdu script (اردو رسم الخط). NEVER write Roman Urdu (Urdu words in English/Latin letters such as "Woh school jata hai" or "Iss sawal ka jawab dain") anywhere in the paper!
 
 Return strictly valid JSON matching the requested schema.`;
 }

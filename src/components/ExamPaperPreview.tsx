@@ -1692,52 +1692,59 @@ export function ExamPaperPreview({
                           <span className="font-semibold text-slate-700">
                             Items / Questions
                           </span>
-                          {draftBookB.items.map((it, idx) => (
-                            <div
-                              key={it.id}
-                              className="rounded border border-slate-200 bg-white p-2 space-y-1"
-                            >
-                              {!isUrduOnly && (
-                                <input
-                                  type="text"
-                                  value={it.textEn}
-                                  onChange={(e) => {
-                                    const next = draftBookB.items.map(
-                                      (x, i) =>
-                                        i === idx
-                                          ? { ...x, textEn: e.target.value }
-                                          : x
-                                    );
-                                    setDraftBookB({
-                                      ...draftBookB,
-                                      items: next,
-                                    });
-                                  }}
-                                  className="w-full rounded border border-slate-200 px-2 py-1"
-                                />
-                              )}
-                              {!isEnglishOnly && (
-                                <input
-                                  type="text"
-                                  dir="rtl"
-                                  value={it.textUr}
-                                  onChange={(e) => {
-                                    const next = draftBookB.items.map(
-                                      (x, i) =>
-                                        i === idx
-                                          ? { ...x, textUr: e.target.value }
-                                          : x
-                                    );
-                                    setDraftBookB({
-                                      ...draftBookB,
-                                      items: next,
-                                    });
-                                  }}
-                                  className="w-full rounded border border-slate-200 px-2 py-1 font-exam-ur"
-                                />
-                              )}
-                            </div>
-                          ))}
+                          {draftBookB.items.map((it, idx) => {
+                            const isEditUrduToEng =
+                              /translation.*urdu.*english|urdu.*into.*english/i.test(
+                                draftBookB.topic
+                              );
+                            return (
+                              <div
+                                key={it.id}
+                                className="rounded border border-slate-200 bg-white p-2 space-y-1"
+                              >
+                                {!isUrduOnly && !isEditUrduToEng && (
+                                  <input
+                                    type="text"
+                                    value={it.textEn}
+                                    onChange={(e) => {
+                                      const next = draftBookB.items.map(
+                                        (x, i) =>
+                                          i === idx
+                                            ? { ...x, textEn: e.target.value }
+                                            : x
+                                      );
+                                      setDraftBookB({
+                                        ...draftBookB,
+                                        items: next,
+                                      });
+                                    }}
+                                    className="w-full rounded border border-slate-200 px-2 py-1"
+                                  />
+                                )}
+                                {(!isEnglishOnly || isEditUrduToEng) && (
+                                  <input
+                                    type="text"
+                                    dir="rtl"
+                                    value={it.textUr}
+                                    onChange={(e) => {
+                                      const next = draftBookB.items.map(
+                                        (x, i) =>
+                                          i === idx
+                                            ? { ...x, textUr: e.target.value }
+                                            : x
+                                      );
+                                      setDraftBookB({
+                                        ...draftBookB,
+                                        items: next,
+                                      });
+                                    }}
+                                    placeholder="اردو جملہ / پیراگراف"
+                                    className="w-full rounded border border-slate-200 px-2 py-1 font-exam-ur"
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );
@@ -1817,25 +1824,41 @@ export function ExamPaperPreview({
                       )}
 
                       {/* Items */}
-                      <div className="space-y-1.5 text-[14px]">
-                        {sec.items.map((it, idx) => {
-                          const content = isUrduOnly
-                            ? it.textUr || it.textEn
-                            : it.textEn || it.textUr;
-                          return (
-                            <div key={it.id} className="leading-relaxed">
-                              {sec.items.length > 1 && (
-                                <span
-                                  className={`font-bold ${isUrduOnly ? "ml-1.5" : "mr-1.5"}`}
-                                >
-                                  ({toRoman(idx)})
-                                </span>
-                              )}
-                              <span>{content}</span>
-                            </div>
+                      {(() => {
+                        const isUrduToEnglish =
+                          /translation.*urdu.*english|urdu.*into.*english/i.test(
+                            sec.topic
                           );
-                        })}
-                      </div>
+                        const renderRtlUrdu = isUrduOnly || isUrduToEnglish;
+                        return (
+                          <div
+                            className={
+                              renderRtlUrdu
+                                ? "space-y-1.5 text-[14px] font-exam-ur text-right"
+                                : "space-y-1.5 text-[14px]"
+                            }
+                            dir={renderRtlUrdu ? "rtl" : "ltr"}
+                          >
+                            {sec.items.map((it, idx) => {
+                              const content = renderRtlUrdu
+                                ? it.textUr || it.textEn
+                                : it.textEn || it.textUr;
+                              return (
+                                <div key={it.id} className="leading-relaxed">
+                                  {sec.items.length > 1 && (
+                                    <span
+                                      className={`font-bold ${renderRtlUrdu ? "ml-1.5" : "mr-1.5"}`}
+                                    >
+                                      ({toRoman(idx)})
+                                    </span>
+                                  )}
+                                  <span>{content}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}
@@ -1843,10 +1866,6 @@ export function ExamPaperPreview({
             </section>
           )}
 
-          {/* Footer End Line */}
-          <footer className="mt-8 pt-2 border-t border-black text-center text-[11px] font-semibold tracking-wider uppercase text-slate-700">
-            {isUrduOnly ? "— ختم شد — (بیسٹ آف لک)" : "— BEST OF LUCK —"}
-          </footer>
         </div>
       )}
 

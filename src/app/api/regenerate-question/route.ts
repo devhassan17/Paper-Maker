@@ -75,6 +75,8 @@ export async function POST(req: NextRequest) {
       const topicName = bookBItem?.topic || "Grammar & Composition";
       const count = bookBItem?.count || 1;
       const isComp = /comprehension|تفہیم/i.test(topicName);
+      const isUrduToEnglish =
+        /translation.*urdu.*english|urdu.*into.*english/i.test(topicName);
       const bookBAlp = config.smartSyllabus
         ? getBookBAlpDetails(topicName, config.className)
         : null;
@@ -86,9 +88,11 @@ export async function POST(req: NextRequest) {
         bookBItem?.selectedSubTopics && bookBItem.selectedSubTopics.length > 0
           ? ` STRICTLY use ONLY these selected syllabus items: [${bookBItem.selectedSubTopics.join("; ")}].`
           : "";
-      taskDescription = isComp
-        ? `Generate 1 brand-new authentic PCTB comprehension passage (80-120 words) in 'passageText' and EXACTLY ${count} comprehension questions in 'items[]' with answers for "${topicName}".${subScope}${alpExclude}`
-        : `Generate a brand-new Book B (${config.board}) "${topicName}" question block with EXACTLY ${count} authentic item(s) in 'items[]', clear instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave 'passageText' empty.${subScope}${alpExclude}`;
+      taskDescription = isUrduToEnglish
+        ? `Generate a brand-new "${topicName}" block with English instruction in 'instructionEn' and EXACTLY ${count} authentic PTB Urdu sentence(s)/paragraph(s) written STRICTLY in REAL URDU NASTALIQ SCRIPT (اردو رسم الخط — NEVER Roman Urdu!) inside 'textUr' (leave 'textEn' empty), with English translation in 'answerKeyEn'. Leave 'passageText' empty.${subScope}${alpExclude}`
+        : isComp
+          ? `Generate 1 brand-new authentic PCTB comprehension passage (80-120 words) in 'passageText' and EXACTLY ${count} comprehension questions in 'items[]' with answers for "${topicName}".${subScope}${alpExclude}`
+          : `Generate a brand-new Book B (${config.board}) "${topicName}" question block with EXACTLY ${count} authentic item(s) in 'items[]', clear instructionEn/instructionUr, and model answers in answerKeyEn/answerKeyUr. Leave 'passageText' empty.${subScope}${alpExclude}`;
     } else {
       schema = SINGLE_LONG_SCHEMA;
       taskDescription = config.long.hasSubParts

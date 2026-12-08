@@ -33,6 +33,8 @@ import { ExamPaperPreview } from "./ExamPaperPreview";
 const STORAGE_KEY_API = "bise_paper_maker_gemini_key";
 const STORAGE_KEY_SAVED = "bise_paper_maker_saved_papers";
 const STORAGE_KEY_LOGO = "bise_paper_maker_watermark_logo";
+// Hidden from regular users for now — enable for Admin role in v2
+const SHOW_ADMIN_API_SETTINGS = false;
 
 export function PaperMakerApp() {
   const [config, setConfig] = useState<PaperConfig>(DEFAULT_PAPER_CONFIG);
@@ -199,7 +201,10 @@ export function PaperMakerApp() {
       if (!res.ok || !data.paper) {
         const msg = data.error || "Failed to generate test paper.";
         setErrorMsg(msg);
-        if (res.status === 401 || msg.includes("MISSING_API_KEY")) {
+        if (
+          SHOW_ADMIN_API_SETTINGS &&
+          (res.status === 401 || msg.includes("MISSING_API_KEY"))
+        ) {
           setShowApiModal(true);
         }
         return;
@@ -288,7 +293,9 @@ export function PaperMakerApp() {
       if (!res.ok || !data.question) {
         const msg = data.error || "Failed to regenerate question.";
         setErrorMsg(msg);
-        if (res.status === 401) setShowApiModal(true);
+        if (SHOW_ADMIN_API_SETTINGS && res.status === 401) {
+          setShowApiModal(true);
+        }
         return;
       }
 
@@ -583,20 +590,23 @@ export function PaperMakerApp() {
 
           {/* Right Toolbar Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* API Key Status Button */}
-            <button
-              type="button"
-              onClick={() => setShowApiModal(true)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${keyReady
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 animate-pulse"
-                }`}
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
-                {keyReady ? "Gemini Ready" : "Set API Key"}
-              </span>
-            </button>
+            {/* API Key Status Button (Admin-only in v2) */}
+            {SHOW_ADMIN_API_SETTINGS && (
+              <button
+                type="button"
+                onClick={() => setShowApiModal(true)}
+                className={
+                  keyReady
+                    ? "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    : "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 animate-pulse"
+                }
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">
+                  {keyReady ? "Gemini Ready" : "Set API Key"}
+                </span>
+              </button>
+            )}
 
             {/* History Button */}
             <button
@@ -726,7 +736,7 @@ export function PaperMakerApp() {
                 <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
                 <div>
                   <p className="font-semibold">{errorMsg}</p>
-                  {errorMsg.includes("API") && (
+                  {SHOW_ADMIN_API_SETTINGS && errorMsg.includes("API") && (
                     <button
                       type="button"
                       onClick={() => setShowApiModal(true)}
@@ -898,20 +908,18 @@ export function PaperMakerApp() {
         </main>
       </div >
 
-      {/* API KEY & MODEL MODAL */}
-      {
-        showApiModal && (
-          <ApiKeyModal
-            isOpen={showApiModal}
-            onClose={() => setShowApiModal(false)}
-            apiKey={apiKey}
-            onSaveApiKey={handleSaveApiKey}
-            model={config.model}
-            onChangeModel={(model) => handleConfigChange({ ...config, model })}
-            serverKeyConfigured={serverKeyConfigured}
-          />
-        )
-      }
+      {/* API KEY & MODEL MODAL (Admin-only in v2) */}
+      {SHOW_ADMIN_API_SETTINGS && showApiModal && (
+        <ApiKeyModal
+          isOpen={showApiModal}
+          onClose={() => setShowApiModal(false)}
+          apiKey={apiKey}
+          onSaveApiKey={handleSaveApiKey}
+          model={config.model}
+          onChangeModel={(model) => handleConfigChange({ ...config, model })}
+          serverKeyConfigured={serverKeyConfigured}
+        />
+      )}
 
       {/* SAVED PAPERS HISTORY DRAWER */}
       {
