@@ -539,11 +539,30 @@ export function AdminDashboardClient() {
     if (!data) return [];
     return data.users
       .map((u) => {
-        const refs = data.users.filter((x) => x.referredByUserId === u.id);
-        const activeRefs = refs.filter((x) => x.effectiveStatus === "active").length;
-        return { user: u, totalRefs: refs.length, activeRefs };
+        const directRefs = data.users.filter((x) => x.referredByUserId === u.id);
+        const directIds = new Set(directRefs.map((x) => x.id));
+        const nestedRefs = data.users.filter(
+          (x) =>
+            x.referredByUserId &&
+            directIds.has(x.referredByUserId) &&
+            x.id !== u.id
+        );
+        const activeRefs = directRefs.filter(
+          (x) => x.effectiveStatus === "active"
+        ).length;
+        return {
+          user: u,
+          totalRefs: directRefs.length,
+          nestedRefsCount: nestedRefs.length,
+          activeRefs,
+        };
       })
-      .filter((item) => item.totalRefs > 0 || item.user.totalReferralEarned > 0)
+      .filter(
+        (item) =>
+          item.totalRefs > 0 ||
+          item.nestedRefsCount > 0 ||
+          item.user.totalReferralEarned > 0
+      )
       .sort((a, b) => b.user.totalReferralEarned - a.user.totalReferralEarned);
   }, [data]);
 
@@ -561,6 +580,11 @@ export function AdminDashboardClient() {
   const { stats, users, payments, payouts, logs, admin } = data;
   const previewCommission = Math.round(
     (settingsForm.accountPricePkr * settingsForm.referralCommissionPercent) / 100
+  );
+  const previewNestedCommission = Math.round(
+    (settingsForm.accountPricePkr *
+      (settingsForm.nestedReferralCommissionPercent ?? 5)) /
+      100
   );
 
   return (
@@ -1092,7 +1116,10 @@ export function AdminDashboardClient() {
                       <th className="px-4 py-3">Teacher</th>
                       <th className="px-4 py-3">Amount &amp; Method</th>
                       <th className="px-4 py-3">Trx ID / Sender</th>
-                      <th className="px-4 py-3">Referral Credit (30%)</th>
+                      <th className="px-4 py-3">
+                        Referrals ({settingsForm.referralCommissionPercent}% +{" "}
+                        {settingsForm.nestedReferralCommissionPercent ?? 5}%)
+                      </th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
@@ -1139,13 +1166,29 @@ export function AdminDashboardClient() {
                         </td>
                         <td className="px-4 py-3">
                           {p.referrerUserId ? (
-                            <div>
-                              <div className="font-bold text-emerald-700">
-                                Rs. {p.referralCommissionPkr.toLocaleString()}
+                            <div className="space-y-0.5">
+                              <div>
+                                <span className="font-bold text-emerald-700">
+                                  L1: Rs.{" "}
+                                  {p.referralCommissionPkr.toLocaleString()}
+                                </span>
+                                <span className="block text-[10px] text-slate-500">
+                                  To: {p.referrerName}
+                                </span>
                               </div>
-                              <div className="text-[10px] text-slate-500">
-                                To: {p.referrerName}
-                              </div>
+                              {p.nestedReferrerUserId && (
+                                <div className="pt-0.5 border-t border-slate-100">
+                                  <span className="font-bold text-indigo-700">
+                                    L2: Rs.{" "}
+                                    {(
+                                      p.nestedReferralCommissionPkr || 0
+                                    ).toLocaleString()}
+                                  </span>
+                                  <span className="block text-[10px] text-slate-500">
+                                    Nested: {p.nestedReferrerName}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           ) : (
                             <span className="text-slate-400">Direct signup</span>
@@ -1322,7 +1365,7 @@ export function AdminDashboardClient() {
                       <tr>
                         <th className="px-4 py-3">Referrer</th>
                         <th className="px-4 py-3">Code</th>
-                        <th className="px-4 py-3">Referees</th>
+                        <th className="px-4 py-3">L1 / L2 Refs</th>
                         <th className="px-4 py-3">Active Paid</th>
                         <th className="px-4 py-3">Total Earned</th>
                         <th className="px-4 py-3">Available Balance</th>
@@ -1330,18 +1373,24 @@ export function AdminDashboardClient() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {referralLeaders.map(({ user: u, totalRefs, activeRefs }) => (
-                        <tr key={u.id}>
-                          <td className="px-4 py-3 font-bold text-slate-900">
-                            {u.fullName}{" "}
-                            <span className="font-normal text-slate-500">
-                              (@{u.username})
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 font-mono font-bold text-emerald-700">
-                            {u.referralCode}
-                          </td>
-                          <td className="px-4 py-3 font-bold">{totalRefs}</td>
+                      {referralLeaders.map(
+                        ({ user: u, totalRefs, nestedRefsCount, activeRefs }) => (
+                          <tr key={u.id}>
+                            <td className="px-4 py-3 font-bold text-slate-900">
+                              {u.fullName}{" "}
+                              <span className="font-normal text-slate-500">
+                                (@{u.username})
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 font-mono font-bold text-emerald-700">
+                              {u.referralCode}
+                            </td>
+                            <td className="px-4 py-3 font-bold">
+                              {totalRefs}{" "}
+                              <span className="text-[11px] font-semibold text-indigo-700">
+                                (+{nestedRefsCount} L2)
+                              </span>
+                            </td>
                           <td className="px-4 py-3 font-bold text-emerald-700">
                             {activeRefs}
                           </td>
@@ -1536,7 +1585,7 @@ export function AdminDashboardClient() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Referral Commission (%)
+                    Direct Referral L1 (%)
                   </label>
                   <input
                     type="number"
@@ -1552,7 +1601,25 @@ export function AdminDashboardClient() {
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900"
                   />
                 </div>
-                <div className="col-span-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-indigo-800 mb-1">
+                    Nested Referral L2 (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={settingsForm.nestedReferralCommissionPercent ?? 5}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        nestedReferralCommissionPercent: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Free Signup Trial Papers (Default: 3)
                   </label>
@@ -1572,20 +1639,23 @@ export function AdminDashboardClient() {
               </div>
 
               <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
-                Each{" "}
+                On Rs. {settingsForm.accountPricePkr.toLocaleString()}:{" "}
                 <strong>
-                  Rs. {settingsForm.accountPricePkr.toLocaleString()}
-                </strong>{" "}
-                activation credits{" "}
-                <strong>
-                  Rs. {previewCommission.toLocaleString()} (
+                  L1 = Rs. {previewCommission.toLocaleString()} (
                   {settingsForm.referralCommissionPercent}%)
+                </strong>
+                {" + "}
+                <strong>
+                  L2 Nested = Rs. {previewNestedCommission.toLocaleString()} (
+                  {settingsForm.nestedReferralCommissionPercent ?? 5}%)
                 </strong>{" "}
-                to the referrer and nets Admin{" "}
+                • Net Admin:{" "}
                 <strong>
                   Rs.{" "}
                   {(
-                    settingsForm.accountPricePkr - previewCommission
+                    settingsForm.accountPricePkr -
+                    previewCommission -
+                    previewNestedCommission
                   ).toLocaleString()}
                 </strong>
                 .

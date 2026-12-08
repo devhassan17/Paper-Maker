@@ -48,6 +48,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   academyEnterpriseDailyLimit: 25,
   subscriptionDays: 30,
   referralCommissionPercent: 30,
+  nestedReferralCommissionPercent: 5,
   freeTrialPapers: 3,
   jazzCashTitle: "BISE Paper Maker (Update in Admin Settings)",
   jazzCashNumber: "0300-0000000",
@@ -165,6 +166,9 @@ async function ensurePgReady(): Promise<void> {
         referral_commission_pkr INTEGER NOT NULL DEFAULT 0,
         referrer_user_id TEXT,
         referrer_name TEXT NOT NULL DEFAULT '',
+        nested_referral_commission_pkr INTEGER NOT NULL DEFAULT 0,
+        nested_referrer_user_id TEXT,
+        nested_referrer_name TEXT NOT NULL DEFAULT '',
         admin_note TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         reviewed_at TEXT,
@@ -172,6 +176,9 @@ async function ensurePgReady(): Promise<void> {
       );
 
       ALTER TABLE saas_payments ADD COLUMN IF NOT EXISTS plan_tier TEXT NOT NULL DEFAULT 'teacher_basic';
+      ALTER TABLE saas_payments ADD COLUMN IF NOT EXISTS nested_referral_commission_pkr INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE saas_payments ADD COLUMN IF NOT EXISTS nested_referrer_user_id TEXT;
+      ALTER TABLE saas_payments ADD COLUMN IF NOT EXISTS nested_referrer_name TEXT NOT NULL DEFAULT '';
 
       CREATE TABLE IF NOT EXISTS saas_payouts (
         id TEXT PRIMARY KEY,
@@ -344,6 +351,11 @@ function mapPgPayment(r: Record<string, unknown>): PaymentRecord {
     referralCommissionPkr: Number(r.referral_commission_pkr ?? 0),
     referrerUserId: r.referrer_user_id ? String(r.referrer_user_id) : null,
     referrerName: String(r.referrer_name ?? ""),
+    nestedReferralCommissionPkr: Number(r.nested_referral_commission_pkr ?? 0),
+    nestedReferrerUserId: r.nested_referrer_user_id
+      ? String(r.nested_referrer_user_id)
+      : null,
+    nestedReferrerName: String(r.nested_referrer_name ?? ""),
     adminNote: String(r.admin_note ?? ""),
     createdAt: String(r.created_at),
     reviewedAt: r.reviewed_at ? String(r.reviewed_at) : null,
@@ -466,6 +478,9 @@ async function readLocalDb(): Promise<LocalDbSchema> {
         ? parsed.payments.map((p) => ({
             ...p,
             planTier: p.planTier || "teacher_basic",
+            nestedReferralCommissionPkr: Number(p.nestedReferralCommissionPkr ?? 0),
+            nestedReferrerUserId: p.nestedReferrerUserId ?? null,
+            nestedReferrerName: p.nestedReferrerName ?? "",
           }))
         : [],
       payouts: Array.isArray(parsed.payouts) ? parsed.payouts : [],
@@ -1352,13 +1367,31 @@ export async function submitPayment(input: {
   }
 
   let referrerName = "";
+  let nestedReferrerUserId: string | null = null;
+  let nestedReferrerName = "";
   if (input.user.referredByUserId) {
     const ref = await getUserById(input.user.referredByUserId);
-    if (ref) referrerName = `${ref.fullName} (@${ref.username})`;
+    if (ref) {
+      referrerName = `${ref.fullName} (@${ref.username})`;
+      if (
+        ref.referredByUserId &&
+        ref.referredByUserId !== input.user.id &&
+        ref.referredByUserId !== ref.id
+      ) {
+        const l2Ref = await getUserById(ref.referredByUserId);
+        if (l2Ref) {
+          nestedReferrerUserId = l2Ref.id;
+          nestedReferrerName = `${l2Ref.fullName} (@${l2Ref.username})`;
+        }
+      }
+    }
   }
 
   const commissionPkr = input.user.referredByUserId
     ? Math.round((amountPkr * settings.referralCommissionPercent) / 100)
+    : 0;
+  const nestedCommissionPkr = nestedReferrerUserId
+    ? Math.round((amountPkr * settings.nestedReferralCommissionPercent) / 100)
     : 0;
 
   const now = new Date().toISOString();
@@ -1379,6 +1412,9 @@ export async function submitPayment(input: {
     referralCommissionPkr: commissionPkr,
     referrerUserId: input.user.referredByUserId,
     referrerName,
+    nestedReferralCommissionPkr: nestedCommissionPkr,
+    nestedReferrerUserId,
+    nestedReferrerName,
     adminNote: "",
     createdAt: now,
     reviewedAt: null,
@@ -1391,9 +1427,10 @@ export async function submitPayment(input: {
       `INSERT INTO saas_payments (
         id, user_id, user_name, user_username, user_phone, plan_tier, amount_pkr, method,
         sender_account, transaction_id, receipt_image, note, status,
-        referral_commission_pkr, referrer_user_id, referrer_name, admin_note,
-        created_at, reviewed_at, reviewed_by
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+        referral_commission_pkr, referrer_user_id, referrer_name,
+        nested_referral_commission_pkr, nested_referrer_user_id, nested_referrer_name,
+        admin_note, created_at, reviewed_at, reviewed_by
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
       [
         record.id,
         record.userId,
@@ -1411,6 +1448,9 @@ export async function submitPayment(input: {
         record.referralCommissionPkr,
         record.referrerUserId,
         record.referrerName,
+        record.nestedReferralCommissionPkr,
+        record.nestedReferrerUserId,
+        record.nestedReferrerName,
         record.adminNote,
         record.createdAt,
         record.reviewedAt,
@@ -1506,6 +1546,11 @@ export async function reviewPayment(input: {
     const commissionPkr = payment.referrerUserId
       ? Math.round((payment.amountPkr * settings.referralCommissionPercent) / 100)
       : 0;
+    const nestedCommissionPkr = payment.nestedReferrerUserId
+      ? Math.round(
+          (payment.amountPkr * settings.nestedReferralCommissionPercent) / 100
+        )
+      : 0;
 
     const activatedTier: PlanTier =
       payment.planTier && payment.planTier !== "free"
@@ -1525,22 +1570,37 @@ export async function reviewPayment(input: {
       );
     }
 
+    if (payment.nestedReferrerUserId && nestedCommissionPkr > 0) {
+      await pool.query(
+        `UPDATE saas_users SET referral_balance = referral_balance + $1, total_referral_earned = total_referral_earned + $1 WHERE id = $2`,
+        [nestedCommissionPkr, payment.nestedReferrerUserId]
+      );
+    }
+
     await pool.query(
-      `UPDATE saas_payments SET status='approved', referral_commission_pkr=$1, admin_note=$2, reviewed_at=$3, reviewed_by=$4 WHERE id=$5`,
-      [commissionPkr, input.adminNote || "", nowIso, input.adminUser.username, payment.id]
+      `UPDATE saas_payments SET status='approved', referral_commission_pkr=$1, nested_referral_commission_pkr=$2, admin_note=$3, reviewed_at=$4, reviewed_by=$5 WHERE id=$6`,
+      [
+        commissionPkr,
+        nestedCommissionPkr,
+        input.adminNote || "",
+        nowIso,
+        input.adminUser.username,
+        payment.id,
+      ]
     );
 
     await addActivityLog(
       input.adminUser.id,
       input.adminUser.username,
       "PAYMENT_APPROVED",
-      `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Credited Rs.${commissionPkr} (${settings.referralCommissionPercent}%) referral to ${payment.referrerName}` : ""}`
+      `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • L1: Rs.${commissionPkr} (${settings.referralCommissionPercent}%) -> ${payment.referrerName}` : ""}${nestedCommissionPkr > 0 ? ` • L2 Nested: Rs.${nestedCommissionPkr} (${settings.nestedReferralCommissionPercent}%) -> ${payment.nestedReferrerName}` : ""}`
     );
 
     return {
       ...payment,
       status: "approved",
       referralCommissionPkr: commissionPkr,
+      nestedReferralCommissionPkr: nestedCommissionPkr,
       adminNote: input.adminNote || "",
       reviewedAt: nowIso,
       reviewedBy: input.adminUser.username,
@@ -1598,6 +1658,11 @@ export async function reviewPayment(input: {
     const commissionPkr = payment.referrerUserId
       ? Math.round((payment.amountPkr * db.settings.referralCommissionPercent) / 100)
       : 0;
+    const nestedCommissionPkr = payment.nestedReferrerUserId
+      ? Math.round(
+          (payment.amountPkr * db.settings.nestedReferralCommissionPercent) / 100
+        )
+      : 0;
 
     if (payment.referrerUserId && commissionPkr > 0) {
       const refUser = db.users.find((u) => u.id === payment.referrerUserId);
@@ -1607,8 +1672,19 @@ export async function reviewPayment(input: {
       }
     }
 
+    if (payment.nestedReferrerUserId && nestedCommissionPkr > 0) {
+      const l2RefUser = db.users.find(
+        (u) => u.id === payment.nestedReferrerUserId
+      );
+      if (l2RefUser) {
+        l2RefUser.referralBalance += nestedCommissionPkr;
+        l2RefUser.totalReferralEarned += nestedCommissionPkr;
+      }
+    }
+
     payment.status = "approved";
     payment.referralCommissionPkr = commissionPkr;
+    payment.nestedReferralCommissionPkr = nestedCommissionPkr;
     payment.adminNote = input.adminNote || "";
     payment.reviewedAt = nowIso;
     payment.reviewedBy = input.adminUser.username;
@@ -1618,7 +1694,7 @@ export async function reviewPayment(input: {
       actorId: input.adminUser.id,
       actorUsername: input.adminUser.username,
       action: "PAYMENT_APPROVED",
-      details: `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • Credited Rs.${commissionPkr} (${db.settings.referralCommissionPercent}%) referral to ${payment.referrerName}` : ""}`,
+      details: `Approved Rs.${payment.amountPkr} (${activatedPlanDef.name}) for @${payment.userUsername} (+${daysToAdd}d)${commissionPkr > 0 ? ` • L1: Rs.${commissionPkr} (${db.settings.referralCommissionPercent}%) -> ${payment.referrerName}` : ""}${nestedCommissionPkr > 0 ? ` • L2 Nested: Rs.${nestedCommissionPkr} (${db.settings.nestedReferralCommissionPercent}%) -> ${payment.nestedReferrerName}` : ""}`,
       createdAt: nowIso,
     });
     db.logs = db.logs.slice(0, 500);
@@ -1893,18 +1969,26 @@ export async function processPayout(input: {
 
 export async function getRefereesForUser(
   userId: string
-): Promise<RefereeSummary[]> {
+): Promise<{
+  directReferees: RefereeSummary[];
+  nestedReferees: RefereeSummary[];
+}> {
   const [users, payments, settings] = await Promise.all([
     listAllUsers(),
     listPayments(),
     getSettings(),
   ]);
 
-  const referees = users.filter((u) => u.referredByUserId === userId);
-  return referees.map((r) => {
+  const directUsers = users.filter((u) => u.referredByUserId === userId);
+  const directById = new Map(directUsers.map((u) => [u.id, u]));
+
+  const directReferees: RefereeSummary[] = directUsers.map((r) => {
     const pub = toPublicUser(r, settings);
     const approvedPays = payments.filter(
-      (p) => p.userId === r.id && p.status === "approved" && p.referrerUserId === userId
+      (p) =>
+        p.userId === r.id &&
+        p.status === "approved" &&
+        p.referrerUserId === userId
     );
     const commissionEarnedFromUser = approvedPays.reduce(
       (sum, p) => sum + p.referralCommissionPkr,
@@ -1916,6 +2000,7 @@ export async function getRefereesForUser(
       username: r.username,
       schoolName: r.schoolName,
       phone: r.phone,
+      level: 1,
       effectiveStatus: pub.effectiveStatus,
       papersGenerated: r.papersGenerated,
       commissionEarnedFromUser,
@@ -1923,6 +2008,47 @@ export async function getRefereesForUser(
       createdAt: r.createdAt,
     };
   });
+
+  const nestedUsers = users.filter(
+    (u) =>
+      u.referredByUserId &&
+      directById.has(u.referredByUserId) &&
+      u.id !== userId
+  );
+
+  const nestedReferees: RefereeSummary[] = nestedUsers.map((r) => {
+    const pub = toPublicUser(r, settings);
+    const viaUser = r.referredByUserId
+      ? directById.get(r.referredByUserId)
+      : undefined;
+    const approvedPays = payments.filter(
+      (p) =>
+        p.userId === r.id &&
+        p.status === "approved" &&
+        p.nestedReferrerUserId === userId
+    );
+    const commissionEarnedFromUser = approvedPays.reduce(
+      (sum, p) => sum + (p.nestedReferralCommissionPkr || 0),
+      0
+    );
+    return {
+      id: r.id,
+      fullName: r.fullName,
+      username: r.username,
+      schoolName: r.schoolName,
+      phone: r.phone,
+      level: 2,
+      referredViaUsername: viaUser?.username,
+      referredViaName: viaUser?.fullName,
+      effectiveStatus: pub.effectiveStatus,
+      papersGenerated: r.papersGenerated,
+      commissionEarnedFromUser,
+      paidCount: approvedPays.length,
+      createdAt: r.createdAt,
+    };
+  });
+
+  return { directReferees, nestedReferees };
 }
 
 export async function getAdminOverview(): Promise<{
@@ -1958,7 +2084,7 @@ export async function getAdminOverview(): Promise<{
   const pendingPayments = payments.filter((p) => p.status === "pending").length;
   const grossRevenuePkr = approvedPayments.reduce((s, p) => s + p.amountPkr, 0);
   const totalCommissionsPkr = approvedPayments.reduce(
-    (s, p) => s + p.referralCommissionPkr,
+    (s, p) => s + p.referralCommissionPkr + (p.nestedReferralCommissionPkr || 0),
     0
   );
 

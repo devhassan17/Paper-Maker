@@ -14,16 +14,18 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [referees, payments, payouts] = await Promise.all([
-    getRefereesForUser(ctx.user.id),
-    listPayments(ctx.user.id),
-    listPayouts(ctx.user.id),
-  ]);
+  const [{ directReferees, nestedReferees }, payments, payouts] =
+    await Promise.all([
+      getRefereesForUser(ctx.user.id),
+      listPayments(ctx.user.id),
+      listPayouts(ctx.user.id),
+    ]);
 
   return NextResponse.json({
     user: ctx.publicUser,
     settings: ctx.settings,
-    referees,
+    referees: directReferees,
+    nestedReferees,
     payments,
     payouts,
   });

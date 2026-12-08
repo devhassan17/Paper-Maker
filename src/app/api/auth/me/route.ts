@@ -26,6 +26,7 @@ export async function GET() {
         academyEnterpriseDailyLimit: settings.academyEnterpriseDailyLimit,
         subscriptionDays: settings.subscriptionDays,
         referralCommissionPercent: settings.referralCommissionPercent,
+        nestedReferralCommissionPercent: settings.nestedReferralCommissionPercent,
         freeTrialPapers: settings.freeTrialPapers,
         supportWhatsapp: settings.supportWhatsapp,
         announcementBanner: settings.announcementBanner,

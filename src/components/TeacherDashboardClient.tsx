@@ -38,6 +38,7 @@ interface DashboardResponse {
   user: PublicUser;
   settings: AppSettings;
   referees: RefereeSummary[];
+  nestedReferees?: RefereeSummary[];
   payments: PaymentRecord[];
   payouts: PayoutRecord[];
 }
@@ -298,13 +299,21 @@ export function TeacherDashboardClient() {
   }
 
   const { user, settings, referees, payments, payouts } = data;
+  const nestedReferees = data.nestedReferees || [];
   const referralLink = origin
     ? `${origin}/signup?ref=${user.referralCode}`
     : `/signup?ref=${user.referralCode}`;
   const commissionPerAccount = Math.round(
     (settings.accountPricePkr * settings.referralCommissionPercent) / 100
   );
+  const nestedPct = settings.nestedReferralCommissionPercent ?? 5;
+  const nestedPerAccount = Math.round(
+    (settings.accountPricePkr * nestedPct) / 100
+  );
   const activeRefereesCount = referees.filter(
+    (r) => r.effectiveStatus === "active"
+  ).length;
+  const activeNestedCount = nestedReferees.filter(
     (r) => r.effectiveStatus === "active"
   ).length;
 
@@ -421,14 +430,14 @@ export function TeacherDashboardClient() {
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              My Referees
+              My Referral Network
             </div>
             <div className="mt-1 text-2xl font-extrabold text-slate-900">
-              {referees.length}
+              {referees.length + nestedReferees.length}
             </div>
             <p className="mt-1 text-xs text-emerald-700 font-semibold">
-              {activeRefereesCount} active paid •{" "}
-              {referees.length - activeRefereesCount} trial/pending
+              L1 Direct: {referees.length} ({activeRefereesCount} paid) • L2 Nested:{" "}
+              {nestedReferees.length} ({activeNestedCount} paid)
             </p>
           </div>
 
@@ -500,22 +509,24 @@ export function TeacherDashboardClient() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
                     <Gift className="h-3.5 w-3.5 text-amber-300" />
-                    Earn {settings.referralCommissionPercent}% (Rs.{" "}
-                    {commissionPerAccount.toLocaleString()}) Per Paid Account
+                    Earn {settings.referralCommissionPercent}% Direct +{" "}
+                    {nestedPct}% Nested (Level 2)
                   </div>
                   <h2 className="mt-3 text-xl font-extrabold">
                     Your Personal Referral Code
                   </h2>
                   <p className="mt-1 text-xs sm:text-sm text-emerald-100 max-w-xl">
                     Share your code or link with fellow teachers and academies.
-                    Whenever they activate their Rs.{" "}
-                    {settings.accountPricePkr.toLocaleString()} monthly account,
-                    you automatically earn{" "}
+                    Earn{" "}
                     <strong>
-                      Rs. {commissionPerAccount.toLocaleString()} (
-                      {settings.referralCommissionPercent}%)
+                      {settings.referralCommissionPercent}% (Rs.{" "}
+                      {commissionPerAccount.toLocaleString()}+)
                     </strong>{" "}
-                    in your wallet!
+                    on every direct referral, PLUS{" "}
+                    <strong>
+                      {nestedPct}% (Rs. {nestedPerAccount.toLocaleString()}+)
+                    </strong>{" "}
+                    nested bonus whenever your referees invite others!
                   </p>
                 </div>
 
@@ -568,7 +579,8 @@ export function TeacherDashboardClient() {
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-emerald-700" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    My Referees ({referees.length})
+                    Level 1 — Direct Referees ({referees.length}) •{" "}
+                    {settings.referralCommissionPercent}% Commission
                   </h3>
                 </div>
                 <span className="text-xs text-slate-500">
@@ -641,6 +653,95 @@ export function TeacherDashboardClient() {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right font-bold text-emerald-700">
+                            {ref.commissionEarnedFromUser > 0
+                              ? `Rs. ${ref.commissionEarnedFromUser.toLocaleString()}`
+                              : "Pending payment"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Level 2 Nested Referees Table (5% Bonus) */}
+            <div className="rounded-2xl border border-indigo-200 bg-white shadow-2xs overflow-hidden">
+              <div className="px-5 py-4 border-b border-indigo-100 bg-indigo-50/50 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Gift className="h-4 w-4 text-indigo-700" />
+                  <h3 className="text-sm font-bold text-indigo-950">
+                    Level 2 — Nested Referees ({nestedReferees.length}) •{" "}
+                    {nestedPct}% Commission
+                  </h3>
+                </div>
+                <span className="text-xs text-indigo-700">
+                  Teachers invited by your direct referees
+                </span>
+              </div>
+
+              {nestedReferees.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  No Level-2 nested referees yet. When any teacher you invited
+                  shares their code with others, you automatically earn{" "}
+                  <strong className="text-indigo-700">{nestedPct}%</strong> on
+                  all their paid activations!
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <tr>
+                        <th className="px-4 py-3">Nested Referee (L2)</th>
+                        <th className="px-4 py-3">Invited Via (L1)</th>
+                        <th className="px-4 py-3">Joined</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3 text-right">
+                          {nestedPct}% Commission Earned
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {nestedReferees.map((ref) => (
+                        <tr key={ref.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3">
+                            <div className="font-bold text-slate-900">
+                              {ref.fullName}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              @{ref.username}
+                              {ref.schoolName ? ` • ${ref.schoolName}` : ""}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-indigo-700 font-semibold">
+                            {ref.referredViaName || "Direct Referee"}{" "}
+                            {ref.referredViaUsername && (
+                              <span className="text-[11px] text-slate-500 font-normal">
+                                (@{ref.referredViaUsername})
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-slate-500">
+                            {new Date(ref.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={
+                                ref.effectiveStatus === "active"
+                                  ? "inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800"
+                                  : ref.effectiveStatus === "trial"
+                                    ? "inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800"
+                                    : "inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700"
+                              }
+                            >
+                              {ref.effectiveStatus === "active"
+                                ? "Paid Active"
+                                : ref.effectiveStatus === "trial"
+                                  ? "Free Trial"
+                                  : ref.effectiveStatus}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right font-bold text-indigo-700">
                             {ref.commissionEarnedFromUser > 0
                               ? `Rs. ${ref.commissionEarnedFromUser.toLocaleString()}`
                               : "Pending payment"}

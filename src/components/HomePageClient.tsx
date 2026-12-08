@@ -32,6 +32,7 @@ const FALLBACK_SETTINGS: AppSettings = {
   academyEnterpriseDailyLimit: 25,
   subscriptionDays: 30,
   referralCommissionPercent: 30,
+  nestedReferralCommissionPercent: 5,
   freeTrialPapers: 3,
   jazzCashTitle: "",
   jazzCashNumber: "",
@@ -76,6 +77,7 @@ export function HomePageClient() {
   const plans = getPlanCatalog(settings);
   const paidPlans = plans.filter((p) => p.tier !== "free");
   const commissionPct = settings.referralCommissionPercent;
+  const nestedPct = settings.nestedReferralCommissionPercent ?? 5;
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -227,8 +229,8 @@ export function HomePageClient() {
                 sub: "Own paper design & logo",
               },
               {
-                title: `${commissionPct}% Referral Income`,
-                sub: "Earn Rs. 450 – Rs. 4,500",
+                title: `${commissionPct}% + ${nestedPct}% Referrals`,
+                sub: "Direct L1 + Nested L2 bonus",
               },
             ].map((item) => (
               <div
@@ -535,14 +537,14 @@ export function HomePageClient() {
                   <Gift className="h-3.5 w-3.5" /> Teacher Partner Program
                 </div>
                 <h2 className="mt-3 text-2xl sm:text-3xl font-black text-slate-900">
-                  Earn {commissionPct}% Commission on Every Referral
+                  Earn {commissionPct}% Direct + {nestedPct}% Nested Commission
                 </h2>
                 <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
                   Every teacher receives a unique Referral Code &amp; Link on
-                  signup. Share it with colleagues, schools, or academy owners —
-                  whenever they activate any monthly plan,{" "}
-                  <strong>{commissionPct}%</strong> is instantly added to your
-                  Teacher Portal wallet for JazzCash / EasyPaisa withdrawal!
+                  signup. Earn <strong>{commissionPct}%</strong> on every direct
+                  referral (Level 1), PLUS <strong>{nestedPct}%</strong> nested
+                  commission (Level 2) whenever your referees invite other
+                  teachers or academies!
                 </p>
                 <div className="mt-5">
                   <Link
@@ -562,6 +564,9 @@ export function HomePageClient() {
                   const earn = Math.round(
                     (plan.pricePkr * commissionPct) / 100
                   );
+                  const nestedEarn = Math.round(
+                    (plan.pricePkr * nestedPct) / 100
+                  );
                   return (
                     <div
                       key={plan.tier}
@@ -574,10 +579,14 @@ export function HomePageClient() {
                         {plan.name} (Rs. {plan.pricePkr.toLocaleString()})
                       </div>
                       <div className="mt-2 text-2xl font-black text-emerald-700">
-                        You Earn Rs. {earn.toLocaleString()}
+                        L1: Rs. {earn.toLocaleString()}{" "}
+                        <span className="text-sm font-extrabold text-indigo-700">
+                          • L2: Rs. {nestedEarn.toLocaleString()}
+                        </span>
                       </div>
                       <div className="text-[11px] text-slate-500">
-                        {commissionPct}% credited automatically on approval
+                        {commissionPct}% direct + {nestedPct}% nested credited
+                        automatically
                       </div>
                     </div>
                   );

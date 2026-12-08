@@ -87,6 +87,9 @@ export interface PaymentRecord {
   referralCommissionPkr: number;
   referrerUserId: string | null;
   referrerName: string;
+  nestedReferralCommissionPkr: number;
+  nestedReferrerUserId: string | null;
+  nestedReferrerName: string;
   adminNote: string;
   createdAt: string;
   reviewedAt: string | null;
@@ -120,6 +123,7 @@ export interface AppSettings {
   academyEnterpriseDailyLimit: number;
   subscriptionDays: number;
   referralCommissionPercent: number;
+  nestedReferralCommissionPercent: number;
   freeTrialPapers: number;
   jazzCashTitle: string;
   jazzCashNumber: string;
@@ -189,6 +193,9 @@ export interface RefereeSummary {
   username: string;
   schoolName: string;
   phone: string;
+  level: 1 | 2;
+  referredViaUsername?: string;
+  referredViaName?: string;
   effectiveStatus: SubscriptionStatus;
   papersGenerated: number;
   commissionEarnedFromUser: number;

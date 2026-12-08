@@ -59,6 +59,11 @@ export async function PATCH(req: NextRequest) {
         100,
         Math.max(0, Number(body.referralCommissionPercent))
       );
+    if (body.nestedReferralCommissionPercent !== undefined)
+      settingsPatch.nestedReferralCommissionPercent = Math.min(
+        100,
+        Math.max(0, Number(body.nestedReferralCommissionPercent))
+      );
     if (body.freeTrialPapers !== undefined)
       settingsPatch.freeTrialPapers = Math.max(0, Number(body.freeTrialPapers));
     if (body.jazzCashTitle !== undefined)

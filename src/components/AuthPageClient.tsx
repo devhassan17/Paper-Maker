@@ -27,6 +27,7 @@ interface PublicPlanInfo {
   accountPricePkr: number;
   subscriptionDays: number;
   referralCommissionPercent: number;
+  nestedReferralCommissionPercent?: number;
   freeTrialPapers: number;
 }
 
@@ -202,11 +203,13 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
 
               <div className="rounded-2xl bg-amber-400/15 border border-amber-300/30 p-3.5">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-200">
-                  <Gift className="h-4 w-4" /> Earn {plan.referralCommissionPercent}% Referral Commission
+                  <Gift className="h-4 w-4" /> Earn {plan.referralCommissionPercent}% Direct +{" "}
+                  {plan.nestedReferralCommissionPercent ?? 5}% Nested Referral
                 </div>
                 <p className="mt-1 text-sm font-semibold text-white">
-                  Earn Rs. {commissionPkr.toLocaleString()} for every teacher
-                  who activates with your Referral Code!
+                  Earn Rs. {commissionPkr.toLocaleString()} per direct referral +{" "}
+                  {plan.nestedReferralCommissionPercent ?? 5}% nested bonus when
+                  your referees invite others!
                 </p>
               </div>
             </div>
@@ -293,7 +296,7 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
                       required
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. ayesha_teacher or admin"
+                      placeholder="e.g. teacher_username"
                       className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
@@ -412,7 +415,7 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
                         onChange={(e) =>
                           setReferralCode(e.target.value.toUpperCase())
                         }
-                        placeholder="e.g. AYESHA482"
+                        placeholder="e.g. TEACH482"
                         className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm uppercase font-mono text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
