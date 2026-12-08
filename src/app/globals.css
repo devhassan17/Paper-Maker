@@ -21,7 +21,7 @@ body {
   unicode-bidi: isolate;
 }
 
-/* Ultra-Compact Paper-Saver Mode (minimizes page count & printing cost) */
+/* Compact Paper-Saver Mode (trims margins & gaps while keeping standard readable text size) */
 .exam-compact {
   padding: 16px 20px !important;
   min-height: auto !important;
@@ -29,7 +29,7 @@ body {
 
 .exam-compact .font-exam-ur,
 .exam-compact.font-exam-ur {
-  line-height: 1.82 !important;
+  line-height: 1.95 !important;
 }
 
 .exam-compact header {
@@ -38,8 +38,8 @@ body {
 }
 
 .exam-compact header h1 {
-  font-size: 16px !important;
-  line-height: 1.2 !important;
+  font-size: 18px !important;
+  line-height: 1.25 !important;
 }
 
 .exam-compact section {
@@ -54,33 +54,21 @@ body {
 .exam-compact .compact-sec-bar {
   padding: 2px 8px !important;
   margin-bottom: 6px !important;
-  font-size: 11.5px !important;
 }
 
 .exam-compact .compact-mcq-row {
-  padding: 3px 8px !important;
-}
-
-.exam-compact .compact-text {
-  font-size: 12px !important;
-  line-height: 1.38 !important;
-}
-
-.exam-compact .compact-text-ur {
-  font-size: 12px !important;
-  line-height: 1.8 !important;
+  padding: 4px 8px !important;
 }
 
 .exam-compact .compact-options {
   margin-top: 2px !important;
-  font-size: 11.5px !important;
   row-gap: 1px !important;
 }
 
 .exam-compact .compact-sq-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 14px;
+  column-gap: 16px;
   row-gap: 2px;
 }
 
@@ -99,24 +87,6 @@ body {
 .exam-compact .space-y-2 > :not(:first-child),
 .exam-compact .space-y-1\.5 > :not(:first-child) {
   margin-top: 3px !important;
-}
-
-.exam-compact .text-\[14px\],
-.exam-compact .text-\[13\.5px\] {
-  font-size: 12px !important;
-  line-height: 1.38 !important;
-}
-
-.exam-compact .text-\[13px\] {
-  font-size: 11.5px !important;
-  line-height: 1.35 !important;
-}
-
-.exam-compact .font-exam-ur.text-\[14px\],
-.exam-compact .font-exam-ur.text-\[13\.5px\],
-.exam-compact .font-exam-ur.text-\[13px\] {
-  font-size: 11.5px !important;
-  line-height: 1.78 !important;
 }
 
 .exam-compact .mb-6,

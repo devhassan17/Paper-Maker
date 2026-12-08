@@ -63,6 +63,9 @@ export interface PaperConfig {
   date: string;
   showStudentFields: boolean;
   watermarkText: string;
+  watermarkLogo?: string;
+  watermarkOpacity?: number;
+  watermarkSize?: number;
   includeAnswerKey: boolean;
   showSourceTags: boolean;
   mcq: McqConfig;

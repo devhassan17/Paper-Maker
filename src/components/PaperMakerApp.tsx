@@ -32,6 +32,7 @@ import { ExamPaperPreview } from "./ExamPaperPreview";
 
 const STORAGE_KEY_API = "bise_paper_maker_gemini_key";
 const STORAGE_KEY_SAVED = "bise_paper_maker_saved_papers";
+const STORAGE_KEY_LOGO = "bise_paper_maker_watermark_logo";
 
 export function PaperMakerApp() {
   const [config, setConfig] = useState<PaperConfig>(DEFAULT_PAPER_CONFIG);
@@ -95,6 +96,15 @@ export function PaperMakerApp() {
             const parsed = JSON.parse(storedSaved) as GeneratedPaper[];
             if (Array.isArray(parsed)) setSavedPapers(parsed);
           }
+
+          const storedLogo = localStorage.getItem(STORAGE_KEY_LOGO) || "";
+          if (storedLogo) {
+            setConfig((prev) => ({ ...prev, watermarkLogo: storedLogo }));
+            setPaper((prev) => ({
+              ...prev,
+              config: { ...prev.config, watermarkLogo: storedLogo },
+            }));
+          }
         } catch {
           // Ignore storage errors
         }
@@ -122,6 +132,17 @@ export function PaperMakerApp() {
 
   // Sync live cosmetic header/display updates to current paper preview
   const handleConfigChange = (next: PaperConfig) => {
+    if (next.watermarkLogo !== config.watermarkLogo) {
+      try {
+        if (next.watermarkLogo) {
+          localStorage.setItem(STORAGE_KEY_LOGO, next.watermarkLogo);
+        } else {
+          localStorage.removeItem(STORAGE_KEY_LOGO);
+        }
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
     setConfig(next);
     setPaper((prev) => ({
       ...prev,
@@ -134,6 +155,9 @@ export function PaperMakerApp() {
         date: next.date,
         showStudentFields: next.showStudentFields,
         watermarkText: next.watermarkText,
+        watermarkLogo: next.watermarkLogo,
+        watermarkOpacity: next.watermarkOpacity,
+        watermarkSize: next.watermarkSize,
         medium: next.medium,
         board: next.board,
         model: next.model,
@@ -158,10 +182,13 @@ export function PaperMakerApp() {
         headers["x-gemini-api-key"] = apiKey.trim();
       }
 
+      // Strip base64 logo from API payload to keep Vercel requests tiny & fast
+      const configForApi: PaperConfig = { ...config, watermarkLogo: "" };
+
       const res = await fetch("/api/generate-paper", {
         method: "POST",
         headers,
-        body: JSON.stringify({ config }),
+        body: JSON.stringify({ config: configForApi }),
       });
 
       const data = (await res.json()) as {
@@ -178,7 +205,15 @@ export function PaperMakerApp() {
         return;
       }
 
-      setPaper(data.paper);
+      setPaper({
+        ...data.paper,
+        config: {
+          ...data.paper.config,
+          watermarkLogo: config.watermarkLogo,
+          watermarkOpacity: config.watermarkOpacity,
+          watermarkSize: config.watermarkSize,
+        },
+      });
       setIsSample(false);
       setShowAnswerKey(false);
       setMobileTab("preview");

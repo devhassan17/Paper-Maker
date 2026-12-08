@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronUp,
   FileText,
+  ImagePlus,
   Languages,
   Loader2,
   Plus,
@@ -1720,19 +1721,196 @@ export function ConfigSidebar({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
-              Watermark Text (Optional)
-            </label>
-            <input
-              type="text"
-              value={config.watermarkText}
-              onChange={(e) =>
-                onChange({ ...config, watermarkText: e.target.value })
-              }
-              placeholder="e.g. LAHORE ACADEMY"
-              className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
-            />
+          {/* Watermark Logo & Text */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-800">
+                Watermark Logo (Optional)
+              </label>
+              {config.watermarkLogo && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({ ...config, watermarkLogo: "" })
+                  }
+                  className="text-[11px] font-semibold text-rose-600 hover:underline"
+                >
+                  Remove Logo
+                </button>
+              )}
+            </div>
+
+            {config.watermarkLogo ? (
+              <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={config.watermarkLogo}
+                  alt="Watermark logo preview"
+                  className="h-12 w-12 rounded object-contain bg-slate-50 p-1 border border-slate-100"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11px] font-semibold text-emerald-700">
+                    Logo added as centered watermark
+                  </p>
+                  <label className="inline-block mt-1 text-[11px] font-medium text-slate-600 hover:text-emerald-700 underline cursor-pointer">
+                    Change image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const dataUrl = String(reader.result || "");
+                          const img = new Image();
+                          img.onload = () => {
+                            const maxDim = 700;
+                            const scale = Math.min(
+                              1,
+                              maxDim / Math.max(img.width, img.height)
+                            );
+                            const canvas = document.createElement("canvas");
+                            canvas.width = Math.round(img.width * scale);
+                            canvas.height = Math.round(img.height * scale);
+                            const ctx = canvas.getContext("2d");
+                            if (ctx) {
+                              ctx.drawImage(
+                                img,
+                                0,
+                                0,
+                                canvas.width,
+                                canvas.height
+                              );
+                              onChange({
+                                ...config,
+                                watermarkLogo: canvas.toDataURL("image/png"),
+                              });
+                            } else {
+                              onChange({ ...config, watermarkLogo: dataUrl });
+                            }
+                          };
+                          img.src = dataUrl;
+                        };
+                        reader.readAsDataURL(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            ) : (
+              <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-700 cursor-pointer transition">
+                <ImagePlus className="h-4 w-4" />
+                <span>Upload School / Academy Logo (PNG, JPG)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const dataUrl = String(reader.result || "");
+                      const img = new Image();
+                      img.onload = () => {
+                        const maxDim = 700;
+                        const scale = Math.min(
+                          1,
+                          maxDim / Math.max(img.width, img.height)
+                        );
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext("2d");
+                        if (ctx) {
+                          ctx.drawImage(
+                            img,
+                            0,
+                            0,
+                            canvas.width,
+                            canvas.height
+                          );
+                          onChange({
+                            ...config,
+                            watermarkLogo: canvas.toDataURL("image/png"),
+                          });
+                        } else {
+                          onChange({ ...config, watermarkLogo: dataUrl });
+                        }
+                      };
+                      img.src = dataUrl;
+                    };
+                    reader.readAsDataURL(file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            )}
+
+            {(config.watermarkLogo || config.watermarkText.trim()) && (
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div>
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600 mb-0.5">
+                    <span>Opacity</span>
+                    <span>{config.watermarkOpacity ?? 10}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={4}
+                    max={30}
+                    step={1}
+                    value={config.watermarkOpacity ?? 10}
+                    onChange={(e) =>
+                      onChange({
+                        ...config,
+                        watermarkOpacity: Number(e.target.value),
+                      })
+                    }
+                    className="w-full accent-emerald-600"
+                  />
+                </div>
+                {config.watermarkLogo && (
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600 mb-0.5">
+                      <span>Logo Size</span>
+                      <span>{config.watermarkSize ?? 280}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={140}
+                      max={440}
+                      step={10}
+                      value={config.watermarkSize ?? 280}
+                      onChange={(e) =>
+                        onChange({
+                          ...config,
+                          watermarkSize: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-emerald-600"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Watermark Text (Optional)
+              </label>
+              <input
+                type="text"
+                value={config.watermarkText}
+                onChange={(e) =>
+                  onChange({ ...config, watermarkText: e.target.value })
+                }
+                placeholder="e.g. LAHORE ACADEMY"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
           </div>
 
           <div className="space-y-2 pt-1">

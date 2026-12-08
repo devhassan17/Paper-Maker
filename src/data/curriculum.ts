@@ -1069,6 +1069,9 @@ export const DEFAULT_PAPER_CONFIG: PaperConfig = {
   date: "",
   showStudentFields: true,
   watermarkText: "",
+  watermarkLogo: "",
+  watermarkOpacity: 10,
+  watermarkSize: 280,
   includeAnswerKey: true,
   showSourceTags: true,
   mcq: {

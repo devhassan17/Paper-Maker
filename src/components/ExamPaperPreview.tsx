@@ -408,15 +408,42 @@ export function ExamPaperPreview({
           } ${compactMode ? "exam-compact" : ""}`}
           dir={isUrduOnly ? "rtl" : "ltr"}
         >
-          {/* Optional Watermark */}
-          {config.watermarkText.trim() && (
+          {/* Optional Centered Logo & Text Watermark */}
+          {(config.watermarkLogo || config.watermarkText.trim()) && (
             <div
               aria-hidden="true"
-              className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.055]"
+              className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden"
+              style={{
+                opacity: Math.max(
+                  0.03,
+                  Math.min(0.35, (config.watermarkOpacity ?? 10) / 100)
+                ),
+              }}
             >
-              <span className="-rotate-35 whitespace-nowrap text-5xl sm:text-6xl font-black uppercase tracking-[0.2em] text-slate-900 font-sans">
-                {config.watermarkText}
-              </span>
+              {config.watermarkLogo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={config.watermarkLogo}
+                  alt=""
+                  style={{
+                    width: `${config.watermarkSize ?? 280}px`,
+                    maxWidth: "72%",
+                    maxHeight: "55%",
+                  }}
+                  className="object-contain"
+                />
+              )}
+              {config.watermarkText.trim() && (
+                <span
+                  className={
+                    config.watermarkLogo
+                      ? "whitespace-nowrap text-3xl sm:text-4xl font-black uppercase tracking-[0.2em] text-slate-900 font-sans"
+                      : "-rotate-35 whitespace-nowrap text-5xl sm:text-6xl font-black uppercase tracking-[0.2em] text-slate-900 font-sans"
+                  }
+                >
+                  {config.watermarkText}
+                </span>
+              )}
             </div>
           )}
 
