@@ -593,9 +593,9 @@ export function GeneratedPapersLibraryClient() {
                       >
                         {p.selectedChapters.length > 0
                           ? p.selectedChapters.slice(0, 3).join(", ") +
-                            (p.selectedChapters.length > 3
-                              ? ` +${p.selectedChapters.length - 3} more`
-                              : "")
+                          (p.selectedChapters.length > 3
+                            ? ` +${p.selectedChapters.length - 3} more`
+                            : "")
                           : "Full Syllabus"}
                       </div>
                     </td>
@@ -763,7 +763,7 @@ export function GeneratedPapersLibraryClient() {
                   prev ? { ...prev, paperSnapshot: next } : prev
                 )
               }
-              onRegenerateQuestion={async () => {}}
+              onRegenerateQuestion={async () => { }}
               regeneratingId={null}
               showSourceTags={false}
               showAnswerKey={viewerTab === "answer"}
