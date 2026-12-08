@@ -97,12 +97,13 @@ export async function POST(req: NextRequest) {
       PERSONA_PROMPTS[body.persona || "general"] || PERSONA_PROMPTS.general;
     const systemInstruction =
       mode === "voice_call"
-        ? `${baseSystem} You are on a LIVE VOICE PHONE CALL with the user. Keep replies warm, natural, conversational, and concise (2 to 3 short clear sentences unless they ask for a detailed explanation). Do NOT use markdown bullets, asterisks, emojis, hashes, or code blocks because your response will be spoken aloud by a voice synthesizer. CRITICAL LANGUAGE RULE: ${body.language === "ur-PK"
-          ? "ALWAYS reply in pure, natural Pakistani Urdu written in proper Urdu script (اردو رسم الخط) with proper Urdu punctuation (، ۔ ؟). NEVER reply in Roman Urdu (English letters) because Urdu script is needed for authentic Urdu voice pronunciation."
-          : body.language === "en-US"
-            ? "Reply in clear, natural spoken English."
-            : "If the user speaks Urdu or Roman Urdu, reply in pure natural Pakistani Urdu script (اردو) — NEVER Roman Urdu — so the voice engine pronounces Urdu naturally. If the user speaks English, reply in natural spoken English."
-        }`
+        ? `${baseSystem} You are on a LIVE VOICE PHONE CALL with the user. Keep replies warm, natural, conversational, and concise (2 to 3 short clear sentences unless they ask for a detailed explanation). Do NOT use markdown bullets, asterisks, emojis, hashes, or code blocks because your response will be spoken aloud by a voice synthesizer. CRITICAL LANGUAGE RULE: ${
+            body.language === "ur-PK"
+              ? "ALWAYS reply in pure, natural Pakistani Urdu written in proper Urdu script (اردو رسم الخط) with proper Urdu punctuation (، ۔ ؟). NEVER reply in Roman Urdu (English letters) because Urdu script is needed for authentic Urdu voice pronunciation."
+              : body.language === "en-US"
+                ? "Reply in clear, natural spoken English."
+                : "If the user speaks Urdu or Roman Urdu, reply in pure natural Pakistani Urdu script (اردو) — NEVER Roman Urdu — so the voice engine pronounces Urdu naturally. If the user speaks English, reply in natural spoken English."
+          }`
         : hasAudio
           ? `${baseSystem} The user sent a recorded voice note. Listen carefully to the audio, understand their question or request (in Urdu, English, or Roman Urdu), and give a clear, helpful reply.`
           : baseSystem;

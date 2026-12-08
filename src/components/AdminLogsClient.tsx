@@ -863,7 +863,7 @@ export function AdminLogsClient() {
               {/* Translation Section */}
               {viewingPaper.paperSnapshot.translationSection?.enabled &&
                 viewingPaper.paperSnapshot.translationSection.passages.length >
-                0 && (
+                  0 && (
                   <div>
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 border-b border-slate-200 pb-1 mb-2">
                       Translation Passages (English → Urdu)

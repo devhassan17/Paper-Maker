@@ -435,7 +435,7 @@ export default function AiServicesHubClient() {
     const audio = audioPlayerRef.current;
     audio.src = silentWav;
     audio.volume = 0.01;
-    audio.play().catch(() => { });
+    audio.play().catch(() => {});
   };
 
   const speakText = useCallback(
@@ -672,14 +672,14 @@ export default function AiServicesHubClient() {
       prev.map((s) =>
         s.id === targetChatId
           ? {
-            ...s,
-            title:
-              s.messages.length === 0
-                ? userMsg.text.slice(0, 36)
-                : s.title,
-            messages: [...s.messages, userMsg],
-            updatedAt: new Date().toISOString(),
-          }
+              ...s,
+              title:
+                s.messages.length === 0
+                  ? userMsg.text.slice(0, 36)
+                  : s.title,
+              messages: [...s.messages, userMsg],
+              updatedAt: new Date().toISOString(),
+            }
           : s
       )
     );
@@ -716,10 +716,10 @@ export default function AiServicesHubClient() {
         prev.map((s) =>
           s.id === targetChatId
             ? {
-              ...s,
-              messages: [...s.messages, aiMsg],
-              updatedAt: new Date().toISOString(),
-            }
+                ...s,
+                messages: [...s.messages, aiMsg],
+                updatedAt: new Date().toISOString(),
+              }
             : s
         )
       );
@@ -806,7 +806,7 @@ export default function AiServicesHubClient() {
     [callLang, speakText]
   );
 
-  const startHandsFreeListenRef = useRef<() => void>(() => { });
+  const startHandsFreeListenRef = useRef<() => void>(() => {});
 
   const startHandsFreeListen = useCallback(() => {
     if (!callActiveRef.current || callMutedRef.current) return;
@@ -1313,33 +1313,33 @@ export default function AiServicesHubClient() {
     icon: React.ComponentType<{ className?: string }>;
     enabled: boolean;
   }> = [
-      {
-        id: "chat",
-        label: services.aiVoiceNotes
-          ? "AI Chat & Voice Notes"
-          : "AI Chatbot",
-        icon: MessageSquare,
-        enabled: services.aiChatbot || services.aiVoiceNotes,
-      },
-      {
-        id: "call",
-        label: "Call AI (Voice)",
-        icon: Phone,
-        enabled: services.aiVoiceCall,
-      },
-      {
-        id: "images",
-        label: "AI Image Generator",
-        icon: ImageIcon,
-        enabled: services.aiImageGenerator,
-      },
-      {
-        id: "stickers",
-        label: "Stickers & GIFs",
-        icon: Sticker,
-        enabled: services.aiStickerGifMaker,
-      },
-    ];
+    {
+      id: "chat",
+      label: services.aiVoiceNotes
+        ? "AI Chat & Voice Notes"
+        : "AI Chatbot",
+      icon: MessageSquare,
+      enabled: services.aiChatbot || services.aiVoiceNotes,
+    },
+    {
+      id: "call",
+      label: "Call AI (Voice)",
+      icon: Phone,
+      enabled: services.aiVoiceCall,
+    },
+    {
+      id: "images",
+      label: "AI Image Generator",
+      icon: ImageIcon,
+      enabled: services.aiImageGenerator,
+    },
+    {
+      id: "stickers",
+      label: "Stickers & GIFs",
+      icon: Sticker,
+      enabled: services.aiStickerGifMaker,
+    },
+  ];
 
   const visibleTabs = isAdmin ? allTabs : allTabs.filter((t) => t.enabled);
 
@@ -1882,7 +1882,7 @@ export default function AiServicesHubClient() {
                         callStatus === "speaking"
                           ? "absolute h-44 w-44 rounded-full bg-emerald-400/25 animate-ping"
                           : callStatus === "listening" ||
-                            callStatus === "recording"
+                              callStatus === "recording"
                             ? "absolute h-40 w-40 rounded-full bg-indigo-400/25 animate-pulse"
                             : "absolute h-36 w-36 rounded-full bg-amber-400/20 animate-spin"
                       }
@@ -2256,17 +2256,17 @@ export default function AiServicesHubClient() {
               <div className="flex flex-wrap gap-1.5">
                 {(craftMode === "sticker"
                   ? [
-                    "Cute owl teacher holding A+ trophy",
-                    "Smiling chai cup with sunglasses",
-                    "Golden star stamp with sparkles",
-                    "Cute cat waving salam",
-                  ]
+                      "Cute owl teacher holding A+ trophy",
+                      "Smiling chai cup with sunglasses",
+                      "Golden star stamp with sparkles",
+                      "Cute cat waving salam",
+                    ]
                   : [
-                    "Happy rocket blasting off",
-                    "Cute puppy clapping paws",
-                    "Glowing celebration fireworks heart",
-                    "Dancing smiling sun",
-                  ]
+                      "Happy rocket blasting off",
+                      "Cute puppy clapping paws",
+                      "Glowing celebration fireworks heart",
+                      "Dancing smiling sun",
+                    ]
                 ).map((idea) => (
                   <button
                     key={idea}
@@ -2321,12 +2321,12 @@ export default function AiServicesHubClient() {
                       onChange={(e) =>
                         setGifAnimStyle(
                           e.target.value as
-                          | "sprite"
-                          | "bounce"
-                          | "pulse"
-                          | "wobble"
-                          | "spin"
-                          | "float"
+                            | "sprite"
+                            | "bounce"
+                            | "pulse"
+                            | "wobble"
+                            | "spin"
+                            | "float"
                         )
                       }
                       className="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold"
