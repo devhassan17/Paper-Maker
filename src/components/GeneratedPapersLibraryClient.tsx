@@ -32,6 +32,7 @@ import {
   PublicUser,
 } from "@/types/saas";
 import { ExamPaperPreview } from "./ExamPaperPreview";
+import MobileBottomNav from "./MobileBottomNav";
 
 interface PapersApiResponse {
   user: PublicUser;
@@ -344,7 +345,7 @@ export function GeneratedPapersLibraryClient() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 space-y-5 no-print">
+      <main className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6 pb-24 lg:pb-8 space-y-5 no-print">
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -487,7 +488,7 @@ export function GeneratedPapersLibraryClient() {
             </select>
           </div>
 
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -498,7 +499,7 @@ export function GeneratedPapersLibraryClient() {
                   ? "Search teacher, subject, class, chapter..."
                   : "Search subject, class, chapter..."
               }
-              className="w-64 sm:w-72 rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900"
+              className="w-full sm:w-72 rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs text-slate-900"
             />
           </div>
         </div>
@@ -774,6 +775,7 @@ export function GeneratedPapersLibraryClient() {
           </div>
         </div>
       )}
+      <MobileBottomNav isAdmin={isAdmin} showAiServices />
     </div>
   );
 }

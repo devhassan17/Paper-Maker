@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { getPaidPlans, getPlanByTier, isValidPaidPlanTier } from "@/lib/plans";
 import LegalFooter from "./LegalFooter";
+import MobileBottomNav from "./MobileBottomNav";
 import {
   AppSettings,
   PaymentMethod,
@@ -349,11 +350,11 @@ export function TeacherDashboardClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {(settings.enabledServices?.aiHubEnabled || user.role === "admin") && (
               <Link
                 href="/services"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:opacity-95 transition shadow-2xs"
+                className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:opacity-95 transition shadow-2xs"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>AI Services</span>
@@ -361,13 +362,13 @@ export function TeacherDashboardClient() {
             )}
             <Link
               href="/papers"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
             >
               <span>My Papers</span>
             </Link>
             <Link
               href="/studio"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Paper Studio</span>
@@ -375,10 +376,10 @@ export function TeacherDashboardClient() {
             {user.role === "admin" && (
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
               >
                 <Shield className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Main Admin</span>
+                <span>Main Admin</span>
               </Link>
             )}
             <button
@@ -393,7 +394,7 @@ export function TeacherDashboardClient() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
+      <main className="mx-auto max-w-6xl px-3 sm:px-4 py-4 sm:py-6 pb-20 lg:pb-6 space-y-5 sm:space-y-6">
         {settings.announcementBanner && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900 flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
@@ -416,7 +417,7 @@ export function TeacherDashboardClient() {
         )}
 
         {/* TOP KPI CARDS */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Account Status
@@ -574,7 +575,7 @@ export function TeacherDashboardClient() {
         })()}
 
         {/* NAVIGATION TABS */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap gap-2 border-b border-slate-200 pb-3">
           {(
             [
               { id: "referrals", label: "Referral Code & Referees", icon: Gift },
@@ -596,8 +597,8 @@ export function TeacherDashboardClient() {
                 onClick={() => setTab(item.id)}
                 className={
                   active
-                    ? "inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition"
-                    : "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                    ? "shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition"
+                    : "shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                 }
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -784,322 +785,322 @@ export function TeacherDashboardClient() {
           const paidPlans = getPaidPlans(settings);
           const chosenPlan = getPlanByTier(selectedPlanTier, settings);
           return (
-          <div className="space-y-6">
-            {/* Step 1: Choose Plan Tier */}
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900 mb-3">
-                1. Choose Your Teacher or Academy Plan ({settings.subscriptionDays} Days)
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                {paidPlans.map((pl) => {
-                  const selected = pl.tier === selectedPlanTier;
-                  return (
-                    <button
-                      key={pl.tier}
-                      type="button"
-                      onClick={() => setSelectedPlanTier(pl.tier)}
-                      className={
-                        selected
-                          ? "text-left rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 p-4 shadow-sm transition"
-                          : "text-left rounded-2xl border border-slate-200 bg-white p-4 hover:border-emerald-300 transition"
-                      }
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                          {pl.audience}
-                        </span>
-                        {pl.hasCustomDesign && (
-                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-extrabold text-indigo-800">
-                            Own Design
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 text-sm font-extrabold text-slate-900">
-                        {pl.name}
-                      </div>
-                      <div className="mt-1.5 text-xl font-black text-slate-900">
-                        Rs. {pl.pricePkr.toLocaleString()}
-                        <span className="text-[11px] font-medium text-slate-500">
-                          {" "}/ mo
-                        </span>
-                      </div>
-                      <div className="mt-1.5 text-xs font-bold text-emerald-700">
-                        {pl.dailyLimit} AI Papers / Day
-                      </div>
-                      {pl.hasCustomDesign && (
-                        <div className="mt-0.5 text-[10px] text-indigo-700 font-semibold">
-                          + Custom Academy Paper Layout &amp; Footer
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left: Payment Instructions */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    {chosenPlan.name}
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                    {chosenPlan.dailyLimit} Papers / Day
-                  </span>
-                </div>
-                <div className="mt-2 text-3xl font-black text-slate-900">
-                  Rs. {chosenPlan.pricePkr.toLocaleString()}
-                </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  Send Rs. {chosenPlan.pricePkr.toLocaleString()} to any
-                  official account below and submit your Transaction ID (Trx ID)
-                  for quick activation.
-                </p>
-
-                <div className="mt-4 space-y-3">
-                  <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-rose-800">
-                        JazzCash
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyText(settings.jazzCashNumber, "JazzCash number")
-                        }
-                        className="text-[11px] font-bold text-rose-700 hover:underline inline-flex items-center gap-1"
-                      >
-                        <Copy className="h-3 w-3" /> Copy
-                      </button>
-                    </div>
-                    <div className="mt-1 text-sm font-mono font-bold text-slate-900">
-                      {settings.jazzCashNumber}
-                    </div>
-                    <div className="text-[11px] text-slate-600">
-                      Title: {settings.jazzCashTitle}
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-emerald-800">
-                        EasyPaisa
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyText(settings.easyPaisaNumber, "EasyPaisa number")
-                        }
-                        className="text-[11px] font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
-                      >
-                        <Copy className="h-3 w-3" /> Copy
-                      </button>
-                    </div>
-                    <div className="mt-1 text-sm font-mono font-bold text-slate-900">
-                      {settings.easyPaisaNumber}
-                    </div>
-                    <div className="text-[11px] text-slate-600">
-                      Title: {settings.easyPaisaTitle}
-                    </div>
-                  </div>
-
-                  {settings.bankAccountIban && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-slate-800">
-                          {settings.bankName || "Bank Transfer"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyText(settings.bankAccountIban, "Bank IBAN")
-                          }
-                          className="text-[11px] font-bold text-slate-700 hover:underline inline-flex items-center gap-1"
-                        >
-                          <Copy className="h-3 w-3" /> Copy
-                        </button>
-                      </div>
-                      <div className="mt-1 text-xs font-mono font-bold text-slate-900 break-all">
-                        {settings.bankAccountIban}
-                      </div>
-                      <div className="text-[11px] text-slate-600">
-                        Title: {settings.bankTitle}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {settings.supportWhatsapp && (
-                  <p className="mt-4 text-[11px] text-slate-500">
-                    Need help? WhatsApp Support:{" "}
-                    <strong className="text-slate-800">
-                      {settings.supportWhatsapp}
-                    </strong>
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Right: Submit Payment Proof Form + History */}
-            <div className="lg:col-span-7 space-y-5">
-              <form
-                onSubmit={handleSubmitPayment}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4"
-              >
-                <h3 className="text-sm font-bold text-slate-900">
-                  2. Submit Rs. {chosenPlan.pricePkr.toLocaleString()} Payment
-                  Proof ({chosenPlan.name})
+            <div className="space-y-6">
+              {/* Step 1: Choose Plan Tier */}
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 mb-3">
+                  1. Choose Your Teacher or Academy Plan ({settings.subscriptionDays} Days)
                 </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Payment Method
-                    </label>
-                    <select
-                      value={payMethod}
-                      onChange={(e) =>
-                        setPayMethod(e.target.value as PaymentMethod)
-                      }
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900"
-                    >
-                      <option value="JazzCash">JazzCash</option>
-                      <option value="EasyPaisa">EasyPaisa</option>
-                      <option value="Bank Transfer">Bank Transfer</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Your Sender Phone / Account *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={senderAccount}
-                      onChange={(e) => setSenderAccount(e.target.value)}
-                      placeholder="03XX-XXXXXXX"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Transaction ID (Trx ID / TID) *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={transactionId}
-                      onChange={(e) => setTransactionId(e.target.value)}
-                      placeholder="e.g. 12345678901"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Receipt Screenshot (Optional)
-                    </label>
-                    <label className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-emerald-500 cursor-pointer">
-                      <Upload className="h-3.5 w-3.5" />
-                      <span>
-                        {receiptImage ? "Screenshot Attached ✓" : "Upload Image"}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleReceiptUpload}
-                        className="sr-only"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Note (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={payNote}
-                    onChange={(e) => setPayNote(e.target.value)}
-                    placeholder="Any note for admin..."
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submittingPay}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60 transition"
-                >
-                  {submittingPay && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  )}
-                  Submit Payment for Approval
-                </button>
-              </form>
-
-              {/* My Payment History */}
-              <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
-                <div className="px-5 py-3.5 border-b border-slate-200">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    My Payment History ({payments.length})
-                  </h3>
-                </div>
-                {payments.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-slate-500">
-                    No payments submitted yet.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-slate-100">
-                    {payments.map((p) => (
-                      <div
-                        key={p.id}
-                        className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  {paidPlans.map((pl) => {
+                    const selected = pl.tier === selectedPlanTier;
+                    return (
+                      <button
+                        key={pl.tier}
+                        type="button"
+                        onClick={() => setSelectedPlanTier(pl.tier)}
+                        className={
+                          selected
+                            ? "text-left rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 p-4 shadow-sm transition"
+                            : "text-left rounded-2xl border border-slate-200 bg-white p-4 hover:border-emerald-300 transition"
+                        }
                       >
-                        <div>
-                          <div className="font-bold text-slate-900">
-                            Rs. {p.amountPkr.toLocaleString()} •{" "}
-                            {getPlanByTier(p.planTier, settings).shortName} •{" "}
-                            {p.method}
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            Trx: <span className="font-mono">{p.transactionId}</span>{" "}
-                            • {new Date(p.createdAt).toLocaleDateString()}
-                          </div>
-                          {p.adminNote && (
-                            <div className="text-[11px] text-slate-600 mt-0.5">
-                              Admin: {p.adminNote}
-                            </div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                            {pl.audience}
+                          </span>
+                          {pl.hasCustomDesign && (
+                            <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-extrabold text-indigo-800">
+                              Own Design
+                            </span>
                           )}
                         </div>
-                        <span
-                          className={
-                            p.status === "approved"
-                              ? "rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800"
-                              : p.status === "rejected"
-                                ? "rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800"
-                                : "rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800"
-                          }
-                        >
-                          {p.status === "approved"
-                            ? "Approved"
-                            : p.status === "rejected"
-                              ? "Rejected"
-                              : "Pending Approval"}
-                        </span>
+                        <div className="mt-1 text-sm font-extrabold text-slate-900">
+                          {pl.name}
+                        </div>
+                        <div className="mt-1.5 text-xl font-black text-slate-900">
+                          Rs. {pl.pricePkr.toLocaleString()}
+                          <span className="text-[11px] font-medium text-slate-500">
+                            {" "}/ mo
+                          </span>
+                        </div>
+                        <div className="mt-1.5 text-xs font-bold text-emerald-700">
+                          {pl.dailyLimit} AI Papers / Day
+                        </div>
+                        {pl.hasCustomDesign && (
+                          <div className="mt-0.5 text-[10px] text-indigo-700 font-semibold">
+                            + Custom Academy Paper Layout &amp; Footer
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Left: Payment Instructions */}
+                <div className="lg:col-span-5 space-y-4">
+                  <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                        {chosenPlan.name}
+                      </span>
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                        {chosenPlan.dailyLimit} Papers / Day
+                      </span>
+                    </div>
+                    <div className="mt-2 text-3xl font-black text-slate-900">
+                      Rs. {chosenPlan.pricePkr.toLocaleString()}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Send Rs. {chosenPlan.pricePkr.toLocaleString()} to any
+                      official account below and submit your Transaction ID (Trx ID)
+                      for quick activation.
+                    </p>
+
+                    <div className="mt-4 space-y-3">
+                      <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-rose-800">
+                            JazzCash
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(settings.jazzCashNumber, "JazzCash number")
+                            }
+                            className="text-[11px] font-bold text-rose-700 hover:underline inline-flex items-center gap-1"
+                          >
+                            <Copy className="h-3 w-3" /> Copy
+                          </button>
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-bold text-slate-900">
+                          {settings.jazzCashNumber}
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          Title: {settings.jazzCashTitle}
+                        </div>
                       </div>
-                    ))}
+
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-emerald-800">
+                            EasyPaisa
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(settings.easyPaisaNumber, "EasyPaisa number")
+                            }
+                            className="text-[11px] font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
+                          >
+                            <Copy className="h-3 w-3" /> Copy
+                          </button>
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-bold text-slate-900">
+                          {settings.easyPaisaNumber}
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          Title: {settings.easyPaisaTitle}
+                        </div>
+                      </div>
+
+                      {settings.bankAccountIban && (
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-extrabold text-slate-800">
+                              {settings.bankName || "Bank Transfer"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyText(settings.bankAccountIban, "Bank IBAN")
+                              }
+                              className="text-[11px] font-bold text-slate-700 hover:underline inline-flex items-center gap-1"
+                            >
+                              <Copy className="h-3 w-3" /> Copy
+                            </button>
+                          </div>
+                          <div className="mt-1 text-xs font-mono font-bold text-slate-900 break-all">
+                            {settings.bankAccountIban}
+                          </div>
+                          <div className="text-[11px] text-slate-600">
+                            Title: {settings.bankTitle}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {settings.supportWhatsapp && (
+                      <p className="mt-4 text-[11px] text-slate-500">
+                        Need help? WhatsApp Support:{" "}
+                        <strong className="text-slate-800">
+                          {settings.supportWhatsapp}
+                        </strong>
+                      </p>
+                    )}
                   </div>
-                )}
+                </div>
+
+                {/* Right: Submit Payment Proof Form + History */}
+                <div className="lg:col-span-7 space-y-5">
+                  <form
+                    onSubmit={handleSubmitPayment}
+                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4"
+                  >
+                    <h3 className="text-sm font-bold text-slate-900">
+                      2. Submit Rs. {chosenPlan.pricePkr.toLocaleString()} Payment
+                      Proof ({chosenPlan.name})
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Payment Method
+                        </label>
+                        <select
+                          value={payMethod}
+                          onChange={(e) =>
+                            setPayMethod(e.target.value as PaymentMethod)
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900"
+                        >
+                          <option value="JazzCash">JazzCash</option>
+                          <option value="EasyPaisa">EasyPaisa</option>
+                          <option value="Bank Transfer">Bank Transfer</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Your Sender Phone / Account *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={senderAccount}
+                          onChange={(e) => setSenderAccount(e.target.value)}
+                          placeholder="03XX-XXXXXXX"
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Transaction ID (Trx ID / TID) *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={transactionId}
+                          onChange={(e) => setTransactionId(e.target.value)}
+                          placeholder="e.g. 12345678901"
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Receipt Screenshot (Optional)
+                        </label>
+                        <label className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-emerald-500 cursor-pointer">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>
+                            {receiptImage ? "Screenshot Attached ✓" : "Upload Image"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleReceiptUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Note (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={payNote}
+                        onChange={(e) => setPayNote(e.target.value)}
+                        placeholder="Any note for admin..."
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submittingPay}
+                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60 transition"
+                    >
+                      {submittingPay && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      )}
+                      Submit Payment for Approval
+                    </button>
+                  </form>
+
+                  {/* My Payment History */}
+                  <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+                    <div className="px-5 py-3.5 border-b border-slate-200">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        My Payment History ({payments.length})
+                      </h3>
+                    </div>
+                    {payments.length === 0 ? (
+                      <p className="p-6 text-center text-xs text-slate-500">
+                        No payments submitted yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {payments.map((p) => (
+                          <div
+                            key={p.id}
+                            className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <div>
+                              <div className="font-bold text-slate-900">
+                                Rs. {p.amountPkr.toLocaleString()} •{" "}
+                                {getPlanByTier(p.planTier, settings).shortName} •{" "}
+                                {p.method}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Trx: <span className="font-mono">{p.transactionId}</span>{" "}
+                                • {new Date(p.createdAt).toLocaleDateString()}
+                              </div>
+                              {p.adminNote && (
+                                <div className="text-[11px] text-slate-600 mt-0.5">
+                                  Admin: {p.adminNote}
+                                </div>
+                              )}
+                            </div>
+                            <span
+                              className={
+                                p.status === "approved"
+                                  ? "rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800"
+                                  : p.status === "rejected"
+                                    ? "rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800"
+                                    : "rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800"
+                              }
+                            >
+                              {p.status === "approved"
+                                ? "Approved"
+                                : p.status === "rejected"
+                                  ? "Rejected"
+                                  : "Pending Approval"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-          </div>
           );
         })()}
 
@@ -1342,7 +1343,13 @@ export function TeacherDashboardClient() {
           </form>
         )}
       </main>
-      <LegalFooter compact />
+      <div className="pb-16 lg:pb-0">
+        <LegalFooter compact />
+      </div>
+      <MobileBottomNav
+        isAdmin={user.role === "admin"}
+        showAiServices={Boolean(settings.enabledServices?.aiHubEnabled)}
+      />
     </div>
   );
 }

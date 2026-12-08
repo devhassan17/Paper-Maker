@@ -6,8 +6,42 @@
   --font-urdu: var(--font-urdu), "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", serif;
 }
 
+html,
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* Hide scrollbars on horizontally scrollable mobile tab strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe-area spacing for iPhone / PWA standalone bottom bars */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media screen and (max-width: 639px) {
+  .exam-compact .compact-sq-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 .font-exam-en {

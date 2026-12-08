@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { encodeAnimatedGif } from "@/lib/gifEncoder";
 import LegalFooter from "./LegalFooter";
+import MobileBottomNav from "./MobileBottomNav";
 import {
   AppSettings,
   PortalServicesConfig,
@@ -240,6 +241,7 @@ export default function AiServicesHubClient() {
   const [activeChatId, setActiveChatId] = useState<string>("");
   const [chatInput, setChatInput] = useState("");
   const [chatSending, setChatSending] = useState(false);
+  const [showMobileChats, setShowMobileChats] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Voice Note recording
@@ -270,7 +272,9 @@ export default function AiServicesHubClient() {
   >("idle");
   const [callSeconds, setCallSeconds] = useState(0);
   const [callMuted, setCallMuted] = useState(false);
-  const [callLang, setCallLang] = useState<"auto" | "en-US" | "ur-PK">("auto");
+  const [callLang, setCallLang] = useState<"ur-PK" | "auto" | "en-US">("ur-PK");
+  const [callVoice, setCallVoice] = useState<"Aoede" | "Puck" | "Kore" | "Charon">("Aoede");
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [callTranscript, setCallTranscript] = useState<
     Array<{ id: string; role: "user" | "model"; text: string }>
   >([]);
@@ -278,6 +282,9 @@ export default function AiServicesHubClient() {
 
   const callActiveRef = useRef(false);
   const callMutedRef = useRef(false);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioObjectUrlRef = useRef<string | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const callTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const callRecorderRef = useRef<MediaRecorder | null>(null);
@@ -394,18 +401,125 @@ export default function AiServicesHubClient() {
     }, 60);
   };
 
-  const speakText = useCallback(
-    (text: string, onEnd?: () => void) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        onEnd?.();
-        return;
-      }
+  const stopAllSpeech = useCallback(() => {
+    try {
+      ttsAbortRef.current?.abort();
+    } catch {
+      // ignore
+    }
+    ttsAbortRef.current = null;
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.onended = null;
+      audioPlayerRef.current.onerror = null;
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current.currentTime = 0;
+    }
+    if (audioObjectUrlRef.current) {
+      URL.revokeObjectURL(audioObjectUrlRef.current);
+      audioObjectUrlRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
+    }
+    setSpeakingMsgId(null);
+  }, []);
+
+  const unlockMobileAudio = () => {
+    if (typeof window === "undefined") return;
+    if (!audioPlayerRef.current) {
+      audioPlayerRef.current = new Audio();
+    }
+    // 1-sample silent WAV unlocks iOS Safari / Android Chrome autoplay inside user tap
+    const silentWav =
+      "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+    const audio = audioPlayerRef.current;
+    audio.src = silentWav;
+    audio.volume = 0.01;
+    audio.play().catch(() => { });
+  };
+
+  const speakText = useCallback(
+    async (
+      text: string,
+      onEnd?: () => void,
+      opts?: { msgId?: string; isCall?: boolean }
+    ) => {
+      stopAllSpeech();
       const clean = text
+        .replace(/```[\s\S]*?```/g, " ")
         .replace(/[*_`#>]/g, "")
         .replace(/\s+/g, " ")
         .trim();
       if (!clean) {
+        onEnd?.();
+        return;
+      }
+
+      if (opts?.msgId) setSpeakingMsgId(opts.msgId);
+
+      // Pause recognition so mic never picks up AI voice echo
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // ignore
+      }
+
+      const controller = new AbortController();
+      ttsAbortRef.current = controller;
+
+      try {
+        const res = await fetch("/api/ai/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: clean,
+            voice: callVoice,
+            language: callLang,
+          }),
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+        if (opts?.isCall && !callActiveRef.current) return;
+
+        if (res.ok) {
+          const blob = await res.blob();
+          if (controller.signal.aborted) return;
+          if (opts?.isCall && !callActiveRef.current) return;
+
+          const url = URL.createObjectURL(blob);
+          audioObjectUrlRef.current = url;
+          if (!audioPlayerRef.current) {
+            audioPlayerRef.current = new Audio();
+          }
+          const audio = audioPlayerRef.current;
+          audio.volume = 1;
+          audio.src = url;
+          audio.onended = () => {
+            if (audioObjectUrlRef.current === url) {
+              URL.revokeObjectURL(url);
+              audioObjectUrlRef.current = null;
+            }
+            setSpeakingMsgId(null);
+            onEnd?.();
+          };
+          audio.onerror = () => {
+            setSpeakingMsgId(null);
+            onEnd?.();
+          };
+          await audio.play();
+          return;
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+      }
+
+      // Fallback to browser SpeechSynthesis only if Neural TTS is unavailable
+      if (opts?.isCall && !callActiveRef.current) return;
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        setSpeakingMsgId(null);
         onEnd?.();
         return;
       }
@@ -417,12 +531,18 @@ export default function AiServicesHubClient() {
           : callLang === "en-US"
             ? "en-US"
             : "en-US";
-      utter.rate = 1.02;
-      utter.onend = () => onEnd?.();
-      utter.onerror = () => onEnd?.();
+      utter.rate = 0.98;
+      utter.onend = () => {
+        setSpeakingMsgId(null);
+        onEnd?.();
+      };
+      utter.onerror = () => {
+        setSpeakingMsgId(null);
+        onEnd?.();
+      };
       window.speechSynthesis.speak(utter);
     },
-    [callLang]
+    [callLang, callVoice, stopAllSpeech]
   );
 
   // ==================== VOICE NOTE RECORDER ====================
@@ -552,14 +672,14 @@ export default function AiServicesHubClient() {
       prev.map((s) =>
         s.id === targetChatId
           ? {
-              ...s,
-              title:
-                s.messages.length === 0
-                  ? userMsg.text.slice(0, 36)
-                  : s.title,
-              messages: [...s.messages, userMsg],
-              updatedAt: new Date().toISOString(),
-            }
+            ...s,
+            title:
+              s.messages.length === 0
+                ? userMsg.text.slice(0, 36)
+                : s.title,
+            messages: [...s.messages, userMsg],
+            updatedAt: new Date().toISOString(),
+          }
           : s
       )
     );
@@ -596,10 +716,10 @@ export default function AiServicesHubClient() {
         prev.map((s) =>
           s.id === targetChatId
             ? {
-                ...s,
-                messages: [...s.messages, aiMsg],
-                updatedAt: new Date().toISOString(),
-              }
+              ...s,
+              messages: [...s.messages, aiMsg],
+              updatedAt: new Date().toISOString(),
+            }
             : s
         )
       );
@@ -661,12 +781,20 @@ export default function AiServicesHubClient() {
 
         if (!callActiveRef.current) return;
         setCallStatus("speaking");
-        speakText(json.reply, () => {
-          if (callActiveRef.current) {
-            setCallStatus("listening");
-            opts.resumeListen?.();
-          }
-        });
+        void speakText(
+          json.reply,
+          () => {
+            if (callActiveRef.current) {
+              setCallStatus("listening");
+              setTimeout(() => {
+                if (callActiveRef.current && !callMutedRef.current) {
+                  opts.resumeListen?.();
+                }
+              }, 350);
+            }
+          },
+          { isCall: true }
+        );
       } catch {
         setError("Connection error during AI Voice Call.");
         if (callActiveRef.current) {
@@ -678,7 +806,7 @@ export default function AiServicesHubClient() {
     [callLang, speakText]
   );
 
-  const startHandsFreeListenRef = useRef<() => void>(() => {});
+  const startHandsFreeListenRef = useRef<() => void>(() => { });
 
   const startHandsFreeListen = useCallback(() => {
     if (!callActiveRef.current || callMutedRef.current) return;
@@ -700,7 +828,8 @@ export default function AiServicesHubClient() {
     }
 
     const rec = new RecCtor();
-    rec.lang = callLang === "ur-PK" ? "ur-PK" : "en-US";
+    // In Auto or Urdu mode, ur-PK recognizes Pakistani Urdu + English terms far better than en-US
+    rec.lang = callLang === "en-US" ? "en-US" : "ur-PK";
     rec.continuous = false;
     rec.interimResults = true;
 
@@ -757,6 +886,7 @@ export default function AiServicesHubClient() {
 
   const startVoiceCall = () => {
     setError(null);
+    unlockMobileAudio();
     callActiveRef.current = true;
     callMutedRef.current = false;
     callHistoryRef.current = [];
@@ -771,15 +901,23 @@ export default function AiServicesHubClient() {
     }, 1000);
 
     const greeting =
-      callLang === "ur-PK"
-        ? "السلام علیکم! میں آپ کا اے آئی اسسٹنٹ ہوں۔ آپ کیا پوچھنا چاہتے ہیں؟"
-        : "Assalam-o-Alaikum! I'm your AI Voice Assistant. How can I help you today?";
+      callLang === "en-US"
+        ? "Assalam-o-Alaikum! I'm your AI Voice Assistant. How can I help you today?"
+        : "السلام علیکم! میں آپ کا اے آئی اسسٹنٹ ہوں۔ آپ مجھ سے اردو یا انگلش میں کچھ بھی پوچھ سکتے ہیں۔";
     setCallTranscript([{ id: "greet", role: "model", text: greeting }]);
-    speakText(greeting, () => {
-      if (callActiveRef.current) {
-        startHandsFreeListen();
-      }
-    });
+    void speakText(
+      greeting,
+      () => {
+        if (callActiveRef.current) {
+          setTimeout(() => {
+            if (callActiveRef.current && !callMutedRef.current) {
+              startHandsFreeListen();
+            }
+          }, 350);
+        }
+      },
+      { isCall: true }
+    );
   };
 
   const endVoiceCall = useCallback(() => {
@@ -802,10 +940,8 @@ export default function AiServicesHubClient() {
     ) {
       callRecorderRef.current.stop();
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, []);
+    stopAllSpeech();
+  }, [stopAllSpeech]);
 
   useEffect(() => {
     return () => {
@@ -821,9 +957,7 @@ export default function AiServicesHubClient() {
     } catch {
       // ignore
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -1179,33 +1313,33 @@ export default function AiServicesHubClient() {
     icon: React.ComponentType<{ className?: string }>;
     enabled: boolean;
   }> = [
-    {
-      id: "chat",
-      label: services.aiVoiceNotes
-        ? "AI Chat & Voice Notes"
-        : "AI Chatbot",
-      icon: MessageSquare,
-      enabled: services.aiChatbot || services.aiVoiceNotes,
-    },
-    {
-      id: "call",
-      label: "Call AI (Voice)",
-      icon: Phone,
-      enabled: services.aiVoiceCall,
-    },
-    {
-      id: "images",
-      label: "AI Image Generator",
-      icon: ImageIcon,
-      enabled: services.aiImageGenerator,
-    },
-    {
-      id: "stickers",
-      label: "Stickers & GIFs",
-      icon: Sticker,
-      enabled: services.aiStickerGifMaker,
-    },
-  ];
+      {
+        id: "chat",
+        label: services.aiVoiceNotes
+          ? "AI Chat & Voice Notes"
+          : "AI Chatbot",
+        icon: MessageSquare,
+        enabled: services.aiChatbot || services.aiVoiceNotes,
+      },
+      {
+        id: "call",
+        label: "Call AI (Voice)",
+        icon: Phone,
+        enabled: services.aiVoiceCall,
+      },
+      {
+        id: "images",
+        label: "AI Image Generator",
+        icon: ImageIcon,
+        enabled: services.aiImageGenerator,
+      },
+      {
+        id: "stickers",
+        label: "Stickers & GIFs",
+        icon: Sticker,
+        enabled: services.aiStickerGifMaker,
+      },
+    ];
 
   const visibleTabs = isAdmin ? allTabs : allTabs.filter((t) => t.enabled);
 
@@ -1243,24 +1377,24 @@ export default function AiServicesHubClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Portal</span>
+              <span>Portal</span>
             </Link>
             <Link
               href="/studio"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition"
             >
               Paper Studio
             </Link>
             {isAdmin && (
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
               >
                 <Shield className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Manage Visibility</span>
@@ -1270,9 +1404,9 @@ export default function AiServicesHubClient() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 space-y-4">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 sm:px-4 py-4 sm:py-5 pb-24 lg:pb-6 space-y-4">
         {/* SERVICE TABS */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-2 pb-0.5">
           {visibleTabs.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -1289,8 +1423,8 @@ export default function AiServicesHubClient() {
                 }}
                 className={
                   active
-                    ? "inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition"
-                    : "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                    ? "shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs font-bold text-white shadow-xs transition"
+                    : "shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                 }
               >
                 <Icon className="h-4 w-4" />
@@ -1326,17 +1460,44 @@ export default function AiServicesHubClient() {
 
         {/* ==================== TAB 1: AI CHATBOT & VOICE NOTES ==================== */}
         {activeTab === "chat" && currentChat && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[72vh]">
-            {/* Left Sidebar: Chat History */}
-            <aside className="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-3 flex flex-col gap-2.5 max-h-[76vh]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Mobile Compact Chat Controls */}
+            <div className="flex lg:hidden items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMobileChats((p) => !p)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-emerald-700" />
+                {showMobileChats ? "Hide Chats" : `Chats (${sessions.length})`}
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   const fresh = createEmptyChat(currentChat.persona);
                   setSessions((prev) => [fresh, ...prev]);
                   setActiveChatId(fresh.id);
+                  setShowMobileChats(false);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition"
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" /> New Chat
+              </button>
+            </div>
+
+            {/* Left Sidebar: Chat History */}
+            <aside
+              className={`${showMobileChats ? "flex" : "hidden"} lg:flex lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-3 flex-col gap-2.5 max-h-[50vh] lg:max-h-[76vh]`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const fresh = createEmptyChat(currentChat.persona);
+                  setSessions((prev) => [fresh, ...prev]);
+                  setActiveChatId(fresh.id);
+                  setShowMobileChats(false);
+                }}
+                className="hidden lg:inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition"
               >
                 <Plus className="h-4 w-4" /> New Chat
               </button>
@@ -1375,7 +1536,10 @@ export default function AiServicesHubClient() {
                         ? "group flex items-center justify-between gap-1 rounded-xl bg-emerald-50 border border-emerald-200 px-2.5 py-2 text-xs font-bold text-emerald-900"
                         : "group flex items-center justify-between gap-1 rounded-xl hover:bg-slate-50 px-2.5 py-2 text-xs text-slate-600 cursor-pointer"
                     }
-                    onClick={() => setActiveChatId(s.id)}
+                    onClick={() => {
+                      setActiveChatId(s.id);
+                      setShowMobileChats(false);
+                    }}
                   >
                     <span className="truncate">{s.title || "New Chat"}</span>
                     {sessions.length > 1 && (
@@ -1399,7 +1563,7 @@ export default function AiServicesHubClient() {
             </aside>
 
             {/* Right Main Chat Area */}
-            <section className="lg:col-span-9 rounded-2xl border border-slate-200 bg-white flex flex-col max-h-[76vh] overflow-hidden">
+            <section className="lg:col-span-9 rounded-2xl border border-slate-200 bg-white flex flex-col h-[calc(100dvh-250px)] min-h-[420px] lg:h-[76vh] overflow-hidden">
               <div
                 ref={chatScrollRef}
                 className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"
@@ -1489,10 +1653,28 @@ export default function AiServicesHubClient() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => speakText(m.text)}
+                              onClick={() => {
+                                if (speakingMsgId === m.id) {
+                                  stopAllSpeech();
+                                } else {
+                                  unlockMobileAudio();
+                                  void speakText(m.text, undefined, {
+                                    msgId: m.id,
+                                  });
+                                }
+                              }}
                               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-emerald-700"
                             >
-                              <Volume2 className="h-3 w-3" /> Listen
+                              {speakingMsgId === m.id ? (
+                                <>
+                                  <Square className="h-3 w-3 text-rose-600" />{" "}
+                                  Stop
+                                </>
+                              ) : (
+                                <>
+                                  <Volume2 className="h-3 w-3" /> HD Listen
+                                </>
+                              )}
                             </button>
                           </div>
                         )}
@@ -1639,31 +1821,56 @@ export default function AiServicesHubClient() {
         {activeTab === "call" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-5 rounded-3xl bg-gradient-to-b from-slate-950 via-indigo-950 to-emerald-950 p-6 sm:p-8 text-white shadow-xl flex flex-col items-center justify-between min-h-[460px]">
-              <div className="w-full flex items-center justify-between">
+              <div className="w-full flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold">
                   <Phone className="h-3.5 w-3.5 text-emerald-400" />
                   {callActive
-                    ? `Live Call • ${formatTimer(callSeconds)}`
-                    : "AI Voice Call"}
+                    ? `HD Call • ${formatTimer(callSeconds)}`
+                    : "HD AI Voice Call"}
                 </span>
-                <select
-                  value={callLang}
-                  disabled={callActive}
-                  onChange={(e) =>
-                    setCallLang(e.target.value as "auto" | "en-US" | "ur-PK")
-                  }
-                  className="rounded-lg bg-white/10 border border-white/20 px-2.5 py-1 text-[11px] font-semibold text-white"
-                >
-                  <option value="auto" className="text-slate-900">
-                    Auto (EN + Urdu)
-                  </option>
-                  <option value="en-US" className="text-slate-900">
-                    English
-                  </option>
-                  <option value="ur-PK" className="text-slate-900">
-                    Urdu (اردو)
-                  </option>
-                </select>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={callLang}
+                    disabled={callActive}
+                    onChange={(e) =>
+                      setCallLang(e.target.value as "ur-PK" | "auto" | "en-US")
+                    }
+                    className="rounded-lg bg-white/10 border border-white/20 px-2 py-1 text-[11px] font-semibold text-white"
+                  >
+                    <option value="ur-PK" className="text-slate-900">
+                      Urdu (اردو)
+                    </option>
+                    <option value="auto" className="text-slate-900">
+                      Auto (Urdu + EN)
+                    </option>
+                    <option value="en-US" className="text-slate-900">
+                      English
+                    </option>
+                  </select>
+                  <select
+                    value={callVoice}
+                    onChange={(e) =>
+                      setCallVoice(
+                        e.target.value as "Aoede" | "Puck" | "Kore" | "Charon"
+                      )
+                    }
+                    className="rounded-lg bg-white/10 border border-white/20 px-2 py-1 text-[11px] font-semibold text-white"
+                    title="AI Voice"
+                  >
+                    <option value="Aoede" className="text-slate-900">
+                      Aoede (Warm)
+                    </option>
+                    <option value="Puck" className="text-slate-900">
+                      Puck (Male)
+                    </option>
+                    <option value="Kore" className="text-slate-900">
+                      Kore (Clear)
+                    </option>
+                    <option value="Charon" className="text-slate-900">
+                      Charon (Deep)
+                    </option>
+                  </select>
+                </div>
               </div>
 
               {/* Animated Voice Orb */}
@@ -1675,7 +1882,7 @@ export default function AiServicesHubClient() {
                         callStatus === "speaking"
                           ? "absolute h-44 w-44 rounded-full bg-emerald-400/25 animate-ping"
                           : callStatus === "listening" ||
-                              callStatus === "recording"
+                            callStatus === "recording"
                             ? "absolute h-40 w-40 rounded-full bg-indigo-400/25 animate-pulse"
                             : "absolute h-36 w-36 rounded-full bg-amber-400/20 animate-spin"
                       }
@@ -1692,16 +1899,16 @@ export default function AiServicesHubClient() {
                   </div>
                 </div>
 
-                <p className="mt-5 text-sm font-extrabold tracking-wide">
+                <p className="mt-5 text-sm font-extrabold tracking-wide text-center">
                   {!callActive
-                    ? "Tap Start Call to talk with AI"
+                    ? "Tap Start Call — Crystal-Clear HD Urdu & English Voice"
                     : callStatus === "listening"
-                      ? "Listening... speak naturally"
+                      ? "Listening... speak Urdu or English (or tap Speak HD)"
                       : callStatus === "recording"
-                        ? "Recording your voice... tap Send"
+                        ? "Recording HD audio... tap Send Voice"
                         : callStatus === "thinking"
                           ? "AI is thinking..."
-                          : "AI is speaking..."}
+                          : "AI is speaking (HD Neural Voice)..."}
                 </p>
 
                 {liveHeardText && (
@@ -1772,7 +1979,7 @@ export default function AiServicesHubClient() {
                         </>
                       ) : (
                         <>
-                          <Mic className="h-4 w-4" /> Push to Talk
+                          <Mic className="h-4 w-4" /> Speak HD (Urdu/EN)
                         </>
                       )}
                     </button>
@@ -1882,7 +2089,7 @@ export default function AiServicesHubClient() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Art Style
@@ -2049,17 +2256,17 @@ export default function AiServicesHubClient() {
               <div className="flex flex-wrap gap-1.5">
                 {(craftMode === "sticker"
                   ? [
-                      "Cute owl teacher holding A+ trophy",
-                      "Smiling chai cup with sunglasses",
-                      "Golden star stamp with sparkles",
-                      "Cute cat waving salam",
-                    ]
+                    "Cute owl teacher holding A+ trophy",
+                    "Smiling chai cup with sunglasses",
+                    "Golden star stamp with sparkles",
+                    "Cute cat waving salam",
+                  ]
                   : [
-                      "Happy rocket blasting off",
-                      "Cute puppy clapping paws",
-                      "Glowing celebration fireworks heart",
-                      "Dancing smiling sun",
-                    ]
+                    "Happy rocket blasting off",
+                    "Cute puppy clapping paws",
+                    "Glowing celebration fireworks heart",
+                    "Dancing smiling sun",
+                  ]
                 ).map((idea) => (
                   <button
                     key={idea}
@@ -2086,7 +2293,7 @@ export default function AiServicesHubClient() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Style
@@ -2114,12 +2321,12 @@ export default function AiServicesHubClient() {
                       onChange={(e) =>
                         setGifAnimStyle(
                           e.target.value as
-                            | "sprite"
-                            | "bounce"
-                            | "pulse"
-                            | "wobble"
-                            | "spin"
-                            | "float"
+                          | "sprite"
+                          | "bounce"
+                          | "pulse"
+                          | "wobble"
+                          | "spin"
+                          | "float"
                         )
                       }
                       className="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold"
@@ -2286,7 +2493,13 @@ export default function AiServicesHubClient() {
           </div>
         )}
       </main>
-      <LegalFooter compact />
+      <div className="pb-16 lg:pb-0">
+        <LegalFooter compact />
+      </div>
+      <MobileBottomNav
+        isAdmin={isAdmin}
+        showAiServices={services.aiHubEnabled}
+      />
     </div>
   );
 }

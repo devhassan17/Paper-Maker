@@ -151,10 +151,10 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center px-3 py-5 sm:p-6">
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden bg-white shadow-2xl border border-white/10">
-        {/* LEFT HERO / SAAS VALUE PANEL */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 p-7 sm:p-9 text-white flex flex-col justify-between">
+        {/* LEFT HERO / SAAS VALUE PANEL (shown below form on mobile so users can sign in immediately) */}
+        <div className="order-2 lg:order-1 lg:col-span-5 bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 p-5 sm:p-9 text-white flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20">
@@ -231,7 +231,7 @@ export function AuthPageClient({ mode }: AuthPageClientProps) {
         </div>
 
         {/* RIGHT FORM PANEL */}
-        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
+        <div className="order-1 lg:order-2 lg:col-span-7 p-5 sm:p-10 flex flex-col justify-center">
           {/* Tab Switcher */}
           <div className="flex items-center justify-between gap-3 mb-6">
             <div>

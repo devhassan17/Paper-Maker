@@ -15,7 +15,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISS_KEY = "bise_pwa_install_dismissed_v1";
 
 function subscribeNoop() {
-  return () => {};
+  return () => { };
 }
 
 function getClientPlatformFlags(): string {
@@ -23,7 +23,7 @@ function getClientPlatformFlags(): string {
   const isStandalone =
     window.matchMedia?.("(display-mode: standalone)").matches ||
     (window.navigator as Navigator & { standalone?: boolean }).standalone ===
-      true;
+    true;
   if (isStandalone) return "standalone";
 
   try {
@@ -137,7 +137,7 @@ export default function PwaManager() {
   }
 
   return (
-    <div className="no-print fixed right-4 bottom-4 z-50 max-w-xs sm:max-w-sm">
+    <div className="no-print fixed left-3 right-3 bottom-20 sm:left-auto sm:right-4 lg:bottom-4 z-50 sm:max-w-sm">
       <div className="rounded-2xl border border-emerald-200 bg-white/95 p-3.5 shadow-xl backdrop-blur-md">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">

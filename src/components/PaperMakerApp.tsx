@@ -37,6 +37,7 @@ import { AppSettings, PublicUser } from "@/types/saas";
 import { ApiKeyModal } from "./ApiKeyModal";
 import { ConfigSidebar } from "./ConfigSidebar";
 import { ExamPaperPreview } from "./ExamPaperPreview";
+import MobileBottomNav from "./MobileBottomNav";
 
 const STORAGE_KEY_API = "bise_paper_maker_gemini_key";
 const STORAGE_KEY_SAVED = "bise_paper_maker_saved_papers";
@@ -723,48 +724,48 @@ export function PaperMakerApp() {
           </Link>
 
           {/* Right Toolbar Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* AI Services Hub (respects Admin Hide/Unhide) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* AI Services Hub (desktop header; mobile uses bottom nav) */}
             {(saasSettings?.enabledServices?.aiHubEnabled || isAdmin) && (
               <Link
                 href="/services"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-bold text-purple-800 hover:bg-purple-100 transition"
+                className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-bold text-purple-800 hover:bg-purple-100 transition"
                 title="AI Services: Chatbot, Voice Call, Images, Voice Notes, Stickers & GIFs"
               >
                 <Sparkles className="h-3.5 w-3.5 text-purple-700" />
-                <span className="hidden lg:inline">AI Services</span>
+                <span>AI Services</span>
               </Link>
             )}
 
-            {/* Stored Papers & Answer Sheets Archive */}
+            {/* Stored Papers & Answer Sheets Archive (desktop header; mobile uses bottom nav) */}
             <Link
               href="/papers"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
               title="All Generated Papers & Answer Sheets Archive"
             >
               <FileCheck2 className="h-3.5 w-3.5 text-emerald-700" />
-              <span className="hidden lg:inline">Papers Archive</span>
+              <span>Papers Archive</span>
             </Link>
 
-            {/* Teacher Portal / Referrals Link */}
+            {/* Teacher Portal / Referrals Link (desktop header; mobile uses bottom nav) */}
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
               title="Teacher Portal: Referral Code, Referees, Earnings & Billing"
             >
               <Gift className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">My Portal</span>
+              <span>My Portal</span>
             </Link>
 
-            {/* Main Admin Link (Admin-only) */}
+            {/* Main Admin Link (desktop header; mobile uses bottom nav) */}
             {isAdmin && (
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
                 title="Main Admin Control Center"
               >
                 <Shield className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Admin</span>
+                <span>Admin</span>
               </Link>
             )}
 
@@ -775,7 +776,7 @@ export function PaperMakerApp() {
                 onClick={() => setShowApiModal(true)}
                 className={
                   keyReady
-                    ? "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    ? "hidden sm:inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                     : "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 animate-pulse"
                 }
               >
@@ -790,7 +791,7 @@ export function PaperMakerApp() {
             <button
               type="button"
               onClick={() => setShowHistoryDrawer(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
               title="Saved Papers History"
             >
               <History className="h-3.5 w-3.5" />
@@ -837,7 +838,7 @@ export function PaperMakerApp() {
               ) : (
                 <Download className="h-3.5 w-3.5" />
               )}
-              <span>{isExportingPdf ? "Exporting..." : "Paper PDF"}</span>
+              <span>{isExportingPdf ? "Exporting..." : "PDF"}</span>
             </button>
 
             {/* Separate Answer Key PDF (A4) */}
@@ -901,7 +902,7 @@ export function PaperMakerApp() {
       <div className="app-split flex-1 flex flex-col lg:flex-row lg:items-start">
         {/* LEFT SIDEBAR: TEST BUILDER */}
         <div
-          className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:sticky lg:top-[57px] lg:h-[calc(100vh-57px)] bg-white lg:border-r border-slate-200 no-print ${mobileTab === "builder" ? "block" : "hidden lg:block"
+          className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:sticky lg:top-[57px] lg:h-[calc(100vh-57px)] pb-20 lg:pb-0 bg-white lg:border-r border-slate-200 no-print ${mobileTab === "builder" ? "block" : "hidden lg:block"
             }`}
         >
           <ConfigSidebar
@@ -915,7 +916,7 @@ export function PaperMakerApp() {
 
         {/* RIGHT CANVAS: LIVE A4 PAPER PREVIEW */}
         <main
-          className={`flex-1 min-w-0 bg-slate-100 px-3 sm:px-6 lg:px-8 py-6 pb-16 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
+          className={`flex-1 min-w-0 bg-slate-100 px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-16 print-only-container ${mobileTab === "preview" ? "block" : "hidden lg:block"
             }`}
         >
           {/* Upgrade / Daily Limit Banner */}
@@ -1218,6 +1219,10 @@ export function PaperMakerApp() {
           </div>
         )
       }
+      <MobileBottomNav
+        isAdmin={isAdmin}
+        showAiServices={Boolean(saasSettings?.enabledServices?.aiHubEnabled)}
+      />
     </div >
   );
 }

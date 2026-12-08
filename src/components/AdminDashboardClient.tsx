@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { GEMINI_MODELS } from "@/data/curriculum";
 import { getPaidPlans, getPlanByTier } from "@/lib/plans";
+import MobileBottomNav from "./MobileBottomNav";
 import {
   ActivityLog,
   AdminStats,
@@ -499,7 +500,7 @@ export function AdminDashboardClient() {
           ...settingsForm,
           adminUsername:
             adminUsernameUpdate.trim() &&
-            adminUsernameUpdate.trim() !== data?.admin.username
+              adminUsernameUpdate.trim() !== data?.admin.username
               ? adminUsernameUpdate.trim()
               : undefined,
           adminNewPassword: adminPasswordUpdate.trim() || undefined,
@@ -647,7 +648,7 @@ export function AdminDashboardClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={loadOverview}
@@ -658,29 +659,29 @@ export function AdminDashboardClient() {
             </button>
             <Link
               href="/services"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-950/60 px-3 py-1.5 text-xs font-bold text-purple-200 hover:bg-purple-900/70 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-950/60 px-3 py-1.5 text-xs font-bold text-purple-200 hover:bg-purple-900/70 transition"
               title="Open AI Services Hub (Chat, Voice Call, Images, Voice Notes, Stickers & GIFs)"
             >
-              <span className="hidden sm:inline">AI Services</span>
+              <span>AI Services</span>
             </Link>
             <Link
               href="/papers"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-slate-800 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-slate-800 transition"
               title="All Generated Papers & Answer Sheets Archive"
             >
-              <span className="hidden sm:inline">All Papers</span>
+              <span>All Papers</span>
             </Link>
             <Link
               href="/admin/logs"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 transition"
               title="Open Complete Logs: Who Logged In & Every Generated Paper"
             >
               <Activity className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Complete Logs</span>
+              <span className="hidden sm:inline">Logs</span>
             </Link>
             <Link
               href="/studio"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 transition"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Paper Studio</span>
@@ -697,7 +698,7 @@ export function AdminDashboardClient() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 space-y-6">
+      <main className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6 pb-24 lg:pb-8 space-y-5 sm:space-y-6">
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -718,7 +719,7 @@ export function AdminDashboardClient() {
         )}
 
         {/* NAVIGATION TABS */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap gap-2 pb-0.5">
           {(
             [
               { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -753,8 +754,8 @@ export function AdminDashboardClient() {
                 onClick={() => setTab(item.id)}
                 className={
                   active
-                    ? "inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition"
-                    : "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                    ? "shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition"
+                    : "shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                 }
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -926,14 +927,14 @@ export function AdminDashboardClient() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Search teacher, username, phone, ref code..."
-                    className="w-64 sm:w-80 rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs text-slate-900"
+                    className="w-full sm:w-80 rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 {[
@@ -1484,20 +1485,20 @@ export function AdminDashboardClient() {
                             <td className="px-4 py-3 font-bold">
                               {totalRefs}
                             </td>
-                          <td className="px-4 py-3 font-bold text-emerald-700">
-                            {activeRefs}
-                          </td>
-                          <td className="px-4 py-3 font-extrabold text-slate-900">
-                            Rs. {u.totalReferralEarned.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 font-bold text-indigo-700">
-                            Rs. {u.referralBalance.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 text-slate-600">
-                            Rs. {u.totalReferralWithdrawn.toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
+                            <td className="px-4 py-3 font-bold text-emerald-700">
+                              {activeRefs}
+                            </td>
+                            <td className="px-4 py-3 font-extrabold text-slate-900">
+                              Rs. {u.totalReferralEarned.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3 font-bold text-indigo-700">
+                              Rs. {u.referralBalance.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3 text-slate-600">
+                              Rs. {u.totalReferralWithdrawn.toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
                 </div>
@@ -1527,37 +1528,37 @@ export function AdminDashboardClient() {
                 title: string;
                 desc: string;
               }> = [
-                {
-                  key: "aiHubEnabled",
-                  title: "Master Switch: AI Services Hub",
-                  desc: "Show or completely hide the AI Services portal & links for all teachers/partners",
-                },
-                {
-                  key: "aiChatbot",
-                  title: "AI Chatbot (ChatGPT-Style)",
-                  desc: "Multi-turn English & Urdu AI chat with personas and image upload",
-                },
-                {
-                  key: "aiVoiceCall",
-                  title: "Live AI Voice Call (Call AI)",
-                  desc: "Talk live to AI like calling ChatGPT with spoken voice responses",
-                },
-                {
-                  key: "aiImageGenerator",
-                  title: "AI Image Generator",
-                  desc: "Generate photos, diagrams, posters, and 3D art from text prompts",
-                },
-                {
-                  key: "aiVoiceNotes",
-                  title: "Voice Notes (Record & Send Audio)",
-                  desc: "Record audio messages in chat so AI listens and replies",
-                },
-                {
-                  key: "aiStickerGifMaker",
-                  title: "Stickers & Animated GIF Maker",
-                  desc: "Create 512x512 WhatsApp stickers (PNG) and looping animated .GIFs",
-                },
-              ];
+                  {
+                    key: "aiHubEnabled",
+                    title: "Master Switch: AI Services Hub",
+                    desc: "Show or completely hide the AI Services portal & links for all teachers/partners",
+                  },
+                  {
+                    key: "aiChatbot",
+                    title: "AI Chatbot (ChatGPT-Style)",
+                    desc: "Multi-turn English & Urdu AI chat with personas and image upload",
+                  },
+                  {
+                    key: "aiVoiceCall",
+                    title: "Live AI Voice Call (Call AI)",
+                    desc: "Talk live to AI like calling ChatGPT with spoken voice responses",
+                  },
+                  {
+                    key: "aiImageGenerator",
+                    title: "AI Image Generator",
+                    desc: "Generate photos, diagrams, posters, and 3D art from text prompts",
+                  },
+                  {
+                    key: "aiVoiceNotes",
+                    title: "Voice Notes (Record & Send Audio)",
+                    desc: "Record audio messages in chat so AI listens and replies",
+                  },
+                  {
+                    key: "aiStickerGifMaker",
+                    title: "Stickers & Animated GIF Maker",
+                    desc: "Create 512x512 WhatsApp stickers (PNG) and looping animated .GIFs",
+                  },
+                ];
 
               return (
                 <div className="lg:col-span-12 rounded-2xl border border-purple-200 bg-white p-5 shadow-2xs space-y-4">
@@ -1666,7 +1667,7 @@ export function AdminDashboardClient() {
                 All 5 Plans Pricing, Daily Limits &amp; Referral Commission
               </h2>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Individual Teacher Price (Rs.)
@@ -1961,28 +1962,28 @@ export function AdminDashboardClient() {
                   Main Admin Credentials
                 </h3>
                 <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Plan Tier *
+                  </label>
+                  <select
+                    value={manualPlanTier}
+                    onChange={(e) => {
+                      const nextTier = e.target.value as PlanTier;
+                      setManualPlanTier(nextTier);
+                      const pl = getPlanByTier(nextTier, settingsForm);
+                      setManualAmount(String(pl.pricePkr));
+                    }}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                  >
+                    {getPaidPlans(settingsForm).map((pl) => (
+                      <option key={pl.tier} value={pl.tier}>
+                        {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Admin Username
@@ -2017,28 +2018,28 @@ export function AdminDashboardClient() {
               </h2>
 
               <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Plan Tier *
+                </label>
+                <select
+                  value={manualPlanTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setManualPlanTier(nextTier);
+                    const pl = getPlanByTier(nextTier, settingsForm);
+                    setManualAmount(String(pl.pricePkr));
+                  }}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                >
+                  {getPaidPlans(settingsForm).map((pl) => (
+                    <option key={pl.tier} value={pl.tier}>
+                      {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     JazzCash Account Title
@@ -2074,28 +2075,28 @@ export function AdminDashboardClient() {
               </div>
 
               <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Plan Tier *
+                </label>
+                <select
+                  value={manualPlanTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setManualPlanTier(nextTier);
+                    const pl = getPlanByTier(nextTier, settingsForm);
+                    setManualAmount(String(pl.pricePkr));
+                  }}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                >
+                  {getPaidPlans(settingsForm).map((pl) => (
+                    <option key={pl.tier} value={pl.tier}>
+                      {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     EasyPaisa Account Title
@@ -2131,28 +2132,28 @@ export function AdminDashboardClient() {
               </div>
 
               <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Plan Tier *
-              </label>
-              <select
-                value={manualPlanTier}
-                onChange={(e) => {
-                  const nextTier = e.target.value as PlanTier;
-                  setManualPlanTier(nextTier);
-                  const pl = getPlanByTier(nextTier, settingsForm);
-                  setManualAmount(String(pl.pricePkr));
-                }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-              >
-                {getPaidPlans(settingsForm).map((pl) => (
-                  <option key={pl.tier} value={pl.tier}>
-                    {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
-                  </option>
-                ))}
-              </select>
-            </div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Plan Tier *
+                </label>
+                <select
+                  value={manualPlanTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setManualPlanTier(nextTier);
+                    const pl = getPlanByTier(nextTier, settingsForm);
+                    setManualAmount(String(pl.pricePkr));
+                  }}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                >
+                  {getPaidPlans(settingsForm).map((pl) => (
+                    <option key={pl.tier} value={pl.tier}>
+                      {pl.name} — Rs. {pl.pricePkr.toLocaleString()} ({pl.dailyLimit}/day)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Bank Name
@@ -2309,10 +2310,10 @@ export function AdminDashboardClient() {
 
       {/* CREATE USER MODAL */}
       {showCreateUser && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <form
             onSubmit={handleCreateUser}
-            className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3.5 shadow-2xl"
+            className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-3.5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
@@ -2329,7 +2330,7 @@ export function AdminDashboardClient() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 required
                 placeholder="Full Name *"
@@ -2453,7 +2454,7 @@ export function AdminDashboardClient() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="font-bold text-slate-600 block mb-0.5">
                   Full Name
@@ -2849,6 +2850,7 @@ export function AdminDashboardClient() {
           </form>
         </div>
       )}
+      <MobileBottomNav isAdmin showAiServices />
     </div>
   );
 }

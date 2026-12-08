@@ -100,16 +100,16 @@ export function HomePageClient() {
 
       {/* NAVBAR */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
               <GraduationCap className="h-5 w-5" />
             </div>
-            <div>
-              <div className="text-base font-extrabold tracking-tight text-slate-900">
+            <div className="min-w-0">
+              <div className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
                 BISE Paper Maker
               </div>
-              <div className="text-[11px] font-medium text-slate-500">
+              <div className="hidden xs:block sm:block text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">
                 Punjab Boards • 9th–12th New PECTAA &amp; ALP
               </div>
             </div>
@@ -153,9 +153,10 @@ export function HomePageClient() {
                 )}
                 <Link
                   href="/studio"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 sm:px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 shadow-xs transition shrink-0"
                 >
-                  Open Paper Studio
+                  <span className="hidden sm:inline">Open Paper Studio</span>
+                  <span className="sm:hidden">Studio</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </>

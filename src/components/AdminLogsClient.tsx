@@ -417,14 +417,14 @@ export function AdminLogsClient() {
             </button>
           </div>
 
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search user, subject, class, IP, chapter..."
-              className="w-64 sm:w-80 rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs text-slate-900"
+              className="w-full sm:w-80 rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs text-slate-900"
             />
           </div>
         </div>
@@ -863,7 +863,7 @@ export function AdminLogsClient() {
               {/* Translation Section */}
               {viewingPaper.paperSnapshot.translationSection?.enabled &&
                 viewingPaper.paperSnapshot.translationSection.passages.length >
-                  0 && (
+                0 && (
                   <div>
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 border-b border-slate-200 pb-1 mb-2">
                       Translation Passages (English → Urdu)
