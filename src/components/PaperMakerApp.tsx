@@ -525,9 +525,6 @@ export function PaperMakerApp() {
     <div className="app-shell min-h-screen flex flex-col bg-slate-100">
       {/* TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs no-print">
-        <div className="bg-gradient-to-r from-rose-50 via-pink-50 to-rose-50 border-b border-rose-200/70 px-4 py-1.5 text-center text-xs sm:text-sm font-semibold tracking-wide text-rose-700">
-          Only For Ayesha Hassan ❤️
-        </div>
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
@@ -671,7 +668,7 @@ export function PaperMakerApp() {
       <div className="app-split flex-1 flex flex-col lg:flex-row lg:items-start">
         {/* LEFT SIDEBAR: TEST BUILDER */}
         <div
-          className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:sticky lg:top-[89px] lg:h-[calc(100vh-89px)] bg-white lg:border-r border-slate-200 no-print ${mobileTab === "builder" ? "block" : "hidden lg:block"
+          className={`w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:sticky lg:top-[57px] lg:h-[calc(100vh-57px)] bg-white lg:border-r border-slate-200 no-print ${mobileTab === "builder" ? "block" : "hidden lg:block"
             }`}
         >
           <ConfigSidebar
